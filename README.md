@@ -25,7 +25,9 @@ server with your own domain.
 - **Install the extension:** download the zip for your browser from the
   [latest release](https://github.com/sevanko90/snaffle/releases/latest), unzip it, and in
   Chrome or Edge open `chrome://extensions` → **Developer mode** → **Load unpacked** → choose
-  the unzipped folder. Open its options, enter `http://localhost:8787` and sign in.
+  the unzipped folder. Open its options, enter `http://localhost:8787` and sign in. (You can add
+  more servers there, such as a live one and a local one; the popup then lets you choose where
+  each clip goes.)
 - **Clip:** click the Snaffle button on any page (or Alt+Shift+S).
 - **Invite friends:** Admin → Create invite link (they'll need to reach your server, so deploy
   it with a domain and HTTPS first).

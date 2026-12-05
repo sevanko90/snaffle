@@ -1,6 +1,6 @@
 import '../../assets/ui.css';
 import { browser } from 'wxt/browser';
-import { api, getSettings } from '../../utils/settings';
+import { api, getActiveSlot, getSettings, listSlots, serverLabel, setActiveSlot, type Slot } from '../../utils/settings';
 import { POPUP_PORT, type ClipDecision, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,12 +27,38 @@ function showStatus(text: string, kind: 'info' | 'ok' | 'error', link?: string) 
   }
 }
 
+/** With more than one server: choose which one clips go to (each signed in separately). */
+async function serverSwitch() {
+  const slots = await listSlots();
+  if (slots.length < 2) return;
+  const select = $<HTMLSelectElement>('server-select');
+  const active = await getActiveSlot();
+  for (const slot of slots) {
+    const s = await getSettings(slot);
+    const who = s.token ? `${s.username} @ ` : '';
+    select.add(new Option(`${who}${serverLabel(s)}${s.token ? '' : ' (not signed in)'}`, slot));
+  }
+  select.value = active;
+  $('server-switch').hidden = false;
+  select.addEventListener('change', async () => {
+    await setActiveSlot(select.value as Slot);
+    location.reload();
+  });
+}
+
+/** The active server isn't signed in (or no longer accepts the sign-in): offer the options page. */
+function needsSignIn(message?: string) {
+  form.hidden = true;
+  $('setup').hidden = false;
+  if (message) $('setup-text').textContent = message;
+  $('open-options').addEventListener('click', () => browser.runtime.openOptionsPage());
+}
+
 async function init() {
+  await serverSwitch();
   const settings = await getSettings();
   if (!settings.serverUrl || !settings.token) {
-    $('setup').hidden = false;
-    $('open-options').addEventListener('click', () => browser.runtime.openOptionsPage());
-    return;
+    return needsSignIn((await listSlots()).length > 1 ? 'Sign in to this server first.' : undefined);
   }
 
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
@@ -54,8 +80,8 @@ async function init() {
     // Remember the last theme used: handy when clipping a run of pages on one subject.
     if (themes.some((t) => String(t.id) === settings.lastThemeId)) themeSelect.value = settings.lastThemeId;
   } catch (err) {
+    if ((err as { status?: number }).status === 401) return needsSignIn((err as Error).message);
     showStatus((err as Error).message, 'error');
-    if ((err as { status?: number }).status === 401) clipButton.disabled = true;
   }
 
   themeSelect.addEventListener('change', () => {

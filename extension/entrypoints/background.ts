@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { api, ApiError, getSettings, saveSettings } from '../utils/settings';
+import { api, ApiError, forgetSignIn, getActiveSlot, getSettings, saveSettings, serverError, type Slot } from '../utils/settings';
 import {
   POPUP_PORT,
   type CapturedPage,
@@ -30,6 +30,8 @@ type Session = {
   missing: MissingAsset[];
   bytes: number;
   nextRef: number;
+  /** The server this clip goes to, fixed when it starts (dev builds can switch servers). */
+  slot: Slot;
 };
 const sessions = new Map<number, Session>();
 
@@ -157,7 +159,7 @@ async function failed(tabId: number, err: unknown): Promise<ClipResult> {
 async function clip(req: ClipRequest): Promise<ClipResult> {
   await badge(req.tabId, '…', '#6b6f76');
   pending.delete(req.tabId);
-  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1 };
+  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, slot: await getActiveSlot() };
   sessions.set(req.tabId, session);
   let page: CapturedPage;
   try {
@@ -231,8 +233,9 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
     form.append('meta', JSON.stringify(meta));
     form.append('html', new Blob([html], { type: 'text/html' }), 'page.html');
     for (const f of session.files) form.append(`asset:${f.ref}`, f.blob, `asset-${f.ref}`);
-    const saved = await upload(form);
-    await saveSettings({ lastThemeId: req.newTheme ? String(await themeIdFor(req.newTheme)) : req.themeId });
+    const saved = await upload(form, session.slot);
+    const lastThemeId = req.newTheme ? String(await themeIdFor(req.newTheme, session.slot)) : req.themeId;
+    await saveSettings({ lastThemeId }, session.slot);
     await badge(req.tabId, '✓', '#2f6f5e');
     setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
     return { ok: true, itemUrl: saved.url, archived: session.files.length, missing: missing.length };
@@ -264,8 +267,8 @@ async function addLarge(f: Large, chosen: boolean, session: Session): Promise<st
 }
 
 /** Uploads a clip as multipart form data (pages with many images are too big for JSON). */
-async function upload(form: FormData): Promise<{ id: number; url: string }> {
-  const { serverUrl, token } = await getSettings();
+async function upload(form: FormData, slot: Slot): Promise<{ id: number; url: string }> {
+  const { serverUrl, token } = await getSettings(slot);
   if (!serverUrl || !token) throw new ApiError('Not set up. Open the extension options to sign in.', 401);
   let res: Response;
   try {
@@ -274,7 +277,8 @@ async function upload(form: FormData): Promise<{ id: number; url: string }> {
     throw new ApiError(`Can't reach ${serverUrl}. Is the server running?`, 0);
   }
   const data = (await res.json().catch(() => ({}))) as { id?: number; url?: string; error?: string };
-  if (!res.ok || !data.url) throw new ApiError(data.error ?? `Server error (${res.status})`, res.status);
+  if (res.status === 401) await forgetSignIn(slot);
+  if (!res.ok || !data.url) throw new ApiError(serverError(serverUrl, res.status, data.error), res.status);
   return { id: data.id!, url: data.url };
 }
 
@@ -283,7 +287,7 @@ function errorText(err: unknown): string {
 }
 
 /** After creating a theme from the popup, remember its id so it's preselected next time. */
-async function themeIdFor(name: string): Promise<string> {
-  const themes = await api<{ id: number; name: string }[]>('/themes').catch(() => []);
+async function themeIdFor(name: string, slot: Slot): Promise<string> {
+  const themes = await api<{ id: number; name: string }[]>('/themes', { slot }).catch(() => []);
   return String(themes.find((t) => t.name.toLowerCase() === name.trim().toLowerCase())?.id ?? '');
 }
