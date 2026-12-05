@@ -39,15 +39,21 @@ jobs:
       - name: Zip extensions (Firefox also gets the sources zip its store asks for)
         run: npm run zip:all -w extension
       - run: npm run build:safari -w extension
+      # WXT writes to a hidden folder (.output), which upload-artifact skips; copy out first.
+      - name: Collect build output
+        run: |
+          mkdir -p dist
+          cp extension/.output/*.zip dist/
+          cp -R extension/.output/safari-mv3 safari-mv3
       - uses: actions/upload-artifact@v7
         with:
           name: extensions
-          path: extension/.output/*.zip
+          path: dist/*.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: safari-mv3
-          path: extension/.output/safari-mv3
+          path: safari-mv3
           if-no-files-found: error
 
   safari:
