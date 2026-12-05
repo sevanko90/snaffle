@@ -92,3 +92,17 @@ export function decryptBytes(data: Buffer): Buffer {
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(body), decipher.final()]);
 }
+
+// --- archived-file fingerprints ------------------------------------------------------------
+
+let assetIdKey: Buffer | undefined;
+
+/**
+ * Content fingerprint for an archived file: HMAC-SHA256 keyed from ENCRYPTION_KEY. Identical
+ * files get the same id (stored once), but without the key nobody can compute the id of a
+ * known file to test whether it's in the archive.
+ */
+export function assetId(content: Buffer): string {
+  assetIdKey ??= Buffer.from(hkdfSync('sha256', config.encryptionKey, 'snaffle', 'asset ids v1', 32));
+  return createHmac('sha256', assetIdKey).update(content).digest('hex');
+}

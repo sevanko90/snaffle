@@ -45,3 +45,23 @@ export function updateTheme(id: number, name: string, description: string) {
 export function deleteTheme(id: number) {
   db.prepare('DELETE FROM themes WHERE id = ?').run(id);
 }
+
+const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Themes whose name or description matches a search: every search word must start a word in
+ * the theme (so "kit rem" finds "Kitchen remodel"). Exclusions ("-word") and quotes are
+ * ignored. Themes are few (tens), so this runs in memory.
+ */
+export function matchThemes(query: string, themes: ThemeWithCount[]): ThemeWithCount[] {
+  const terms = fold(query)
+    .split(/\s+/)
+    .filter((t) => t && !t.startsWith('-'))
+    .map((t) => t.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean);
+  if (!terms.length) return [];
+  return themes.filter((t) => {
+    const words = fold(`${t.name} ${t.description}`).split(/[^\p{L}\p{N}]+/u);
+    return terms.every((term) => words.some((w) => w.startsWith(term)));
+  });
+}

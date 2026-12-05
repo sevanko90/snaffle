@@ -4,7 +4,8 @@ import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as tar from 'tar';
-import { config, dbPath, pagesDir } from './config.ts';
+import { assetsDir, config, dbPath, pagesDir } from './config.ts';
+import { assetEntry, assetPath } from './store/assets.ts';
 import { db, openEncrypted, replaceDatabase, SCHEMA_VERSION } from './db.ts';
 import { keyFingerprint } from './crypto.ts';
 
@@ -14,6 +15,7 @@ import { keyFingerprint } from './crypto.ts';
 const FORMAT = 1;
 const MANIFEST = 'snaffle-backup.json';
 const PAGE_ENTRY = /^pages\/[0-9a-f-]+\.html\.gz$/;
+const ASSET_ENTRY = /^assets\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{64}$/;
 const TEMP_PREFIX = '.tmp-';
 
 type Manifest = {
@@ -56,6 +58,7 @@ export function createBackup(): { stream: ReadableStream<Uint8Array>; filename: 
       page_file: string;
     }[]).map((r) => r.page_file);
     const items = (snapshot.prepare('SELECT count(*) AS n FROM items').get() as { n: number }).n;
+    const assetIds = (snapshot.prepare('SELECT id FROM assets').all() as { id: string }[]).map((r) => r.id);
     snapshot.close();
 
     // Hard-link the pages into the temp folder (instant, no extra space) so one tar call with
@@ -72,6 +75,20 @@ export function createBackup(): { stream: ReadableStream<Uint8Array>; filename: 
         fs.copyFileSync(from, to);
       }
       entries.push(`pages/${file}`);
+    }
+
+    for (const id of assetIds) {
+      const from = assetPath(id);
+      if (!fs.existsSync(from)) continue;
+      const entry = assetEntry(id);
+      const to = path.join(dir, entry);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      try {
+        fs.linkSync(from, to);
+      } catch {
+        fs.copyFileSync(from, to);
+      }
+      entries.push(entry);
     }
 
     const manifest: Manifest = {
@@ -122,7 +139,7 @@ export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{
         // Only the files a backup contains, and only plain files: nothing else is unpacked.
         filter: (p, entry) => {
           const type = 'type' in entry ? entry.type : 'File';
-          return type === 'File' && (p === MANIFEST || p === 'clips.db' || PAGE_ENTRY.test(p));
+          return type === 'File' && (p === MANIFEST || p === 'clips.db' || PAGE_ENTRY.test(p) || ASSET_ENTRY.test(p));
         },
       });
     } catch {
@@ -167,12 +184,22 @@ export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{
     }
 
     const restoredPages = path.join(out, 'pages');
+    const restoredAssets = path.join(out, 'assets');
     replaceDatabase(() => {
       for (const suffix of ['', '-wal', '-shm']) fs.rmSync(dbPath() + suffix, { force: true });
       fs.renameSync(restoredDb, dbPath());
       if (fs.existsSync(restoredPages)) {
         for (const file of fs.readdirSync(restoredPages)) {
           fs.renameSync(path.join(restoredPages, file), path.join(pagesDir(), file));
+        }
+      }
+      if (fs.existsSync(restoredAssets)) {
+        for (const rel of fs.readdirSync(restoredAssets, { recursive: true }) as string[]) {
+          const from = path.join(restoredAssets, rel);
+          if (!fs.statSync(from).isFile()) continue;
+          const to = path.join(assetsDir(), rel);
+          fs.mkdirSync(path.dirname(to), { recursive: true });
+          fs.renameSync(from, to);
         }
       }
     });

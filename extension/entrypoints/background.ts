@@ -1,51 +1,132 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { api, ApiError, saveSettings } from '../utils/settings';
-import type { CapturedPage, ClipRequest, ClipResult, FetchRequest, FetchResult } from '../utils/messages';
+import { api, ApiError, getSettings, saveSettings } from '../utils/settings';
+import {
+  POPUP_PORT,
+  type CapturedPage,
+  type CaptureReply,
+  type ClipDecision,
+  type ClipRequest,
+  type ClipResult,
+  type FetchRequest,
+  type FetchResult,
+  type LargeFile,
+  type MissingAsset,
+} from '../utils/messages';
 
-const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+const MB = 1024 * 1024;
+/** Files above this are set aside, and the popup asks whether to include them. */
+const LARGE_BYTES = 5 * MB;
+const MAX_ASSET_BYTES = 50 * MB; // hard limit for one file, even when chosen
+const MAX_CLIP_BYTES = 200 * MB; // all files of one clip
+
+type Large = LargeFile & { blob?: Blob };
+
+/** The clip in progress on a tab: files downloaded for upload, and large ones set aside. */
+type Session = {
+  files: { ref: string; url: string; mime: string; blob: Blob }[];
+  large: Large[];
+  refByUrl: Map<string, string>;
+  missing: MissingAsset[];
+  bytes: number;
+  nextRef: number;
+};
+const sessions = new Map<number, Session>();
+
+/** Captured clips waiting for the user to choose which large files to include. */
+type Pending = { req: ClipRequest; page: CapturedPage; session: Session };
+const pending = new Map<number, Pending>();
+/** Tabs whose popup is open (it holds a port), so it can be asked about large files. */
+const openPopups = new Set<number>();
 
 export default defineBackground(() => {
-  browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-    const msg = message as FetchRequest | ClipRequest;
+  browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+    const msg = message as FetchRequest | ClipRequest | ClipDecision;
     if (msg?.type === 'fetch-asset') {
-      fetchAsset(msg).then(sendResponse);
+      const session = sender.tab?.id !== undefined ? sessions.get(sender.tab.id) : undefined;
+      if (!session) {
+        sendResponse({ ok: false, error: 'no clip in progress' } satisfies FetchResult);
+        return undefined;
+      }
+      fetchAsset(msg, session).then(sendResponse);
       return true; // async response
     }
     if (msg?.type === 'clip') {
       clip(msg).then(sendResponse);
       return true;
     }
+    if (msg?.type === 'clip-decide') {
+      const p = pending.get(msg.tabId);
+      if (!p) {
+        sendResponse({ ok: false, error: 'This clip is no longer waiting. Clip the page again.' } satisfies ClipResult);
+        return undefined;
+      }
+      pending.delete(msg.tabId);
+      finish(p.req, p.page, p.session, new Set(msg.include)).then(sendResponse);
+      return true;
+    }
     return undefined;
+  });
+
+  // The popup holds a port open while it's showing. If it closes while asking about large files,
+  // save the clip without them rather than losing it.
+  browser.runtime.onConnect.addListener((port) => {
+    if (!port.name.startsWith(POPUP_PORT)) return;
+    const tabId = Number(port.name.slice(POPUP_PORT.length));
+    openPopups.add(tabId);
+    port.onDisconnect.addListener(() => {
+      openPopups.delete(tabId);
+      const p = pending.get(tabId);
+      if (p) {
+        pending.delete(tabId);
+        void finish(p.req, p.page, p.session, new Set());
+      }
+    });
   });
 });
 
 // --- asset fetch for the capture script -------------------------------------------------------
 
-async function fetchAsset({ url, as }: FetchRequest): Promise<FetchResult> {
+async function fetchAsset({ url, as }: FetchRequest, session: Session): Promise<FetchResult> {
+  const fail = (reason: string): FetchResult => {
+    session.missing.push({ url, reason });
+    return { ok: false, error: reason };
+  };
   if (!/^https?:/i.test(url)) return { ok: false, error: 'unsupported scheme' };
+  const known = session.refByUrl.get(url);
+  if (as === 'asset' && known) return { ok: true, value: `snaffle-asset:${known}` };
   try {
     const res = await fetch(url, { credentials: 'include', cache: 'force-cache' });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    if (!res.ok) return fail(`the site returned HTTP ${res.status}`);
+    const mime = (res.headers.get('content-type') ?? '').split(';')[0]!.trim() || guessType(url);
     const declared = Number(res.headers.get('content-length') ?? 0);
-    if (declared > MAX_ASSET_BYTES) return { ok: false, error: 'too large' };
-    const buffer = await res.arrayBuffer();
-    if (buffer.byteLength > MAX_ASSET_BYTES) return { ok: false, error: 'too large' };
-    if (as === 'text') return { ok: true, value: new TextDecoder().decode(buffer), bytes: buffer.byteLength };
-    const type = (res.headers.get('content-type') ?? guessType(url)).split(';')[0]!.trim();
-    return { ok: true, value: `data:${type};base64,${toBase64(new Uint8Array(buffer))}`, bytes: buffer.byteLength };
+    if (as === 'text') {
+      if (declared > MAX_ASSET_BYTES) return fail(`larger than ${MAX_ASSET_BYTES / MB} MB`);
+      return { ok: true, value: await res.text() };
+    }
+    const ref = String(session.nextRef++);
+    session.refByUrl.set(url, ref);
+    if (declared > LARGE_BYTES) {
+      // Size known up front: don't download unless the user asks for it.
+      await res.body?.cancel().catch(() => {});
+      session.large.push({ ref, url, mime, bytes: declared });
+      return { ok: true, value: `snaffle-asset:${ref}` };
+    }
+    const blob = await res.blob();
+    if (blob.size > LARGE_BYTES) {
+      session.large.push({ ref, url, mime, bytes: blob.size, blob: blob.size <= MAX_ASSET_BYTES ? blob : undefined });
+      return { ok: true, value: `snaffle-asset:${ref}` };
+    }
+    if (session.bytes + blob.size > MAX_CLIP_BYTES) {
+      session.refByUrl.delete(url);
+      return fail(`clip over ${MAX_CLIP_BYTES / MB} MB in total`);
+    }
+    session.bytes += blob.size;
+    session.files.push({ ref, url, mime, blob });
+    return { ok: true, value: `snaffle-asset:${ref}` };
   } catch (err) {
-    return { ok: false, error: String(err) };
+    return fail(`couldn't download (${errorText(err)})`);
   }
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
 }
 
 function guessType(url: string): string {
@@ -65,40 +146,140 @@ async function badge(tabId: number, text: string, color: string) {
   await browser.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {});
 }
 
+async function failed(tabId: number, err: unknown): Promise<ClipResult> {
+  await badge(tabId, '!', '#b3261e');
+  console.error('[Snaffle] clip failed', err);
+  const message = err instanceof ApiError || err instanceof Error ? err.message : String(err);
+  return { ok: false, error: message };
+}
+
+/** Captures the page; uploads it, or first asks the popup about large files. */
 async function clip(req: ClipRequest): Promise<ClipResult> {
   await badge(req.tabId, '…', '#6b6f76');
+  pending.delete(req.tabId);
+  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1 };
+  sessions.set(req.tabId, session);
+  let page: CapturedPage;
   try {
-    const [injection] = await browser.scripting.executeScript({
-      target: { tabId: req.tabId },
-      files: ['/content-scripts/capture.js'],
-    });
-    const page = injection?.result as CapturedPage | undefined;
-    if (!page?.html) throw new Error("Couldn't read this page. Some pages (browser settings, extension stores) can't be clipped.");
+    page = await capture(req.tabId);
+  } catch (err) {
+    return failed(req.tabId, err);
+  } finally {
+    sessions.delete(req.tabId);
+  }
+  if (session.large.length && openPopups.has(req.tabId)) {
+    // Hand the choice to the popup; it answers with a ClipDecision.
+    await badge(req.tabId, '?', '#b45309');
+    pending.set(req.tabId, { req, page, session });
+    return { ok: 'choose', large: session.large.map(({ ref, url, mime, bytes }) => ({ ref, url, mime, bytes })) };
+  }
+  return finish(req, page, session, new Set());
+}
 
-    const saved = await api<{ id: number; url: string }>('/clips', {
-      method: 'POST',
-      body: {
-        url: page.url,
-        title: req.title.trim() || page.title,
-        note: req.note,
-        themeId: req.themeId || null,
-        newTheme: req.newTheme,
-        siteName: page.siteName,
-        byline: page.byline,
-        excerpt: page.excerpt,
-        text: page.text,
-        html: page.html,
-      },
-    });
+async function capture(tabId: number): Promise<CapturedPage> {
+  try {
+    await browser.scripting.executeScript({ target: { tabId }, files: ['/content-scripts/capture.js'] });
+  } catch (err) {
+    console.error('[Snaffle] could not inject capture script', err);
+    throw new Error(`Snaffle isn't allowed to read this page (${errorText(err)}). Check the extension has access to this website.`);
+  }
+  let reply: CaptureReply | undefined;
+  try {
+    reply = (await browser.tabs.sendMessage(tabId, { type: 'capture' })) as CaptureReply | undefined;
+  } catch (err) {
+    console.error('[Snaffle] no reply from capture script', err);
+    throw new Error(`Couldn't read this page (${errorText(err)}). Try reloading the page, then clip again.`);
+  }
+  if (!reply) throw new Error("Couldn't read this page (no reply from the page). Try reloading it, then clip again.");
+  if (!reply.ok) throw new Error(`Couldn't read this page: ${reply.error}`);
+  return reply.page;
+}
+
+/** Adds the chosen large files, records the rest as skipped, and uploads the clip. */
+async function finish(req: ClipRequest, page: CapturedPage, session: Session, include: Set<string>): Promise<ClipResult> {
+  await badge(req.tabId, '…', '#6b6f76');
+  try {
+    const skipped = new Map<string, string>(); // ref -> original URL
+    for (const f of session.large) {
+      const reason = await addLarge(f, include.has(f.ref), session);
+      if (reason) {
+        skipped.set(f.ref, f.url);
+        session.missing.push({ url: f.url, reason });
+      }
+    }
+    // Skipped files keep their original address in the snapshot (the viewer won't load it, but
+    // it records what was there).
+    const html = skipped.size
+      ? page.html.replace(/snaffle-asset:([A-Za-z0-9_-]+)/g, (m, ref: string) => skipped.get(ref) ?? m)
+      : page.html;
+
+    const missing = [...page.missing, ...session.missing];
+    const meta = {
+      url: page.url,
+      title: req.title.trim() || page.title,
+      note: req.note,
+      themeId: req.themeId || null,
+      newTheme: req.newTheme,
+      siteName: page.siteName,
+      byline: page.byline,
+      excerpt: page.excerpt,
+      text: page.text,
+      missing,
+      assets: session.files.map(({ ref, url, mime }) => ({ ref, url, mime })),
+    };
+    const form = new FormData();
+    form.append('meta', JSON.stringify(meta));
+    form.append('html', new Blob([html], { type: 'text/html' }), 'page.html');
+    for (const f of session.files) form.append(`asset:${f.ref}`, f.blob, `asset-${f.ref}`);
+    const saved = await upload(form);
     await saveSettings({ lastThemeId: req.newTheme ? String(await themeIdFor(req.newTheme)) : req.themeId });
     await badge(req.tabId, '✓', '#2f6f5e');
     setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
-    return { ok: true, itemUrl: saved.url, skipped: page.skipped };
+    return { ok: true, itemUrl: saved.url, archived: session.files.length, missing: missing.length };
   } catch (err) {
-    await badge(req.tabId, '!', '#b3261e');
-    const message = err instanceof ApiError || err instanceof Error ? err.message : String(err);
-    return { ok: false, error: message };
+    return failed(req.tabId, err);
   }
+}
+
+/** Includes a large file if chosen and possible. Returns why it was left out, or null. */
+async function addLarge(f: Large, chosen: boolean, session: Session): Promise<string | null> {
+  const size = `${(f.bytes / MB).toFixed(1)} MB`;
+  if (!chosen) return `${size}, over ${LARGE_BYTES / MB} MB: skipped`;
+  if (f.bytes > MAX_ASSET_BYTES) return `${size}, over the ${MAX_ASSET_BYTES / MB} MB limit`;
+  let blob = f.blob;
+  if (!blob) {
+    try {
+      const res = await fetch(f.url, { credentials: 'include', cache: 'force-cache' });
+      if (!res.ok) return `the site returned HTTP ${res.status}`;
+      blob = await res.blob();
+    } catch (err) {
+      return `couldn't download (${errorText(err)})`;
+    }
+    if (blob.size > MAX_ASSET_BYTES) return `${(blob.size / MB).toFixed(1)} MB, over the ${MAX_ASSET_BYTES / MB} MB limit`;
+  }
+  if (session.bytes + blob.size > MAX_CLIP_BYTES) return `clip over ${MAX_CLIP_BYTES / MB} MB in total`;
+  session.bytes += blob.size;
+  session.files.push({ ref: f.ref, url: f.url, mime: f.mime, blob });
+  return null;
+}
+
+/** Uploads a clip as multipart form data (pages with many images are too big for JSON). */
+async function upload(form: FormData): Promise<{ id: number; url: string }> {
+  const { serverUrl, token } = await getSettings();
+  if (!serverUrl || !token) throw new ApiError('Not set up. Open the extension options to sign in.', 401);
+  let res: Response;
+  try {
+    res = await fetch(`${serverUrl}/api/clips`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+  } catch {
+    throw new ApiError(`Can't reach ${serverUrl}. Is the server running?`, 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as { id?: number; url?: string; error?: string };
+  if (!res.ok || !data.url) throw new ApiError(data.error ?? `Server error (${res.status})`, res.status);
+  return { id: data.id!, url: data.url };
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 /** After creating a theme from the popup, remember its id so it's preselected next time. */

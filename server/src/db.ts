@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import Database from 'better-sqlite3-multiple-ciphers';
-import { config, dbPath, pagesDir } from './config.ts';
+import { assetsDir, config, dbPath, pagesDir } from './config.ts';
 import { assertLocalFilesystem } from './fscheck.ts';
 import { assertEncryptionKey, keySource, resolveEncryptionKey, unlockDatabase } from './crypto.ts';
 
@@ -90,6 +90,27 @@ const MIGRATIONS: string[] = [
     VALUES (new.id, new.title, new.note, coalesce(new.url, ''), new.text);
   END;
   `,
+  // 2: archived files (images, fonts...) stored once by content fingerprint; what couldn't be
+  // archived; hostname for browsing by site.
+  `
+  CREATE TABLE assets (
+    id TEXT PRIMARY KEY,                -- keyed fingerprint of the content (see crypto.ts)
+    mime TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE TABLE item_assets (
+    item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    asset_id TEXT NOT NULL REFERENCES assets(id),
+    url TEXT NOT NULL,                  -- where it came from
+    PRIMARY KEY (item_id, url)
+  );
+  CREATE INDEX item_assets_asset ON item_assets(asset_id);
+  ALTER TABLE items ADD COLUMN host TEXT;
+  ALTER TABLE items ADD COLUMN missing TEXT;  -- JSON [{url, reason}] of what couldn't be archived
+  CREATE INDEX items_host ON items(host, created_at DESC);
+  CREATE INDEX items_url ON items(url);
+  `,
 ];
 
 function migrate(db: DB) {
@@ -111,6 +132,7 @@ function migrate(db: DB) {
 function prepareDataDir() {
   fs.mkdirSync(config.dataDir, { recursive: true });
   fs.mkdirSync(pagesDir(), { recursive: true });
+  fs.mkdirSync(assetsDir(), { recursive: true });
   assertLocalFilesystem(config.dataDir, config.allowNetworkFs);
 }
 

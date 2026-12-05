@@ -5,7 +5,7 @@ import type { Env } from '../auth/middleware.ts';
 import { requireApiToken } from '../auth/middleware.ts';
 import { checkCredentials, createApiToken, deleteApiTokenByValue } from '../auth/users.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
-import { createClip } from '../store/items.ts';
+import { createClip, type MissingAsset, type UploadedAsset } from '../store/items.ts';
 import { createTheme, listThemes } from '../store/themes.ts';
 import { parseThemeId } from './helpers.ts';
 
@@ -61,25 +61,63 @@ apiRoutes.post(
     onError: (c) => c.json({ error: `Page is too large to save (limit ${config.maxClipBytes / 1024 / 1024} MB).` }, 413),
   }),
   async (c) => {
-    const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!body) return c.json({ error: 'Invalid request' }, 400);
-    const url = str(body.url, 4096);
+    // multipart/form-data: "meta" (JSON), "html" (the snapshot), and one file part per archived
+    // file named "asset:<ref>", matching the "snaffle-asset:<ref>" placeholders in the html.
+    let meta: Record<string, unknown>;
+    let html: string | null = null;
+    const assets: UploadedAsset[] = [];
+    const type = c.req.header('Content-Type') ?? '';
+    if (type.startsWith('multipart/form-data')) {
+      const form = await c.req.parseBody({ all: false });
+      try {
+        meta = JSON.parse(String(form.meta ?? ''));
+      } catch {
+        return c.json({ error: 'Invalid request' }, 400);
+      }
+      const h = form.html;
+      html = typeof h === 'string' ? h : h instanceof File ? await h.text() : null;
+      const declared = Array.isArray(meta.assets) ? (meta.assets as Record<string, unknown>[]) : [];
+      for (const a of declared.slice(0, 5000)) {
+        const ref = str(a.ref, 32);
+        const file = form[`asset:${ref}`];
+        if (!/^[A-Za-z0-9_-]+$/.test(ref) || !(file instanceof File)) continue;
+        assets.push({
+          ref,
+          url: str(a.url, 4096),
+          mime: str(a.mime, 200).split(';')[0]!.trim().toLowerCase() || 'application/octet-stream',
+          content: Buffer.from(await file.arrayBuffer()),
+        });
+      }
+    } else {
+      const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+      if (!body) return c.json({ error: 'Invalid request' }, 400);
+      meta = body;
+      html = typeof body.html === 'string' ? body.html : null;
+    }
+
+    const url = str(meta.url, 4096);
     if (!/^https?:\/\//i.test(url)) return c.json({ error: 'Only http and https pages can be clipped.' }, 400);
 
-    let themeId = parseThemeId(body.themeId);
-    const newTheme = str(body.newTheme, 120).trim();
+    let themeId = parseThemeId(meta.themeId);
+    const newTheme = str(meta.newTheme, 120).trim();
     if (newTheme) themeId = createTheme(newTheme).id;
+
+    const missing: MissingAsset[] = (Array.isArray(meta.missing) ? (meta.missing as Record<string, unknown>[]) : [])
+      .slice(0, 500)
+      .map((m) => ({ url: str(m.url, 2048), reason: str(m.reason, 200) }));
 
     const id = createClip({
       url,
-      title: str(body.title, 500),
-      note: str(body.note, 100_000),
+      title: str(meta.title, 500),
+      note: str(meta.note, 100_000),
       themeId,
-      siteName: str(body.siteName, 200) || null,
-      byline: str(body.byline, 200) || null,
-      excerpt: str(body.excerpt, 1000) || null,
-      text: str(body.text, 5_000_000),
-      html: typeof body.html === 'string' ? body.html : null,
+      siteName: str(meta.siteName, 200) || null,
+      byline: str(meta.byline, 200) || null,
+      excerpt: str(meta.excerpt, 1000) || null,
+      text: str(meta.text, 5_000_000),
+      html,
+      assets,
+      missing,
     });
     return c.json({ id, url: `${config.origin}/items/${id}` }, 201);
   },

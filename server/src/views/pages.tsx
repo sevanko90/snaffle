@@ -144,17 +144,34 @@ export type HomeProps = {
   themeParam: string; // '' | 'none' | id
   kind: string; // '' | 'clip' | 'note'
   heading: string;
+  /** Themes whose name or description matches the search; shown above the results. */
+  matchedThemes: ThemeWithCount[];
   items: ItemSummary[];
   hasMore: boolean;
   nextUrl: string;
 };
 
-export function Results(props: Pick<HomeProps, 'themes' | 'items' | 'hasMore' | 'nextUrl' | 'query'>) {
+export function Results(props: Pick<HomeProps, 'themes' | 'matchedThemes' | 'items' | 'hasMore' | 'nextUrl' | 'query'>) {
+  const matched = props.matchedThemes;
   return (
     <div id="results">
+      {matched.length > 0 && (
+        <nav class="theme-matches" aria-label="Matching themes">
+          <span class="label">Themes</span>
+          {matched.map((t) => (
+            <a href={`/?theme=${t.id}`} class="theme-chip" title={t.description || undefined}>
+              {t.name} <span class="count">{t.item_count}</span>
+            </a>
+          ))}
+        </nav>
+      )}
       {props.items.length === 0 ? (
         <p class="empty">
-          {props.query ? 'Nothing matches that search.' : 'Nothing here yet. Clip a page with the extension, or write a note.'}
+          {props.query
+            ? matched.length
+              ? 'No clips or notes match that search.'
+              : 'Nothing matches that search.'
+            : 'Nothing here yet. Clip a page with the extension, or write a note.'}
         </p>
       ) : (
         <ul class="items">
@@ -232,8 +249,15 @@ export function HomePage(props: HomeProps) {
 
 // --- item detail -----------------------------------------------------------------------------
 
-export function ItemPage({ user, item, themes, message }: { user: User; item: Item; themes: Theme[]; message?: string }) {
+export function ItemPage(props: { user: User; item: Item; themes: Theme[]; archived: { count: number; bytes: number }; message?: string }) {
+  const { user, item, themes, archived, message } = props;
   const isClip = item.kind === 'clip';
+  let missing: { url: string; reason: string }[] = [];
+  try {
+    missing = item.missing ? JSON.parse(item.missing) : [];
+  } catch {
+    /* ignore */
+  }
   return (
     <Layout title={item.title} user={user}>
       <article class="item-page">
@@ -246,7 +270,12 @@ export function ItemPage({ user, item, themes, message }: { user: User; item: It
               <a href={item.url} target="_blank" rel="noopener noreferrer">{hostname(item.url)} ↗</a>
               {item.byline && <span>{item.byline}</span>}
               <span>Clipped {formatDateTime(item.created_at)}</span>
-              {item.page_bytes && <span>{formatBytes(item.page_bytes)}</span>}
+              {item.page_bytes && (
+                <span title="Page plus archived images, fonts and other files">
+                  {formatBytes(item.page_bytes + archived.bytes)}
+                  {archived.count > 0 && ` · ${archived.count} files archived`}
+                </span>
+              )}
             </p>
           )}
           {!isClip && <p class="item-meta"><span>Created {formatDateTime(item.created_at)}</span></p>}
@@ -275,6 +304,21 @@ export function ItemPage({ user, item, themes, message }: { user: User; item: It
               <span class="spacer"></span>
               <a href={`/items/${item.id}/page`} target="_blank">Open full size ↗</a>
             </div>
+            {missing.length > 0 && (
+              <details class="missing">
+                <summary>
+                  Incomplete: {missing.length} {missing.length === 1 ? 'part' : 'parts'} of this page couldn't be archived
+                </summary>
+                <p class="hint">These are left out of the saved copy, which never loads anything from the original site.</p>
+                <ul>
+                  {missing.map((m) => (
+                    <li>
+                      <span class="missing-url">{m.url}</span> <span class="muted">({m.reason})</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             <iframe
               src={`/items/${item.id}/page`}
               sandbox="allow-popups allow-popups-to-escape-sandbox"

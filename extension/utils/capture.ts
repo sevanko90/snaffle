@@ -1,37 +1,31 @@
 import { Readability } from '@mozilla/readability';
 import { browser } from 'wxt/browser';
-import type { CapturedPage, FetchRequest, FetchResult } from './messages';
+import type { CapturedPage, FetchRequest, FetchResult, MissingAsset } from './messages';
 
-// Builds a self-contained snapshot of the current page: scripts removed, stylesheets, images
-// and fonts inlined as data URIs, so it renders the same after the original is gone.
+// Builds a self-contained snapshot of the current page: scripts removed, stylesheets inlined,
+// and every image, font and background replaced by a placeholder for a file the background
+// worker has downloaded. The server stores those files and points the snapshot at them, so it
+// renders the same after the original is gone.
 
-const MAX_TOTAL_BYTES = 40 * 1024 * 1024;
 const PARALLEL = 6;
 
-type Budget = { used: number; skipped: number };
+/** Things the capture script itself knows it couldn't archive. */
+type Budget = { missing: MissingAsset[] };
 
 // --- asset fetching (through the background worker, which isn't bound by page CORS) ----------
 
 const cache = new Map<string, Promise<string | null>>();
 
-function fetchAsset(url: string, as: 'text' | 'dataUrl', budget: Budget): Promise<string | null> {
+function fetchAsset(url: string, as: 'text' | 'asset', _budget: Budget): Promise<string | null> {
   const key = `${as}:${url}`;
   let p = cache.get(key);
   if (!p) {
     p = queue(async () => {
-      if (budget.used >= MAX_TOTAL_BYTES) {
-        budget.skipped++;
-        return null;
-      }
+      // Failures are recorded by the background worker, which knows the reason.
       const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as } satisfies FetchRequest)) as
         | FetchResult
         | undefined;
-      if (!res?.ok) {
-        budget.skipped++;
-        return null;
-      }
-      budget.used += res.bytes;
-      return res.value;
+      return res?.ok ? res.value : null;
     });
     cache.set(key, p);
   }
@@ -91,19 +85,20 @@ async function inlineCss(css: string, baseUrl: string, budget: Budget, depth = 0
   const refs = new Set<string>();
   for (const m of css.matchAll(CSS_URL)) {
     const href = absolute(m[2], baseUrl);
-    if (href && !href.startsWith('data:') && !href.startsWith('#')) refs.add(href);
+    if (href && /^https?:/i.test(href)) refs.add(href);
   }
-  const inlined = new Map<string, string>();
+  const archived = new Map<string, string>();
   await Promise.all(
     [...refs].map(async (href) => {
-      const data = await fetchAsset(href, 'dataUrl', budget);
-      if (data) inlined.set(href, data);
+      const ref = await fetchAsset(href, 'asset', budget);
+      if (ref) archived.set(href, ref);
     }),
   );
   return css.replace(CSS_URL, (whole, _q, raw: string) => {
     const href = absolute(raw, baseUrl);
-    if (!href || href.startsWith('data:') || href.startsWith('#')) return whole;
-    return `url("${inlined.get(href) ?? href}")`;
+    if (!href || !/^https?:/i.test(href)) return whole;
+    // Not archived: leave the original URL (the viewer won't load it; it's listed as missing).
+    return `url("${archived.get(href) ?? href}")`;
   });
 }
 
@@ -138,14 +133,28 @@ async function snapshot(budget: Budget): Promise<string> {
       copy.removeAttribute('loading');
       if (src) {
         copy.setAttribute('src', src);
-        if (!src.startsWith('data:')) {
+        if (/^https?:/i.test(src)) {
           tasks.push(
-            fetchAsset(src, 'dataUrl', budget).then((data) => {
-              if (data) copy.setAttribute('src', data);
+            fetchAsset(src, 'asset', budget).then((ref) => {
+              if (ref) copy.setAttribute('src', ref);
             }),
           );
         }
       }
+    } else if (orig instanceof HTMLVideoElement || orig instanceof HTMLAudioElement) {
+      // Posters are archived; the media itself isn't yet (it can be very large).
+      if (orig instanceof HTMLVideoElement && orig.poster) {
+        const poster = orig.poster;
+        tasks.push(
+          fetchAsset(poster, 'asset', budget).then((ref) => {
+            if (ref) copy.setAttribute('poster', ref);
+          }),
+        );
+      }
+      const media = orig.currentSrc || orig.src;
+      if (media && /^https?:/i.test(media)) budget.missing.push({ url: media, reason: 'video and audio are not archived yet' });
+      copy.removeAttribute('src');
+      copy.querySelectorAll('source').forEach((s) => s.remove());
     } else if (orig instanceof HTMLCanvasElement) {
       try {
         const img = document.createElement('img');
@@ -218,6 +227,12 @@ async function snapshot(budget: Budget): Promise<string> {
       el.remove();
     });
   root.querySelectorAll('picture source').forEach((el) => el.remove());
+  // Embedded frames are removed; note what they were.
+  document.querySelectorAll('iframe[src], embed[src], object[data]').forEach((el) => {
+    const url = el.getAttribute('src') ?? el.getAttribute('data') ?? '';
+    const abs = absolute(url, base);
+    if (abs && /^https?:/i.test(abs)) budget.missing.push({ url: abs, reason: 'embedded frame (e.g. video, map) not archived' });
+  });
 
   for (const el of Array.from(root.querySelectorAll('*'))) {
     for (const attr of Array.from(el.attributes)) {
@@ -274,7 +289,7 @@ function collapse(text: string) {
 }
 
 export async function capturePage(): Promise<CapturedPage> {
-  const budget: Budget = { used: 0, skipped: 0 };
+  const budget: Budget = { missing: [] };
   const article = readable();
   const html = await snapshot(budget);
   const meta = (name: string) =>
@@ -289,6 +304,6 @@ export async function capturePage(): Promise<CapturedPage> {
     // Readability's text when it found an article; otherwise everything visible on the page.
     text: collapse(article?.textContent || document.body?.innerText || ''),
     html,
-    skipped: budget.skipped,
+    missing: budget.missing,
   };
 }

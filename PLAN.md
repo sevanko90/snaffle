@@ -6,8 +6,8 @@ themes, and search everything from a website.
 ## Use cases
 
 1. **Clip a page** (primary input). From the browser extension: saves a full snapshot of the page
-   (styles and images inlined, so it still renders if the original disappears), plus its readable
-   text for search. While clipping you add a note and pick a theme, or leave it unthemed.
+   (styles inlined; images, fonts and backgrounds archived as files), so it still renders if the
+   original disappears, plus its readable text for search. While clipping you add a note and pick a theme, or leave it unthemed.
 2. **Search clips** (primary view). The website searches titles, notes, page text and URLs, with
    highlighted snippets. Filter by theme.
 3. **Ad-hoc notes** (secondary). Written on the website, with no web page attached. Searchable
@@ -23,13 +23,23 @@ themes, and search everything from a website.
 Browser extension (WXT)                     Docker container (one)
  popup: theme, note, Clip button  ──HTTPS──▶  Node 26 + Hono
  capture script: snapshot + text   Bearer     ├─ website: server-rendered JSX + htmx
- background: fetches page assets   token      ├─ JSON API for the extension
-                                               ├─ SQLite (node:sqlite, FTS5 search)
-Website (any browser, phone too)  ──cookie─▶  └─ /data volume: clips.db + pages/*.html.gz
+ background: downloads page files  token      ├─ API for the extension (multipart upload)
+                                               ├─ SQLite (FTS5 search), encrypted
+Website (any browser, phone too)  ──cookie─▶  └─ /data volume: clips.db, pages/, assets/
 ```
 
 - **One container, one volume.** `/data/clips.db` holds metadata, notes and extracted text.
   Page snapshots are gzipped files in `/data/pages/`, kept out of the database so it stays small.
+- **Archived files** (images, fonts, backgrounds, video posters) are stored once each in
+  `/data/assets/ab/cd/<id>`, where the id is an HMAC of the content keyed from `ENCRYPTION_KEY`:
+  identical files are deduplicated across clips, and nobody without the key can test whether a
+  known file is in the archive. Two-level folders keep folder sizes small at millions of files.
+  The snapshot refers to them as `asset/<id>`, served from `/items/<clip>/asset/<id>` only for
+  files that clip uses. Deleting a clip deletes files no other clip uses.
+- **The viewer shows only the archive.** A saved page's policy blocks every request to other
+  sites, so it looks exactly as archived (and viewing it tells no one). Parts that couldn't be
+  archived (too big, failed download, video, embedded frames) are recorded with the reason and
+  listed on the clip as "Incomplete".
 - **SQLite with encryption** (see below). FTS5 full-text index kept in
   sync with triggers. Ranking: title > note > URL > page text.
 - **Startup safety check**: the server refuses to start if `/data` is on NFS, SMB/CIFS or a FUSE
@@ -57,7 +67,9 @@ Website (any browser, phone too)  ──cookie─▶  └─ /data volume: clips
 | Table | Purpose |
 |---|---|
 | `themes` | id, name (unique), description |
-| `items` | id, kind (`clip` or `note`), theme_id (nullable), title, note, url, site_name, byline, excerpt, text, page_file, page_bytes, timestamps |
+| `items` | id, kind (`clip` or `note`), theme_id (nullable), title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing (JSON), timestamps |
+| `assets` | id (keyed content fingerprint), mime, bytes |
+| `item_assets` | which clip uses which archived file, and the URL it came from |
 | `items_fts` | FTS5 index over title, note, url, text |
 | `users` | username, scrypt password hash (single user, but a table keeps it simple) |
 | `sessions` | website login sessions (hashed tokens, 30-day expiry) |
@@ -104,7 +116,7 @@ page per item.
 | GET | `/api/me` | check token |
 | GET | `/api/themes` | list themes for the popup |
 | POST | `/api/themes` | create a theme from the popup |
-| POST | `/api/clips` | save a clip: url, title, note, theme, text, excerpt, html snapshot |
+| POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file |
 
 ## Extension
 
@@ -112,9 +124,13 @@ page per item.
   and "New theme…"), note box, Clip button. Shortcut: Alt+Shift+S opens it.
 - **Capture** (runs in the page on demand, via `activeTab` + `scripting`): runs Readability on a
   copy of the page for title and text; clones the DOM, removes scripts and event handlers,
-  makes URLs absolute, fixes lazy-loaded images, and inlines stylesheets, images and fonts as
-  data URIs. Cross-origin assets are fetched by the background worker, which isn't bound by the
-  page's CORS rules. Assets over 5 MB are skipped; total snapshot capped at 40 MB.
+  makes URLs absolute, fixes lazy-loaded images, and inlines stylesheets. Images, fonts and
+  backgrounds are downloaded by the background worker (not bound by the page's CORS rules) and
+  uploaded with the clip as separate files. Files over 5 MB (usually full-resolution photos)
+  are set aside: the popup lists them with a thumbnail and size, unticked, and only ticked ones
+  are kept (if the site reports the size up front, they aren't even downloaded unless ticked).
+  Closing the popup leaves them out. Hard limits: 50 MB per file, 200 MB per clip; anything
+  left out is reported on the clip with the reason.
 - **Options**: server URL, sign in, sign out.
 
 ## Hosting

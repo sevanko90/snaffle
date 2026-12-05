@@ -28,6 +28,12 @@
       <p class="muted small hint">⌘/Ctrl + Enter to clip</p>
     </form>
 
+    <form id="large-form" hidden>
+      <p><strong>Some files are large.</strong> Tick any you want to keep; the rest are left out and listed on the clip.</p>
+      <ul id="large-list" class="large-list"></ul>
+      <button id="large-save" type="submit" class="primary">Save clip</button>
+    </form>
+
     <p id="status" role="status" hidden></p>
     <script type="module" src="./main.ts"></script>
   </body>

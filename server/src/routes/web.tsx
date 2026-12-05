@@ -14,14 +14,17 @@ import {
   createNote,
   deleteItems,
   getItem,
+  itemAssetStats,
+  itemHasAsset,
   moveItems,
   searchItems,
   updateItem,
   type ItemKind,
   type ThemeFilter,
 } from '../store/items.ts';
-import { createTheme, deleteTheme, getTheme, listThemes, updateTheme } from '../store/themes.ts';
+import { createTheme, deleteTheme, getTheme, listThemes, matchThemes, updateTheme } from '../store/themes.ts';
 import { readPage } from '../store/pages.ts';
+import { readAsset } from '../store/assets.ts';
 import { createBackup } from '../backup.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
@@ -31,6 +34,15 @@ import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseThemeId } from './helpers.ts';
 
 export const webRoutes = new Hono<Env>();
+
+/**
+ * Archived files of saved pages. Mounted before the login check: saved pages run in a sandbox
+ * with an opaque origin, so browsers don't send the session cookie with their image and font
+ * requests. The address itself is the credential: a 64-hex keyed fingerprint that can't be
+ * guessed or computed without the encryption key, and only appears inside a saved page, which
+ * needs login. It must also belong to the given clip.
+ */
+export const assetRoutes = new Hono<Env>();
 
 const PAGE_SIZE = 50;
 
@@ -59,7 +71,12 @@ webRoutes.get('/', (c) => {
   const themes = listThemes();
   const { items, hasMore } = searchItems({ query: p.q, theme: p.theme, kind: p.kind, limit: PAGE_SIZE });
   const nextUrl = moreUrl(p);
-  if (isHtmx(c)) return c.html(<Results themes={themes} items={items} hasMore={hasMore} nextUrl={nextUrl} query={p.q} />);
+  // Themes matching the search get their own row above the results (not the current theme).
+  const matchedThemes = matchThemes(p.q, themes).filter((t) => t.id !== p.theme);
+  if (isHtmx(c))
+    return c.html(
+      <Results themes={themes} matchedThemes={matchedThemes} items={items} hasMore={hasMore} nextUrl={nextUrl} query={p.q} />,
+    );
 
   const themeName = typeof p.theme === 'number' ? getTheme(p.theme)?.name : undefined;
   const heading = p.theme === null ? 'No theme' : themeName ?? (p.q ? 'Search results' : 'Everything');
@@ -73,6 +90,7 @@ webRoutes.get('/', (c) => {
       themeParam={p.themeParam}
       kind={p.kind ?? ''}
       heading={heading}
+      matchedThemes={matchedThemes}
       items={items}
       hasMore={hasMore}
       nextUrl={nextUrl}
@@ -91,7 +109,15 @@ webRoutes.get('/items/more', (c) => {
 webRoutes.get('/items/:id', (c) => {
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   if (!item) return c.notFound();
-  return c.html(<ItemPage user={c.var.user} item={item} themes={listThemes()} message={c.req.query('saved') ? 'Saved.' : undefined} />);
+  return c.html(
+    <ItemPage
+      user={c.var.user}
+      item={item}
+      themes={listThemes()}
+      archived={itemAssetStats(item.id)}
+      message={c.req.query('saved') ? 'Saved.' : undefined}
+    />,
+  );
 });
 
 webRoutes.post('/items/:id', async (c) => {
@@ -133,16 +159,35 @@ webRoutes.get('/items/:id/page', (c) => {
     [
       'sandbox allow-popups allow-popups-to-escape-sandbox',
       "default-src 'none'",
-      'img-src data: blob: https: http:',
-      "style-src 'unsafe-inline' data: https: http:",
-      'font-src data: https: http:',
-      'media-src data: https: http:',
+      // Only what was archived: nothing is loaded from the original site, so the page shows
+      // exactly what was saved, and viewing it doesn't tell other sites anything.
+      "img-src 'self' data: blob:",
+      "style-src 'self' 'unsafe-inline' data:",
+      "font-src 'self' data:",
+      "media-src 'self' data:",
       "frame-ancestors 'self'",
     ].join('; '),
   );
   c.header('Referrer-Policy', 'no-referrer');
   c.header('X-Content-Type-Options', 'nosniff');
   return c.html(withBase);
+});
+
+/** One item in list-row form, for re-rendering a row after a change. */
+const SAFE_TYPES = /^(image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
+assetRoutes.get('/items/:id/asset/:assetId', (c) => {
+  const itemId = parseId(c.req.param('id'));
+  const assetId = c.req.param('assetId');
+  if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
+  const asset = readAsset(assetId);
+  if (!asset) return c.notFound();
+  // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
+  c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
+  c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Cache-Control', 'private, max-age=31536000, immutable');
+  c.header('Referrer-Policy', 'no-referrer');
+  return c.body(new Uint8Array(asset.content));
 });
 
 /** One item in list-row form, for re-rendering a row after a change. */

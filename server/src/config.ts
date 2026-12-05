@@ -15,8 +15,9 @@ export const config = {
   /** Secret that encrypts the database and saved pages. Required; see crypto.ts. */
   encryptionKey: process.env.ENCRYPTION_KEY ?? '',
   /** Largest clip upload accepted (bytes). */
-  maxClipBytes: Number(process.env.MAX_CLIP_MB ?? 64) * 1024 * 1024,
+  maxClipBytes: Number(process.env.MAX_CLIP_MB ?? 256) * 1024 * 1024,
 };
 
 export const dbPath = () => path.join(config.dataDir, 'clips.db');
 export const pagesDir = () => path.join(config.dataDir, 'pages');
+export const assetsDir = () => path.join(config.dataDir, 'assets');

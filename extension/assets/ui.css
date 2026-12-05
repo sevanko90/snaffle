@@ -9,6 +9,8 @@
     --accent: #5fb39a; --accent-ink: #0d1f1a; --danger: #f2827a; }
 }
 * { box-sizing: border-box; }
+/* Layout rules below set display on forms and sections; keep the hidden attribute working. */
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 body.popup { width: 360px; padding: 14px; }
 body.options { max-width: 460px; margin: 40px auto; padding: 0 16px; }
@@ -35,3 +37,9 @@ a { color: var(--accent); }
 .status.info { background: color-mix(in srgb, var(--muted) 14%, transparent); }
 .status.ok { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .status.error { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+
+/* Large-file choice */
+.large-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.large-list label { display: flex; flex-direction: row; align-items: center; color: inherit; gap: 8px; font-size: 12px; cursor: pointer; }
+.large-list img { width: 48px; height: 36px; object-fit: cover; border-radius: 4px; flex: none; background: rgba(127,127,127,.15); }
+.large-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

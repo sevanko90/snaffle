@@ -6,10 +6,13 @@ export type CapturedPage = {
   byline: string | null;
   excerpt: string | null;
   text: string;
+  /** Snapshot. Archived files appear as "snaffle-asset:<ref>" placeholders. */
   html: string;
-  /** Assets that could not be inlined (too big, failed to load). */
-  skipped: number;
+  /** Parts the page itself couldn't archive (e.g. video), reported by the capture script. */
+  missing: MissingAsset[];
 };
+
+export type MissingAsset = { url: string; reason: string };
 
 export type ClipRequest = {
   type: 'clip';
@@ -20,8 +23,28 @@ export type ClipRequest = {
   newTheme: string;
 };
 
-export type ClipResult = { ok: true; itemUrl: string; skipped: number } | { ok: false; error: string };
+/** A file over the size threshold, set aside so the user can choose to include it. */
+export type LargeFile = { ref: string; url: string; mime: string; bytes: number };
 
-/** Content script -> background: fetch an asset the page itself may not be allowed to. */
-export type FetchRequest = { type: 'fetch-asset'; url: string; as: 'text' | 'dataUrl' };
-export type FetchResult = { ok: true; value: string; bytes: number } | { ok: false; error: string };
+export type ClipResult =
+  | { ok: true; itemUrl: string; archived: number; missing: number }
+  /** Capture done, but some files are large: the popup asks which to include, then sends ClipDecision. */
+  | { ok: 'choose'; large: LargeFile[] }
+  | { ok: false; error: string };
+
+/** Popup -> background: which large files (by ref) to include. The rest are skipped. */
+export type ClipDecision = { type: 'clip-decide'; tabId: number; include: string[] };
+
+/** Name prefix of the port the popup holds open; if it closes mid-choice, large files are skipped. */
+export const POPUP_PORT = 'snaffle-popup:';
+
+/**
+ * Content script -> background: fetch a file the page itself may not be allowed to (CORS).
+ * "text" returns the text (stylesheets). "asset" keeps the bytes in the background for upload
+ * and returns a "snaffle-asset:<ref>" placeholder to put in the snapshot.
+ */
+export type FetchRequest = { type: 'fetch-asset'; url: string; as: 'text' | 'asset' };
+export type FetchResult = { ok: true; value: string } | { ok: false; error: string };
+
+/** Background -> content script: capture the page. Reply from the content script. */
+export type CaptureReply = { ok: true; page: CapturedPage } | { ok: false; error: string };

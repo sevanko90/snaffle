@@ -1,5 +1,6 @@
 import { db, tx } from '../db.ts';
 import { deletePage, savePage } from './pages.ts';
+import { deleteUnusedAssets, saveAsset } from './assets.ts';
 
 export type ItemKind = 'clip' | 'note';
 
@@ -16,9 +17,14 @@ export type Item = {
   text: string;
   page_file: string | null;
   page_bytes: number | null;
+  host: string | null;
+  /** JSON list of {url, reason} for parts of the page that couldn't be archived. */
+  missing: string | null;
   created_at: number;
   updated_at: number;
 };
+
+export type MissingAsset = { url: string; reason: string };
 
 export type ItemSummary = Pick<
   Item,
@@ -124,6 +130,8 @@ export function getItem(id: number): Item | undefined {
   return db.prepare('SELECT * FROM items WHERE id = ?').get(id) as Item | undefined;
 }
 
+export type UploadedAsset = { ref: string; url: string; mime: string; content: Buffer };
+
 export type NewClip = {
   url: string;
   title: string;
@@ -133,34 +141,79 @@ export type NewClip = {
   byline?: string | null;
   excerpt?: string | null;
   text?: string;
+  /** Page snapshot. Archived files appear in it as "snaffle-asset:<ref>" placeholders. */
   html?: string | null;
+  assets?: UploadedAsset[];
+  missing?: MissingAsset[];
 };
 
-export function createClip(clip: NewClip): number {
-  const page = clip.html ? savePage(clip.html) : null;
+/** Placeholders the extension writes into the snapshot for each archived file. */
+const PLACEHOLDER = /snaffle-asset:([A-Za-z0-9_-]{1,32})/g;
+
+function hostOf(url: string): string | null {
   try {
-    const { lastInsertRowid } = db
-      .prepare(
-        `INSERT INTO items (kind, theme_id, title, note, url, site_name, byline, excerpt, text, page_file, page_bytes)
-         VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        clip.themeId ?? null,
-        clip.title.trim() || clip.url,
-        clip.note?.trim() ?? '',
-        clip.url,
-        clip.siteName ?? null,
-        clip.byline ?? null,
-        clip.excerpt ?? null,
-        clip.text ?? '',
-        page?.file ?? null,
-        page?.bytes ?? null,
-      );
-    return Number(lastInsertRowid);
+    return new URL(url).hostname.replace(/^www\./, '').toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+export function createClip(clip: NewClip): number {
+  // Store archived files first (deduplicated), then point the snapshot at them. Pages are
+  // served from /items/<id>/page, so "asset/<id>" resolves to /items/<id>/asset/<id>.
+  const byRef = new Map<string, { id: string; url: string }>();
+  for (const a of clip.assets ?? []) byRef.set(a.ref, { id: saveAsset(a.content, a.mime), url: a.url });
+  const html = clip.html ? clip.html.replace(PLACEHOLDER, (_m, ref: string) => {
+    const asset = byRef.get(ref);
+    return asset ? `asset/${asset.id}` : 'about:blank';
+  }) : null;
+
+  const page = html ? savePage(html) : null;
+  try {
+    return tx(() => {
+      const { lastInsertRowid } = db
+        .prepare(
+          `INSERT INTO items (kind, theme_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing)
+           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          clip.themeId ?? null,
+          clip.title.trim() || clip.url,
+          clip.note?.trim() ?? '',
+          clip.url,
+          hostOf(clip.url),
+          clip.siteName ?? null,
+          clip.byline ?? null,
+          clip.excerpt ?? null,
+          clip.text ?? '',
+          page?.file ?? null,
+          page?.bytes ?? null,
+          clip.missing?.length ? JSON.stringify(clip.missing.slice(0, 500)) : null,
+        );
+      const id = Number(lastInsertRowid);
+      const link = db.prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');
+      for (const a of byRef.values()) link.run(id, a.id, a.url.slice(0, 4096));
+      return id;
+    });
   } catch (err) {
     deletePage(page?.file);
+    deleteUnusedAssets([...byRef.values()].map((a) => a.id));
     throw err;
   }
+}
+
+/** True if the asset belongs to the item (so a page can only load its own files). */
+export function itemHasAsset(itemId: number, assetId: string): boolean {
+  return !!db.prepare('SELECT 1 FROM item_assets WHERE item_id = ? AND asset_id = ? LIMIT 1').get(itemId, assetId);
+}
+
+export function itemAssetStats(itemId: number): { count: number; bytes: number } {
+  return db
+    .prepare(
+      `SELECT count(*) AS count, coalesce(sum(a.bytes), 0) AS bytes
+       FROM (SELECT DISTINCT asset_id FROM item_assets WHERE item_id = ?) ia JOIN assets a ON a.id = ia.asset_id`,
+    )
+    .get(itemId) as { count: number; bytes: number };
 }
 
 export function createNote(note: { title: string; note: string; themeId?: number | null }): number {
@@ -187,16 +240,20 @@ export function moveItems(ids: number[], themeId: number | null) {
 
 export function deleteItems(ids: number[]) {
   const files: (string | null)[] = [];
+  const assets: string[] = [];
   tx(() => {
     const get = db.prepare('SELECT page_file FROM items WHERE id = ?');
+    const getAssets = db.prepare('SELECT asset_id FROM item_assets WHERE item_id = ?');
     const del = db.prepare('DELETE FROM items WHERE id = ?');
     for (const id of ids) {
       const row = get.get(id) as { page_file: string | null } | undefined;
       if (!row) continue;
       files.push(row.page_file);
-      del.run(id);
+      for (const a of getAssets.all(id) as { asset_id: string }[]) assets.push(a.asset_id);
+      del.run(id); // item_assets rows go with it (ON DELETE CASCADE)
     }
   });
   // Remove files only after the rows are gone, so a failed transaction never orphans a row.
   for (const f of files) deletePage(f);
+  deleteUnusedAssets(assets);
 }

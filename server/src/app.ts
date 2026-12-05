@@ -9,7 +9,7 @@ import type { Env } from './auth/middleware.ts';
 import { requireSession } from './auth/middleware.ts';
 import { apiRoutes } from './routes/api.ts';
 import { authRoutes } from './routes/auth.tsx';
-import { webRoutes } from './routes/web.tsx';
+import { assetRoutes, webRoutes } from './routes/web.tsx';
 
 const staticDir = new URL('../static/', import.meta.url);
 const require = createRequire(import.meta.url);
@@ -70,8 +70,8 @@ export function createApp() {
     },
       crossOriginEmbedderPolicy: false,
   });
-  // Saved pages set their own, stricter sandbox policy instead.
-  site.use((c, next) => (/^\/items\/\d+\/page$/.test(c.req.path) ? next() : headers(c, next)));
+  // Saved pages and their archived files set their own, stricter sandbox policy instead.
+  site.use((c, next) => (/^\/items\/\d+\/(page|asset\/[0-9a-f]{64})$/.test(c.req.path) ? next() : headers(c, next)));
   site.use(
     csrf({
       origin: (origin, c) => {
@@ -84,6 +84,7 @@ export function createApp() {
     }),
   );
   site.route('/', authRoutes);
+  site.route('/', assetRoutes); // see assetRoutes for why this is before the login check
   site.use(requireSession);
   site.route('/', webRoutes);
 
