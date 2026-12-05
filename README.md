@@ -104,30 +104,45 @@ polling. Keeping the code inside WSL (`\\wsl$\...`) avoids the problem and is fa
 
 ### Safari (on a Mac with Xcode)
 
-Safari installs extensions inside a small Mac app, so this step runs on the Mac itself:
+**Using a release:** download `snaffle-X.Y.Z-safari.dmg` from the releases page, open it, drag
+Snaffle to Applications, and open it once (that registers the extension). Then in Safari:
+Settings → Extensions → enable Snaffle and allow it on all websites. Releases are signed with
+Developer ID and notarised by Apple, so nothing else is needed. To update, install the new
+version over the old one.
+
+**Building it yourself:** Safari installs extensions inside a small Mac app, so this runs on the
+Mac itself:
 
 ```bash
 scripts/safari.sh
 ```
 
 It builds the Safari version in the container, converts it to an Xcode project, compiles
-`Snaffle.app`, and opens it once so Safari registers the extension. Then in Safari: Settings →
-Advanced → "Show features for web developers"; Develop menu → "Allow Unsigned Extensions"
-(Safari turns this off each time it quits); Settings → Extensions → enable Snaffle.
-Mac App Store distribution needs a paid Apple Developer account and a real signing identity.
+`Snaffle.app`, and opens it once so Safari registers the extension. By default the app is
+signed "to run locally", so Safari also needs: Settings → Advanced → "Show features for web
+developers", then Develop menu → "Allow Unsigned Extensions" (Safari turns this off each time it
+quits).
+
+With an Apple Developer account, `SNAFFLE_SIGN=development SNAFFLE_TEAM_ID=<team id>` signs it
+with your Apple Development certificate instead, and `SNAFFLE_SIGN=developer-id` with your
+Developer ID one; `scripts/safari-dmg.sh` then packs, signs and (with an App Store Connect API
+key) notarises a disk image. CI does this for `extension-v*` tags when the repository has these
+secrets: `MACOS_CERT_P12` (the Developer ID Application certificate, base64), `MACOS_CERT_PASSWORD`,
+`APPLE_TEAM_ID`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. Without them it builds an
+unsigned app.
 
 ### Continuous builds and releases
 
 `.github/workflows/build.yml` runs on every push: it type-checks, builds the server and its
-Docker image, zips the Chrome, Edge and Firefox extensions, and builds an unsigned Safari app on
-a macOS runner. Builds are downloadable from each run's page.
+Docker image, zips the Chrome, Edge and Firefox extensions, and builds the Safari app on a macOS
+runner (unsigned, except for signed releases: see Safari above). Builds are downloadable from each run's page.
 
 The extension and the server have **separate version numbers**, so either can be released on
 its own:
 
 | To release | Bump | Then push a tag | Result |
 |---|---|---|---|
-| The extension | `version` in `extension/package.json` | `git tag extension-v0.2.0 && git push origin extension-v0.2.0` | A GitHub release "Extension 0.2.0" with the zips. It's always the "latest release" the README links to |
+| The extension | `version` in `extension/package.json` | `git tag extension-v0.2.0 && git push origin extension-v0.2.0` | A GitHub release "Extension 0.2.0" with the zips and the Safari disk image. It's always the "latest release" the README links to |
 | The server | `version` in `server/package.json` | `git tag server-v0.2.0 && git push origin server-v0.2.0` | The image `ghcr.io/sevanko90/snaffle` tagged `0.2.0`, `0.2` and `latest` (Intel and ARM), plus a "Server 0.2.0" release note |
 
 The workflow refuses a tag that doesn't match the version in `package.json`. Keep the API

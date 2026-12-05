@@ -61,25 +61,65 @@ jobs:
           if-no-files-found: error
 
   safari:
-    name: Build Safari app (unsigned)
+    name: Build Safari app
     needs: extensions
     runs-on: macos-latest
+    env:
+      # Releases (and manual runs) are signed with Developer ID and notarised when the repo has
+      # Apple credentials; everything else, and forks, builds an unsigned app.
+      SIGNED: ${{ secrets.MACOS_CERT_P12 != '' && (startsWith(github.ref, 'refs/tags/extension-v') || github.event_name == 'workflow_dispatch') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: safari-mv3
           path: extension/.output/safari-mv3
-      - name: Convert and compile
-        run: SKIP_WXT=1 NO_OPEN=1 scripts/safari.sh
-      - name: Zip app
+      - name: Import signing certificate and notary key
+        if: env.SIGNED == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
         run: |
+          KEYCHAIN="$RUNNER_TEMP/build.keychain"
+          security create-keychain -p "" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          echo "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary_key.p8"
+      - name: Build, sign and notarise
+        if: env.SIGNED == 'true'
+        env:
+          SNAFFLE_SIGN: developer-id
+          SNAFFLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          SKIP_WXT=1 NO_OPEN=1 scripts/safari.sh
+          VERSION=$(node -p "require('./extension/package.json').version")
+          NOTARY_KEY_PATH="$RUNNER_TEMP/notary_key.p8" scripts/safari-dmg.sh "snaffle-${VERSION}-safari.dmg"
+      - name: Remove keychain and key
+        if: always() && env.SIGNED == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/build.keychain" || true
+          rm -f "$RUNNER_TEMP/notary_key.p8"
+      - name: Build unsigned app
+        if: env.SIGNED != 'true'
+        run: |
+          SKIP_WXT=1 NO_OPEN=1 scripts/safari.sh
           VERSION=$(node -p "require('./extension/package.json').version")
           ditto -c -k --keepParent safari/build/Build/Products/Release/Snaffle.app "snaffle-${VERSION}-safari-unsigned.zip"
       - uses: actions/upload-artifact@v7
         with:
           name: safari-app
-          path: snaffle-*-safari-unsigned.zip
+          path: |
+            snaffle-*-safari.dmg
+            snaffle-*-safari-unsigned.zip
           if-no-files-found: error
 
   release-extension:
@@ -105,7 +145,9 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           name: Extension ${{ steps.version.outputs.version }}
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/*.dmg
           # The README's download link points at the latest release, so that's always the extension.
           make_latest: 'true'
           generate_release_notes: true
