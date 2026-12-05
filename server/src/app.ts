@@ -1,7 +1,6 @@
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { Hono } from 'hono';
 import { log } from './log.ts';
+import { STATIC } from './static.ts';
 import { HTTPException } from 'hono/http-exception';
 import { cors } from 'hono/cors';
 import { csrf } from 'hono/csrf';
@@ -13,21 +12,6 @@ import { apiRoutes } from './routes/api.ts';
 import { adminRoutes } from './routes/admin.tsx';
 import { authRoutes } from './routes/auth.tsx';
 import { assetRoutes, webRoutes } from './routes/web.tsx';
-
-const staticDir = new URL('../static/', import.meta.url);
-const require = createRequire(import.meta.url);
-
-// Small set of static files, loaded once at startup.
-const STATIC: Record<string, { body: string; type: string }> = {
-  'app.css': { body: fs.readFileSync(new URL('app.css', staticDir), 'utf8'), type: 'text/css; charset=utf-8' },
-  'app.js': { body: fs.readFileSync(new URL('app.js', staticDir), 'utf8'), type: 'text/javascript; charset=utf-8' },
-  'snaffle.css': { body: fs.readFileSync(new URL('snaffle.css', staticDir), 'utf8'), type: 'text/css; charset=utf-8' },
-  'icon.svg': { body: fs.readFileSync(new URL('icon.svg', staticDir), 'utf8'), type: 'image/svg+xml' },
-  'htmx.min.js': {
-    body: fs.readFileSync(require.resolve('htmx.org/dist/htmx.min.js'), 'utf8'),
-    type: 'text/javascript; charset=utf-8',
-  },
-};
 
 const EXTENSION_ORIGIN = /^(chrome|moz|safari-web)-extension:\/\//;
 
@@ -57,7 +41,8 @@ export function createApp() {
     const file = STATIC[c.req.param('file')];
     if (!file) return c.notFound();
     c.header('Content-Type', file.type);
-    c.header('Cache-Control', 'public, max-age=3600');
+    // Fingerprinted addresses never change content; anything else is checked each time.
+    c.header('Cache-Control', c.req.query('v') === file.hash ? 'public, max-age=31536000, immutable' : 'no-cache');
     return c.body(file.body);
   });
 

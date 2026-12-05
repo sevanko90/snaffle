@@ -1,3 +1,4 @@
+import { staticUrl } from '../static.ts';
 import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { keySource } from '../crypto.ts';
@@ -20,11 +21,11 @@ export function Layout({ title, user, nav, children }: Props) {
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{title === 'Snaffle' ? title : `${title} · Snaffle`}</title>
-          <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
-          <link rel="stylesheet" href="/static/snaffle.css" />
-          <link rel="stylesheet" href="/static/app.css" />
-          <script src="/static/htmx.min.js" defer></script>
-          <script src="/static/app.js" defer></script>
+          <link rel="icon" href={staticUrl('icon.svg')} type="image/svg+xml" />
+          <link rel="stylesheet" href={staticUrl('snaffle.css')} />
+          <link rel="stylesheet" href={staticUrl('app.css')} />
+          <script src={staticUrl('htmx.min.js')} defer></script>
+          <script src={staticUrl('app.js')} defer></script>
         </head>
         <body>
           {user && <IconSprite />}
