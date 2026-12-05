@@ -13,6 +13,8 @@ import { accountsDbPath, config } from './config.ts';
 // decrypt everything. Losing the key means losing the data.
 
 const DEV_KEY = 'dev-only-insecure-key-do-not-use-in-production';
+/** The value in deploy/.env.example, for the owner to replace. Never accepted as a key. */
+export const KEY_PLACEHOLDER = 'REPLACE_ME';
 const MIN_LENGTH = 32;
 
 export function generateKey(): string {
@@ -30,8 +32,19 @@ export class LockedError extends Error {}
  */
 export let keySource: 'env' | 'generated' = 'env';
 
-/** Decides the key at startup. Never writes the key anywhere. */
+/** True if ENCRYPTION_KEY was the placeholder (treated as not set). */
+export let keyWasPlaceholder = false;
+
+/**
+ * Decides the key at startup. Never writes the key anywhere. The placeholder counts as no key:
+ * on a new server, setup creates and shows a key to replace it with; once data exists, the
+ * server stays locked until it's replaced.
+ */
 export function resolveEncryptionKey() {
+  if (config.encryptionKey.trim() === KEY_PLACEHOLDER) {
+    keyWasPlaceholder = true;
+    config.encryptionKey = '';
+  }
   if (config.encryptionKey) return;
   if (fs.existsSync(accountsDbPath())) throw new LockedError('Data exists but ENCRYPTION_KEY is not set.');
   config.encryptionKey = generateKey();
@@ -41,6 +54,7 @@ export function resolveEncryptionKey() {
 export function assertEncryptionKey() {
   const key = config.encryptionKey;
   if (!key) throw new Error('ENCRYPTION_KEY is not set.');
+  if (key.trim() === KEY_PLACEHOLDER) throw new Error(`ENCRYPTION_KEY is still the placeholder ${KEY_PLACEHOLDER}. Replace it with your key.`);
   if (key.length < MIN_LENGTH) throw new Error(`ENCRYPTION_KEY must be at least ${MIN_LENGTH} characters.`);
   if (key === DEV_KEY && config.publicUrl.protocol === 'https:') {
     throw new Error('ENCRYPTION_KEY is the development key. Set a real key for an HTTPS deployment.');

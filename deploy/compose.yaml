@@ -1,4 +1,5 @@
-# Production deployment with the published image. Put this file in a folder of its own, then:
+# Production deployment with the published image. Put this file in a folder of its own, with
+# .env.example saved next to it as .env, then:
 #   docker compose up -d
 #   docker compose logs app        # one-time setup code for the first (admin) account
 # Update later with: docker compose pull && docker compose up -d
@@ -18,10 +19,8 @@ services:
       - "${PORT:-8787}:8787"
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
-      # Encrypts all data. Leave it unset on first start: the server creates a key and shows it
-      # on the setup page. Then put it in a .env file next to this one (ENCRYPTION_KEY=...) or
-      # in your host's secrets, so the server can unlock its data after a restart. Keep a copy
-      # in your password manager.
+      # Encrypts all data. Set in .env (see .env.example): REPLACE_ME on first start, then the key
+      # the setup page shows, so the server can unlock its data after a restart.
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       # MAX_CLIP_MB: 256
     volumes:

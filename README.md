@@ -10,15 +10,18 @@ first account is the admin, who invites the others. Everyone's clips are private
 Needs Docker. Runs on your machine at http://localhost:8787; see [Deploying](#deploying) for a
 server with your own domain.
 
-- **Get it:** make a folder and download the compose file into it:
-  `mkdir snaffle && cd snaffle && curl -O https://raw.githubusercontent.com/sevanko90/snaffle/main/deploy/compose.yaml`
+- **Get it:** make a folder and download the compose file and settings into it:
+  ```bash
+  mkdir snaffle && cd snaffle
+  curl -O https://raw.githubusercontent.com/sevanko90/snaffle/main/deploy/compose.yaml
+  curl -o .env https://raw.githubusercontent.com/sevanko90/snaffle/main/deploy/.env.example
+  ```
 - **Start it:** `docker compose up -d`
 - **Get the setup code:** `docker compose logs app`
 - **Set up:** open http://localhost:8787, enter the code, and create your account (you're the
   admin). The setup page shows your **encryption key**: save it in your password manager.
-- **Keep the key:** create a `.env` file in the folder containing `ENCRYPTION_KEY=<key>`, then
-  run `docker compose up -d` again. Without this, the server locks itself at the next restart
-  until you do.
+- **Keep the key:** in `.env`, replace `REPLACE_ME` with the key, then run `docker compose up -d`
+  again. Until you do, the server locks itself at its next restart (nothing is lost).
 - **Install the extension:** download the zip for your browser from the
   [latest release](https://github.com/sevanko90/snaffle/releases/latest), unzip it, and in
   Chrome or Edge open `chrome://extensions` → **Developer mode** → **Load unpacked** → choose
@@ -196,18 +199,26 @@ Each user's clips, notes and themes are in their own encrypted database, with th
 (derived from `ENCRYPTION_KEY`). This keeps users apart in the application; whoever holds the
 server's key and data could decrypt everything, so only host it for people who trust you.
 
-### Container hosting platforms
+### Container hosting platforms (Sliplane and similar)
 
-- Either deploy the image `ghcr.io/sevanko90/snaffle:latest`, or build from this repository:
-  Dockerfile `server/Dockerfile`, build context the repository root.
-- Port `8787`; a volume mounted at `/data`.
-- Health check path: `/healthz` (200 when healthy, 503 if the database can't be read). A locked
-  server (no `ENCRYPTION_KEY`) also answers 200, so the host doesn't restart it in a loop.
-- Environment: `PUBLIC_URL=https://clips.example.com`. Add `ENCRYPTION_KEY` as a secret once the
-  setup page has shown it.
-- Custom domain: add it on the host, then a CNAME record (e.g. `clips`) pointing at the target
-  the host gives you. Set the final hostname before adding passkeys: they're tied to it.
-- Read the setup code from the host's log view.
+Hosting platforms don't use the compose file; you enter the same settings in their dashboard:
+
+| Setting | Value |
+|---|---|
+| Source | the image `ghcr.io/sevanko90/snaffle:latest`, or this repository with Dockerfile `server/Dockerfile` and build context the repository root |
+| Port | `8787` |
+| **Volume** | create one and mount it at **`/data`**. Everything is stored there; without it, data is lost on every redeploy |
+| Health check path | `/healthz` (200 when healthy, 503 if the database can't be read; a locked server also answers 200, so it isn't restarted in a loop) |
+| Environment | `PUBLIC_URL=https://clips.example.com` and `ENCRYPTION_KEY=REPLACE_ME` (mark it secret). You can paste [`deploy/.env.example`](deploy/.env.example) and edit it |
+
+Then:
+
+1. Deploy, and read the setup code from the platform's log view.
+2. Open the site, enter the code, and create your account. Save the encryption key it shows.
+3. Replace `REPLACE_ME` with that key in the platform's environment settings and redeploy.
+4. Custom domain: add it on the platform, then a CNAME record (e.g. `clips`) pointing at the
+   target it gives you. Set the final hostname (and `PUBLIC_URL`) before adding passkeys:
+   they're tied to it.
 
 ### Backup, restore, and moving hosts
 
@@ -238,7 +249,7 @@ server's key and data could decrypt everything, so only host it for people who t
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENCRYPTION_KEY` | created at first setup if unset (dev compose uses a dev-only key) | Encrypts database, saved pages and backups. Keep a copy: losing it loses the data |
+| `ENCRYPTION_KEY` | created at first setup if unset or `REPLACE_ME` (dev compose uses a dev-only key) | Encrypts database, saved pages and backups. Keep a copy: losing it loses the data |
 | `PUBLIC_URL` | `http://localhost:8787` | Address the site is reached at (passkeys, secure cookies) |
 | `PORT` | `8787` | Listen port |
 | `DATA_DIR` | `./data` | Database and saved pages |

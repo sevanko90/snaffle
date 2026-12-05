@@ -82,7 +82,7 @@ export function SetupPage(props: { encryptionKey: string; keyGenerated: boolean;
         {keyGenerated ? (
           <p class="flash notice">
             This server created this key just now and holds it only in memory. Add it to your host's settings as a secret
-            environment variable named <code>ENCRYPTION_KEY</code>. Until you do, every page shows a reminder; if the
+            environment variable named <code>ENCRYPTION_KEY</code> (replacing <code>REPLACE_ME</code> if it's there). Until you do, every page shows a reminder; if the
             server restarts first, it stays locked until you add the key. Nothing is lost either way.
           </p>
         ) : (
@@ -427,7 +427,7 @@ export function SettingsPage(props: {
           <section id="encryption-key-section">
             <h2>Encryption key: not saved in server settings yet</h2>
             <p class="flash notice">
-              Add this key to your host's settings as a secret environment variable named <code>ENCRYPTION_KEY</code>, and
+              Add this key to your host's settings as a secret environment variable named <code>ENCRYPTION_KEY</code> (replacing <code>REPLACE_ME</code> if it's there), and
               keep a copy in your password manager. Until you do, a restart locks the server (nothing is lost; it unlocks
               once the key is set). This section disappears once the server is running with the key in its settings.
             </p>
