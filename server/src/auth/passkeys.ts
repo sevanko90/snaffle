@@ -128,5 +128,6 @@ export async function finishLogin(key: string, response: any): Promise<User> {
   );
   const user = getUser(passkey.user_id);
   if (!user) throw new Error('User not found');
+  if (user.disabled) throw new Error('This account has been disabled.');
   return user;
 }

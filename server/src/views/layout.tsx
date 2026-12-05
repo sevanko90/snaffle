@@ -2,7 +2,7 @@ import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { keySource } from '../crypto.ts';
 
-type Props = { title: string; user?: { username: string } | null; children?: Child };
+type Props = { title: string; user?: { username: string; role?: string } | null; children?: Child };
 
 export function Layout({ title, user, children }: Props) {
   return (
@@ -25,6 +25,7 @@ export function Layout({ title, user, children }: Props) {
                 <a href="/notes/new" class="button small">New note</a>
                 <a href="/themes">Themes</a>
                 <a href="/settings">Settings</a>
+                {user.role === 'admin' && <a href="/admin">Admin</a>}
                 <form method="post" action="/logout" class="inline">
                   <button type="submit" class="link">Sign out</button>
                 </form>

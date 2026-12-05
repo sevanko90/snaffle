@@ -1,4 +1,4 @@
-import { db, tx } from '../db.ts';
+import { tx, udb } from '../userdata.ts';
 import { deletePage, savePage } from './pages.ts';
 import { deleteUnusedAssets, saveAsset } from './assets.ts';
 
@@ -114,20 +114,20 @@ export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMor
   sql += ' LIMIT ? OFFSET ?';
   params.push(limit + 1, offset);
 
-  const rows = db.prepare(sql).all(...params) as ItemSummary[];
+  const rows = udb().prepare(sql).all(...params) as ItemSummary[];
   return { items: rows.slice(0, limit), hasMore: rows.length > limit };
 }
 
 export function countUnthemed(): number {
-  return (db.prepare('SELECT count(*) AS n FROM items WHERE theme_id IS NULL').get() as { n: number }).n;
+  return (udb().prepare('SELECT count(*) AS n FROM items WHERE theme_id IS NULL').get() as { n: number }).n;
 }
 
 export function countAll(): number {
-  return (db.prepare('SELECT count(*) AS n FROM items').get() as { n: number }).n;
+  return (udb().prepare('SELECT count(*) AS n FROM items').get() as { n: number }).n;
 }
 
 export function getItem(id: number): Item | undefined {
-  return db.prepare('SELECT * FROM items WHERE id = ?').get(id) as Item | undefined;
+  return udb().prepare('SELECT * FROM items WHERE id = ?').get(id) as Item | undefined;
 }
 
 export type UploadedAsset = { ref: string; url: string; mime: string; content: Buffer };
@@ -171,7 +171,7 @@ export function createClip(clip: NewClip): number {
   const page = html ? savePage(html) : null;
   try {
     return tx(() => {
-      const { lastInsertRowid } = db
+      const { lastInsertRowid } = udb()
         .prepare(
           `INSERT INTO items (kind, theme_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing)
            VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -191,7 +191,7 @@ export function createClip(clip: NewClip): number {
           clip.missing?.length ? JSON.stringify(clip.missing.slice(0, 500)) : null,
         );
       const id = Number(lastInsertRowid);
-      const link = db.prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');
+      const link = udb().prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');
       for (const a of byRef.values()) link.run(id, a.id, a.url.slice(0, 4096));
       return id;
     });
@@ -204,11 +204,11 @@ export function createClip(clip: NewClip): number {
 
 /** True if the asset belongs to the item (so a page can only load its own files). */
 export function itemHasAsset(itemId: number, assetId: string): boolean {
-  return !!db.prepare('SELECT 1 FROM item_assets WHERE item_id = ? AND asset_id = ? LIMIT 1').get(itemId, assetId);
+  return !!udb().prepare('SELECT 1 FROM item_assets WHERE item_id = ? AND asset_id = ? LIMIT 1').get(itemId, assetId);
 }
 
 export function itemAssetStats(itemId: number): { count: number; bytes: number } {
-  return db
+  return udb()
     .prepare(
       `SELECT count(*) AS count, coalesce(sum(a.bytes), 0) AS bytes
        FROM (SELECT DISTINCT asset_id FROM item_assets WHERE item_id = ?) ia JOIN assets a ON a.id = ia.asset_id`,
@@ -217,14 +217,14 @@ export function itemAssetStats(itemId: number): { count: number; bytes: number }
 }
 
 export function createNote(note: { title: string; note: string; themeId?: number | null }): number {
-  const { lastInsertRowid } = db
+  const { lastInsertRowid } = udb()
     .prepare(`INSERT INTO items (kind, theme_id, title, note) VALUES ('note', ?, ?, ?)`)
     .run(note.themeId ?? null, note.title.trim() || 'Untitled note', note.note);
   return Number(lastInsertRowid);
 }
 
 export function updateItem(id: number, fields: { title: string; note: string }) {
-  db.prepare(`UPDATE items SET title = ?, note = ?, updated_at = unixepoch() WHERE id = ?`).run(
+  udb().prepare(`UPDATE items SET title = ?, note = ?, updated_at = unixepoch() WHERE id = ?`).run(
     fields.title.trim() || 'Untitled',
     fields.note,
     id,
@@ -233,7 +233,7 @@ export function updateItem(id: number, fields: { title: string; note: string }) 
 
 export function moveItems(ids: number[], themeId: number | null) {
   tx(() => {
-    const stmt = db.prepare('UPDATE items SET theme_id = ?, updated_at = unixepoch() WHERE id = ?');
+    const stmt = udb().prepare('UPDATE items SET theme_id = ?, updated_at = unixepoch() WHERE id = ?');
     for (const id of ids) stmt.run(themeId, id);
   });
 }
@@ -242,9 +242,9 @@ export function deleteItems(ids: number[]) {
   const files: (string | null)[] = [];
   const assets: string[] = [];
   tx(() => {
-    const get = db.prepare('SELECT page_file FROM items WHERE id = ?');
-    const getAssets = db.prepare('SELECT asset_id FROM item_assets WHERE item_id = ?');
-    const del = db.prepare('DELETE FROM items WHERE id = ?');
+    const get = udb().prepare('SELECT page_file FROM items WHERE id = ?');
+    const getAssets = udb().prepare('SELECT asset_id FROM item_assets WHERE item_id = ?');
+    const del = udb().prepare('DELETE FROM items WHERE id = ?');
     for (const id of ids) {
       const row = get.get(id) as { page_file: string | null } | undefined;
       if (!row) continue;

@@ -7,7 +7,9 @@ import { csrf } from 'hono/csrf';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Env } from './auth/middleware.ts';
 import { requireSession } from './auth/middleware.ts';
+import { db } from './db.ts';
 import { apiRoutes } from './routes/api.ts';
+import { adminRoutes } from './routes/admin.tsx';
 import { authRoutes } from './routes/auth.tsx';
 import { assetRoutes, webRoutes } from './routes/web.tsx';
 
@@ -36,7 +38,17 @@ export function createApp() {
     c.header('X-Robots-Tag', 'noindex, nofollow, noarchive, noai, noimageai');
   });
   app.get('/robots.txt', (c) => c.text('User-agent: *\nDisallow: /\n'));
-  app.get('/healthz', (c) => c.text('ok'));
+  // Health check for the host (and the Dockerfile's HEALTHCHECK): 200 if the server answers and
+  // its accounts database can be read, otherwise 503 so the host can restart it. No sign-in
+  // needed, and it reveals nothing.
+  app.get('/healthz', (c) => {
+    try {
+      db.prepare('SELECT 1').get();
+      return c.text('ok');
+    } catch {
+      return c.text('database unavailable', 503);
+    }
+  });
 
   app.get('/static/:file', (c) => {
     const file = STATIC[c.req.param('file')];
@@ -71,7 +83,7 @@ export function createApp() {
       crossOriginEmbedderPolicy: false,
   });
   // Saved pages and their archived files set their own, stricter sandbox policy instead.
-  site.use((c, next) => (/^\/items\/\d+\/(page|asset\/[0-9a-f]{64})$/.test(c.req.path) ? next() : headers(c, next)));
+  site.use((c, next) => (/^\/u\/\d+\/items\/\d+\/(page|asset\/[0-9a-f]{64})$/.test(c.req.path) ? next() : headers(c, next)));
   site.use(
     csrf({
       origin: (origin, c) => {
@@ -86,6 +98,7 @@ export function createApp() {
   site.route('/', authRoutes);
   site.route('/', assetRoutes); // see assetRoutes for why this is before the login check
   site.use(requireSession);
+  site.route('/', adminRoutes);
   site.route('/', webRoutes);
 
   app.route('/', site);

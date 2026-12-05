@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
-import { config, dbPath } from './config.ts';
+import { config } from './config.ts';
 import { db } from './db.ts';
+import { closeAllUserData } from './userdata.ts';
 import { purgeExpiredSessions } from './auth/users.ts';
 import { createApp } from './app.ts';
 import { prepareSetup } from './auth/setup.ts';
@@ -16,7 +17,7 @@ const setupCode = prepareSetup();
 const { keySource } = await import('./crypto.ts');
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Snaffle listening on :${info.port}  (public URL ${config.origin}, database ${dbPath()})`);
+  console.log(`Snaffle listening on :${info.port}  (public URL ${config.origin}, data ${config.dataDir})`);
   if (!setupCode && keySource === 'generated') {
     console.log('WARNING: ENCRYPTION_KEY is not in the server settings yet. A restart will lock the server. Sign in and see Settings.');
   }
@@ -38,6 +39,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' 
 
 function shutdown() {
   server.close();
+  closeAllUserData();
   db.close();
   process.exit(0);
 }

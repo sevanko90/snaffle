@@ -25,13 +25,14 @@ import {
 import { createTheme, deleteTheme, getTheme, listThemes, matchThemes, updateTheme } from '../store/themes.ts';
 import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
-import { createBackup } from '../backup.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ItemRow, ItemRows } from '../views/components.tsx';
 import { HomePage, ItemPage, NewNotePage, Results, SettingsPage, ThemesPage } from '../views/pages.tsx';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseThemeId } from './helpers.ts';
+import { getUser } from '../auth/users.ts';
+import { runAs } from '../userdata.ts';
 
 export const webRoutes = new Hono<Env>();
 
@@ -148,8 +149,13 @@ webRoutes.post('/items/:id/delete', (c) => {
   return c.redirect(themeId ? `/?theme=${themeId}` : '/');
 });
 
-/** The saved snapshot. Untrusted HTML: sandboxed so nothing in it runs as this site. */
-webRoutes.get('/items/:id/page', (c) => {
+/**
+ * The saved snapshot. Untrusted HTML: sandboxed so nothing in it runs as this site. Served
+ * under the owner's id so the page's relative "asset/<id>" addresses resolve to the archived
+ * files route above. Only the owner can open it.
+ */
+webRoutes.get('/u/:uid/items/:id/page', (c) => {
+  if (parseId(c.req.param('uid')) !== c.var.user.id) return c.notFound();
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   const html = item?.page_file ? readPage(item.page_file) : null;
   if (!html) return c.notFound();
@@ -175,19 +181,24 @@ webRoutes.get('/items/:id/page', (c) => {
 
 /** One item in list-row form, for re-rendering a row after a change. */
 const SAFE_TYPES = /^(image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
-assetRoutes.get('/items/:id/asset/:assetId', (c) => {
-  const itemId = parseId(c.req.param('id'));
-  const assetId = c.req.param('assetId');
-  if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
-  const asset = readAsset(assetId);
-  if (!asset) return c.notFound();
-  // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
-  c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
-  c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
-  c.header('X-Content-Type-Options', 'nosniff');
-  c.header('Cache-Control', 'private, max-age=31536000, immutable');
-  c.header('Referrer-Policy', 'no-referrer');
-  return c.body(new Uint8Array(asset.content));
+assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
+  // The owner is part of the address: these requests carry no cookie to say who's asking.
+  const owner = getUser(parseId(c.req.param('uid')) ?? 0);
+  if (!owner || owner.disabled) return c.notFound();
+  return runAs(owner.id, () => {
+    const itemId = parseId(c.req.param('id'));
+    const assetId = c.req.param('assetId');
+    if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
+    const asset = readAsset(assetId);
+    if (!asset) return c.notFound();
+    // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
+    c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
+    c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Cache-Control', 'private, max-age=31536000, immutable');
+    c.header('Referrer-Policy', 'no-referrer');
+    return c.body(new Uint8Array(asset.content));
+  });
 });
 
 /** One item in list-row form, for re-rendering a row after a change. */
@@ -294,14 +305,6 @@ webRoutes.post('/settings/password', async (c) => {
   }
   deleteOtherSessions(user.id, c.var.sessionToken);
   return c.html(settings(c, { message: 'Password changed. Other browsers have been signed out.' }));
-});
-
-webRoutes.get('/settings/backup', (c) => {
-  const { stream, filename } = createBackup();
-  c.header('Content-Type', 'application/gzip');
-  c.header('Content-Disposition', `attachment; filename="${filename}"`);
-  c.header('Cache-Control', 'no-store');
-  return c.body(stream);
 });
 
 webRoutes.post('/settings/tokens/:id/delete', (c) => {

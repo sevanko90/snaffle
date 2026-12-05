@@ -38,7 +38,7 @@ try {
     const { createUser } = await import('./auth/users.ts');
     const username = nameArg ?? (await ask('Username: '));
     const user = await createUser(username, await newPassword());
-    console.log(`Created user "${user.username}". Sign in at the website.`);
+    console.log(`Created ${user.role === 'admin' ? 'the admin account' : 'user'} "${user.username}". Sign in at the website.`);
   } else if (command === 'set-password') {
     const { getUserByName, setPassword } = await import('./auth/users.ts');
     const username = nameArg ?? (await ask('Username: '));

@@ -18,6 +18,14 @@ export const config = {
   maxClipBytes: Number(process.env.MAX_CLIP_MB ?? 256) * 1024 * 1024,
 };
 
-export const dbPath = () => path.join(config.dataDir, 'clips.db');
-export const pagesDir = () => path.join(config.dataDir, 'pages');
-export const assetsDir = () => path.join(config.dataDir, 'assets');
+// Layout of the data folder:
+//   users.db                         accounts: users, sessions, tokens, passkeys, invites
+//   userdata/<user id>/clips.db      one user's clips, notes and themes
+//   userdata/<user id>/pages/        their saved pages
+//   userdata/<user id>/assets/       their archived images and fonts
+export const accountsDbPath = () => path.join(config.dataDir, 'users.db');
+export const userDataRoot = () => path.join(config.dataDir, 'userdata');
+export const userDir = (userId: number) => path.join(userDataRoot(), String(userId));
+
+/** Database of the single-user version (before multi-user); not supported, see db.ts. */
+export const legacyDbPath = () => path.join(config.dataDir, 'clips.db');

@@ -1,7 +1,9 @@
 # Snaffle
 
 Self-hosted web clipper: clip full pages from the browser with a note, file them under themes,
-search everything from a website. See [PLAN.md](PLAN.md) for the design.
+search everything from a website. One server can host a small group (friends, family): the
+first account is the admin, who invites the others. Everyone's clips are private to them. See
+[PLAN.md](PLAN.md) for the design.
 
 ```
 server/      Node 26 + Hono website and API, encrypted SQLite with FTS5 search
@@ -30,8 +32,9 @@ docker compose up                 # installs dependencies, starts the server on 
 ```
 
 The log prints a one-time **setup code**. Open http://localhost:8787, which goes to the setup
-page, enter the code and choose your username and password. Passkeys work on `localhost` too
-(Settings → Add a passkey).
+page, enter the code and choose your username and password; this first account is the admin.
+Passkeys work on `localhost` too (Settings → Add a passkey). To try a second user, create an
+invite on the Admin page and open the link in a private window.
 
 ### Shortcut scripts
 
@@ -102,7 +105,7 @@ GitHub release (bump `version` in `extension/package.json` first).
 | `npm run ext:build` | build the extension |
 | `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv3` |
 | `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/` |
-| `npm run user:password` | reset a forgotten password |
+| `npm run user:password` | reset a forgotten password (any user; others can also get a reset link from the admin) |
 | `npm run generate-key -w server` | print a new random `ENCRYPTION_KEY` |
 
 The development database lives in the `snaffle-data` Docker volume (not in this folder: SQLite
@@ -133,12 +136,31 @@ shows it on the setup page, after the setup code (never in the log). Then:
 You can also set `ENCRYPTION_KEY` yourself before the first start (`npm run generate-key -w server`
 prints one); the setup page then shows that key for you to check.
 
-Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/cli.js set-password`.
+Forgot your password: as admin, `docker compose -f deploy/compose.yaml exec app node dist/cli.js set-password`.
+Other users ask the admin for a reset link (Admin → Manage → Password reset link).
+
+### Users and invites
+
+There's no open sign-up. The first account (made on the setup page) is the **admin**; the Admin
+page lets them:
+
+- **Invite** people: each link works once and expires after 7 days.
+- **See space used**: per user (database, saved pages, images and fonts) and the disk's free
+  space. Sizes come from the files on disk; the admin can't see anyone's clips.
+- **Manage accounts**: make a password reset link, disable an account (signs it out everywhere,
+  including extensions), or delete it with all its data.
+- **Back up** the whole server.
+
+Each user's clips, notes and themes are in their own encrypted database, with their own keys
+(derived from `ENCRYPTION_KEY`). This keeps users apart in the application; whoever holds the
+server's key and data could decrypt everything, so only host it for people who trust you.
 
 ### Container hosting platforms
 
 - Build from this repository: Dockerfile `server/Dockerfile`, build context the repository root.
 - Port `8787`; a volume mounted at `/data`.
+- Health check path: `/healthz` (200 when healthy, 503 if the database can't be read). A locked
+  server (no `ENCRYPTION_KEY`) also answers 200, so the host doesn't restart it in a loop.
 - Environment: `PUBLIC_URL=https://clips.example.com`. Add `ENCRYPTION_KEY` as a secret once the
   setup page has shown it.
 - Custom domain: add it on the host, then a CNAME record (e.g. `clips`) pointing at the target
@@ -147,25 +169,26 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 
 ### Backup, restore, and moving hosts
 
-- **Settings → Download backup** saves one `.tar.gz`: database snapshot (safe while running),
-  all saved pages and their archived images and fonts, your account, passkeys and extension
-  tokens. It's encrypted with `ENCRYPTION_KEY`, so it's safe to keep in cloud storage, and
+- **Admin → Download backup** saves the whole server as one `.tar.gz`: snapshots of every
+  database (safe while running), all saved pages and archived images and fonts, and every
+  account with its passkeys and extension tokens. It's encrypted with `ENCRYPTION_KEY`, so it's safe to keep in cloud storage, and
   useless without the key. Each image is stored once however many clips use it, but with a
   large archive this download gets big (gigabytes); see below for incremental copies.
 - **Incremental copies**: everything in the data volume is encrypted, and archived files never
   change once written, so you can also copy the volume with any file-level backup tool (Synology
-  Hyper Backup, restic, rsync) and only new files are sent each time. Copy `clips.db` safely by
-  stopping the container first, or rely on the download above for the database.
+  Hyper Backup, restic, rsync) and only new files are sent each time. Databases (`*.db`) are
+  only safe to copy with the container stopped; otherwise rely on the download above for them.
 - **Restore** onto a new, empty server: set its `ENCRYPTION_KEY` to your **old** key before
   starting it, open its setup page, enter the setup code, and choose "Restore backup". Then
-  sign in as before.
+  everyone signs in as before.
 - **Move hosts** = download a backup, deploy elsewhere with the same key, restore, point your
   DNS at the new host. With the same hostname, passkeys and signed-in extensions keep working.
 
 - Set `PUBLIC_URL` to the address you'll use, e.g. `PUBLIC_URL=https://clips.example.com`.
 - Put it behind HTTPS (a reverse proxy such as Caddy, or your host's built-in one). Passkeys require
   HTTPS, and the extension sends your clips and token to the server.
-- Data lives in the `snaffle-data` volume (`/data`): `clips.db` plus `pages/`, all encrypted.
+- Data lives in the `snaffle-data` volume (`/data`), all encrypted: `users.db` (accounts) and
+  `userdata/<user id>/` per user (`clips.db`, `pages/`, `assets/`).
   The server refuses to start if `/data` is on a network filesystem (NFS/SMB);
   `ALLOW_NETWORK_FS=1` overrides this at your own risk.
 

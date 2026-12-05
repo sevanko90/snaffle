@@ -1,6 +1,6 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { config, dbPath } from './config.ts';
+import { config } from './config.ts';
 
 // Started instead of the normal server when data exists but ENCRYPTION_KEY isn't set. Every
 // request gets an explanation; nothing is read or changed until the key is provided.
@@ -26,7 +26,7 @@ export function startLockedServer() {
   app.all('*', (c) => c.html(PAGE, 503));
   serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
     console.log('');
-    console.log(`  Snaffle is LOCKED (port ${info.port}): data exists at ${dbPath()} but ENCRYPTION_KEY is not set.`);
+    console.log(`  Snaffle is LOCKED (port ${info.port}): data exists in ${config.dataDir} but ENCRYPTION_KEY is not set.`);
     console.log('  Set ENCRYPTION_KEY to the key shown during setup, then restart. Nothing has been changed.');
     console.log('');
   });

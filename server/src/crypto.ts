@@ -1,11 +1,16 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
-import { config, dbPath } from './config.ts';
+import { accountsDbPath, config } from './config.ts';
 
-// Encryption at rest. One secret, ENCRYPTION_KEY, protects:
-//  - the database file (and its WAL), via SQLite3 Multiple Ciphers (ChaCha20-Poly1305)
-//  - each saved page file, via AES-256-GCM with a key derived from the same secret
-// Backups contain only these encrypted files. Losing the key means losing the data.
+// Encryption at rest. One secret, ENCRYPTION_KEY (the server key), protects everything:
+//  - users.db (accounts), keyed with the server key directly
+//  - each user's data: every user has a random secret, stored in users.db encrypted with a key
+//    derived from the server key. That secret keys the user's database, and keys derived from
+//    it encrypt their saved pages and archived files and fingerprint those files.
+// So one server key unlocks the whole server (backups, restore), while each user's data has its
+// own keys: files can't be mixed between users, and per-user export or re-keying stays possible.
+// Separation between users is enforced by the application: anyone holding the server key can
+// decrypt everything. Losing the key means losing the data.
 
 const DEV_KEY = 'dev-only-insecure-key-do-not-use-in-production';
 const MIN_LENGTH = 32;
@@ -28,7 +33,7 @@ export let keySource: 'env' | 'generated' = 'env';
 /** Decides the key at startup. Never writes the key anywhere. */
 export function resolveEncryptionKey() {
   if (config.encryptionKey) return;
-  if (fs.existsSync(dbPath())) throw new LockedError('Data exists but ENCRYPTION_KEY is not set.');
+  if (fs.existsSync(accountsDbPath())) throw new LockedError('Data exists but ENCRYPTION_KEY is not set.');
   config.encryptionKey = generateKey();
   keySource = 'generated';
 }
@@ -42,14 +47,14 @@ export function assertEncryptionKey() {
   }
 }
 
-// --- database ----------------------------------------------------------------------------------
+// --- databases ---------------------------------------------------------------------------------
 
 type KeyedDb = { pragma(source: string, options?: { simple?: boolean }): unknown; prepare(sql: string): { get(): unknown } };
 
-/** Applies the key to a just-opened database and proves it works (a wrong key fails here). */
-export function unlockDatabase(db: KeyedDb, file: string) {
+/** Applies a key to a just-opened database and proves it works (a wrong key fails here). */
+export function unlockDatabase(db: KeyedDb, file: string, key: string = config.encryptionKey) {
   db.pragma(`cipher = 'chacha20'`);
-  db.pragma(`key = '${config.encryptionKey.replace(/'/g, "''")}'`);
+  db.pragma(`key = '${key.replace(/'/g, "''")}'`);
   try {
     db.prepare('SELECT count(*) FROM sqlite_master').get();
   } catch {
@@ -65,44 +70,59 @@ export function keyFingerprint(): string {
   return createHmac('sha256', config.encryptionKey).update('snaffle key fingerprint v1').digest('hex').slice(0, 16);
 }
 
-// --- page files ------------------------------------------------------------------------------
+// --- per-user secrets ------------------------------------------------------------------------
 
-const MAGIC = Buffer.from('SNAFL1');
-let pageKey: Buffer | undefined;
+const derive = (secret: string | Buffer, info: string) => Buffer.from(hkdfSync('sha256', secret, 'snaffle', info, 32));
+let wrapKey: Buffer | undefined;
 
-function getPageKey(): Buffer {
-  pageKey ??= Buffer.from(hkdfSync('sha256', config.encryptionKey, 'snaffle', 'saved pages v1', 32));
-  return pageKey;
+/** A new user's secret: random, shown to nobody, stored only wrapped (see wrapUserSecret). */
+export const newUserSecret = () => randomBytes(32).toString('base64url');
+
+/** Encrypts a user's secret with a key derived from the server key, for storing in users.db. */
+export function wrapUserSecret(secret: string): string {
+  wrapKey ??= derive(config.encryptionKey, 'user secrets v1');
+  return sealWith(wrapKey, Buffer.from(secret, 'utf8')).toString('base64');
 }
 
-/** Layout: "SNAFL1" | 12-byte IV | ciphertext | 16-byte GCM tag. */
-export function encryptBytes(plain: Buffer): Buffer {
+export function unwrapUserSecret(wrapped: string): string {
+  wrapKey ??= derive(config.encryptionKey, 'user secrets v1');
+  return openWith(wrapKey, Buffer.from(wrapped, 'base64')).toString('utf8');
+}
+
+export type UserKeys = { dbKey: string; pageKey: Buffer; assetIdKey: Buffer };
+
+/** The keys for one user's data, all derived from their secret. */
+export function userKeys(secret: string): UserKeys {
+  return { dbKey: secret, pageKey: derive(secret, 'saved pages v1'), assetIdKey: derive(secret, 'asset ids v1') };
+}
+
+// --- files -------------------------------------------------------------------------------------
+
+const MAGIC = Buffer.from('SNAFL1');
+
+/** AES-256-GCM. Layout: "SNAFL1" | 12-byte IV | ciphertext | 16-byte GCM tag. */
+export function sealWith(key: Buffer, plain: Buffer): Buffer {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', getPageKey(), iv);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([cipher.update(plain), cipher.final()]);
   return Buffer.concat([MAGIC, iv, body, cipher.getAuthTag()]);
 }
 
-export function decryptBytes(data: Buffer): Buffer {
+export function openWith(key: Buffer, data: Buffer): Buffer {
   if (!data.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('Not an encrypted Snaffle file');
   const iv = data.subarray(MAGIC.length, MAGIC.length + 12);
   const tag = data.subarray(data.length - 16);
   const body = data.subarray(MAGIC.length + 12, data.length - 16);
-  const decipher = createDecipheriv('aes-256-gcm', getPageKey(), iv);
+  const decipher = createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(body), decipher.final()]);
 }
 
-// --- archived-file fingerprints ------------------------------------------------------------
-
-let assetIdKey: Buffer | undefined;
-
 /**
- * Content fingerprint for an archived file: HMAC-SHA256 keyed from ENCRYPTION_KEY. Identical
- * files get the same id (stored once), but without the key nobody can compute the id of a
- * known file to test whether it's in the archive.
+ * Content fingerprint for an archived file: HMAC-SHA256 with the user's asset-id key. Identical
+ * files are stored once per user, but without the key nobody can compute the id of a known
+ * file to test whether it's in someone's archive.
  */
-export function assetId(content: Buffer): string {
-  assetIdKey ??= Buffer.from(hkdfSync('sha256', config.encryptionKey, 'snaffle', 'asset ids v1', 32));
-  return createHmac('sha256', assetIdKey).update(content).digest('hex');
+export function assetId(key: Buffer, content: Buffer): string {
+  return createHmac('sha256', key).update(content).digest('hex');
 }

@@ -4,18 +4,31 @@ import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as tar from 'tar';
-import { assetsDir, config, dbPath, pagesDir } from './config.ts';
-import { assetEntry, assetPath } from './store/assets.ts';
+import { accountsDbPath, config, userDataRoot } from './config.ts';
 import { db, openEncrypted, replaceDatabase, SCHEMA_VERSION } from './db.ts';
-import { keyFingerprint } from './crypto.ts';
+import { keyFingerprint, unwrapUserSecret, userKeys } from './crypto.ts';
+import { closeAllUserData, USER_SCHEMA_VERSION, userData } from './userdata.ts';
+import { assetRelPath } from './store/assets.ts';
 
-// Backup = one .tar.gz holding a manifest, a consistent snapshot of the database, and every
-// saved page the snapshot refers to. Restore unpacks one into an empty server.
+// Backup = one .tar.gz of the whole server: a manifest, a consistent snapshot of users.db and of
+// every user's database, and every saved page and archived file those snapshots refer to.
+// Everything in it is already encrypted (server key for users.db, each user's keys for their
+// data), so it's unreadable without ENCRYPTION_KEY. Restore unpacks one into an empty server.
+//
+//   snaffle-backup.json
+//   users.db
+//   userdata/<id>/clips.db
+//   userdata/<id>/pages/<uuid>.html.gz
+//   userdata/<id>/assets/ab/cd/<64 hex>
 
-const FORMAT = 1;
+const FORMAT = 2;
 const MANIFEST = 'snaffle-backup.json';
-const PAGE_ENTRY = /^pages\/[0-9a-f-]+\.html\.gz$/;
-const ASSET_ENTRY = /^assets\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{64}$/;
+const ENTRY = [
+  /^users\.db$/,
+  /^userdata\/\d+\/clips\.db$/,
+  /^userdata\/\d+\/pages\/[0-9a-f-]+\.html\.gz$/,
+  /^userdata\/\d+\/assets\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{64}$/,
+];
 const TEMP_PREFIX = '.tmp-';
 
 type Manifest = {
@@ -23,7 +36,8 @@ type Manifest = {
   app: 'snaffle';
   created: string;
   schemaVersion: number;
-  items: number;
+  userSchemaVersion: number;
+  users: number;
   /** Identifies the encryption key (not the key itself), to explain a key mismatch on restore. */
   keyFingerprint: string;
 };
@@ -41,54 +55,51 @@ export function cleanTempDirs() {
   }
 }
 
+const quote = (p: string) => `'${p.replace(/'/g, "''")}'`;
+
+/** Hard-links (instant, no extra space) or copies a file into the backup folder. */
+function addFile(from: string, to: string) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  try {
+    fs.linkSync(from, to);
+  } catch {
+    fs.copyFileSync(from, to);
+  }
+}
+
 // --- backup ----------------------------------------------------------------------------------
 
 /** Builds a backup and returns it as a stream. Temp files are removed when the stream ends. */
 export function createBackup(): { stream: ReadableStream<Uint8Array>; filename: string } {
   const dir = tempDir('backup');
   try {
-    // VACUUM INTO writes a consistent, compacted copy even while the server is in use. The copy
-    // is encrypted with the same key, and saved pages are already encrypted, so the whole
-    // backup is unreadable without ENCRYPTION_KEY.
-    const snapshotPath = path.join(dir, 'clips.db');
-    db.exec(`VACUUM INTO '${snapshotPath.replace(/'/g, "''")}'`);
+    // VACUUM INTO writes a consistent, compacted copy even while the server is in use, encrypted
+    // with the same key as the original.
+    db.exec(`VACUUM INTO ${quote(path.join(dir, 'users.db'))}`);
+    const userIds = (db.prepare('SELECT id FROM users ORDER BY id').all() as { id: number }[]).map((r) => r.id);
+    const entries = [MANIFEST, 'users.db'];
 
-    const snapshot = openEncrypted(snapshotPath, { readonly: true });
-    const files = (snapshot.prepare('SELECT page_file FROM items WHERE page_file IS NOT NULL').all() as {
-      page_file: string;
-    }[]).map((r) => r.page_file);
-    const items = (snapshot.prepare('SELECT count(*) AS n FROM items').get() as { n: number }).n;
-    const assetIds = (snapshot.prepare('SELECT id FROM assets').all() as { id: string }[]).map((r) => r.id);
-    snapshot.close();
+    for (const id of userIds) {
+      const data = userData(id);
+      const rel = `userdata/${id}`;
+      const snapshotPath = path.join(dir, rel, 'clips.db');
+      fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
+      data.db.exec(`VACUUM INTO ${quote(snapshotPath)}`);
+      entries.push(`${rel}/clips.db`);
 
-    // Hard-link the pages into the temp folder (instant, no extra space) so one tar call with
-    // one working directory can pack everything. Copy if the filesystem can't hard-link.
-    fs.mkdirSync(path.join(dir, 'pages'));
-    const entries = [MANIFEST, 'clips.db'];
-    for (const file of files) {
-      const from = path.join(pagesDir(), file);
-      const to = path.join(dir, 'pages', file);
-      if (!fs.existsSync(from)) continue;
-      try {
-        fs.linkSync(from, to);
-      } catch {
-        fs.copyFileSync(from, to);
+      // Only files the snapshot refers to, so the backup is consistent with it.
+      const snapshot = openEncrypted(snapshotPath, { readonly: true, key: data.keys.dbKey });
+      const pages = (snapshot.prepare('SELECT page_file FROM items WHERE page_file IS NOT NULL').all() as { page_file: string }[]).map(
+        (r) => path.join('pages', r.page_file),
+      );
+      const assets = (snapshot.prepare('SELECT id FROM assets').all() as { id: string }[]).map((r) => assetRelPath(r.id));
+      snapshot.close();
+      for (const file of [...pages, ...assets]) {
+        const from = path.join(data.dir, file);
+        if (!fs.existsSync(from)) continue;
+        addFile(from, path.join(dir, rel, file));
+        entries.push(`${rel}/${file.split(path.sep).join('/')}`);
       }
-      entries.push(`pages/${file}`);
-    }
-
-    for (const id of assetIds) {
-      const from = assetPath(id);
-      if (!fs.existsSync(from)) continue;
-      const entry = assetEntry(id);
-      const to = path.join(dir, entry);
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      try {
-        fs.linkSync(from, to);
-      } catch {
-        fs.copyFileSync(from, to);
-      }
-      entries.push(entry);
     }
 
     const manifest: Manifest = {
@@ -96,7 +107,8 @@ export function createBackup(): { stream: ReadableStream<Uint8Array>; filename: 
       app: 'snaffle',
       created: new Date().toISOString(),
       schemaVersion: SCHEMA_VERSION,
-      items,
+      userSchemaVersion: USER_SCHEMA_VERSION,
+      users: userIds.length,
       keyFingerprint: keyFingerprint(),
     };
     fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify(manifest, null, 2));
@@ -119,11 +131,29 @@ export function createBackup(): { stream: ReadableStream<Uint8Array>; filename: 
 
 export class RestoreError extends Error {}
 
+function checkIntegrity(file: string, key: string | undefined, what: string) {
+  let check;
+  try {
+    check = openEncrypted(file, { readonly: true, key });
+  } catch {
+    throw new RestoreError(`${what} in this backup can't be opened with this server's key.`);
+  }
+  try {
+    const ok = (check.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check;
+    if (ok !== 'ok') throw new RestoreError(`${what} in this backup is damaged.`);
+    return check;
+  } catch (err) {
+    check.close();
+    if (err instanceof RestoreError) throw err;
+    throw new RestoreError(`${what} in this backup can't be read.`);
+  }
+}
+
 /**
  * Restores a backup uploaded as a stream. Only call on an empty server (no users): it replaces
- * the database and adds the backup's pages.
+ * users.db and every user's data.
  */
-export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{ items: number }> {
+export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{ users: number }> {
   const dir = tempDir('restore');
   try {
     const archive = path.join(dir, 'upload.tar.gz');
@@ -139,7 +169,7 @@ export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{
         // Only the files a backup contains, and only plain files: nothing else is unpacked.
         filter: (p, entry) => {
           const type = 'type' in entry ? entry.type : 'File';
-          return type === 'File' && (p === MANIFEST || p === 'clips.db' || PAGE_ENTRY.test(p) || ASSET_ENTRY.test(p));
+          return type === 'File' && (p === MANIFEST || ENTRY.some((re) => re.test(p)));
         },
       });
     } catch {
@@ -152,58 +182,45 @@ export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{
     } catch {
       throw new RestoreError("That file isn't a Snaffle backup (no manifest found).");
     }
-    if (manifest.app !== 'snaffle' || manifest.format !== FORMAT) throw new RestoreError('Unsupported backup format.');
-    if (manifest.schemaVersion > SCHEMA_VERSION) {
+    if (manifest.app !== 'snaffle') throw new RestoreError("That file isn't a Snaffle backup.");
+    if (manifest.format === 1) throw new RestoreError('This backup is from the single-user version of Snaffle, which this version can\'t restore.');
+    if (manifest.format !== FORMAT) throw new RestoreError('Unsupported backup format.');
+    if (manifest.schemaVersion > SCHEMA_VERSION || manifest.userSchemaVersion > USER_SCHEMA_VERSION) {
       throw new RestoreError('This backup is from a newer version of Snaffle. Update this server first.');
     }
-
     if (manifest.keyFingerprint !== keyFingerprint()) {
       throw new RestoreError(
         "This backup was encrypted with a different key. Set this server's ENCRYPTION_KEY to the old server's key, restart, and try again.",
       );
     }
 
-    const restoredDb = path.join(out, 'clips.db');
-    if (!fs.existsSync(restoredDb)) throw new RestoreError('The backup has no database in it.');
-    let check;
+    // Check every database opens with this server's key and is intact before touching anything.
+    const restoredAccounts = path.join(out, 'users.db');
+    if (!fs.existsSync(restoredAccounts)) throw new RestoreError('The backup has no account database in it.');
+    const accounts = checkIntegrity(restoredAccounts, undefined, 'The account database');
+    let users: { id: number; role: string; data_key: string }[];
     try {
-      check = openEncrypted(restoredDb, { readonly: true });
-    } catch {
-      throw new RestoreError("The database in this backup can't be opened with this server's key.");
-    }
-    try {
-      const ok = (check.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check;
-      if (ok !== 'ok') throw new RestoreError('The database in this backup is damaged.');
-      const users = (check.prepare('SELECT count(*) AS n FROM users').get() as { n: number }).n;
-      if (users === 0) throw new RestoreError('The backup has no user account in it.');
-    } catch (err) {
-      if (err instanceof RestoreError) throw err;
-      throw new RestoreError("The database in this backup can't be read.");
+      users = accounts.prepare('SELECT id, role, data_key FROM users').all() as typeof users;
     } finally {
-      check.close();
+      accounts.close();
+    }
+    if (!users.some((u) => u.role === 'admin')) throw new RestoreError('The backup has no admin account in it.');
+    for (const u of users) {
+      const file = path.join(out, 'userdata', String(u.id), 'clips.db');
+      if (!fs.existsSync(file)) continue; // never used: created empty on first use
+      checkIntegrity(file, userKeys(unwrapUserSecret(u.data_key)).dbKey, `A user's database`).close();
     }
 
-    const restoredPages = path.join(out, 'pages');
-    const restoredAssets = path.join(out, 'assets');
+    const restoredData = path.join(out, 'userdata');
+    closeAllUserData();
     replaceDatabase(() => {
-      for (const suffix of ['', '-wal', '-shm']) fs.rmSync(dbPath() + suffix, { force: true });
-      fs.renameSync(restoredDb, dbPath());
-      if (fs.existsSync(restoredPages)) {
-        for (const file of fs.readdirSync(restoredPages)) {
-          fs.renameSync(path.join(restoredPages, file), path.join(pagesDir(), file));
-        }
-      }
-      if (fs.existsSync(restoredAssets)) {
-        for (const rel of fs.readdirSync(restoredAssets, { recursive: true }) as string[]) {
-          const from = path.join(restoredAssets, rel);
-          if (!fs.statSync(from).isFile()) continue;
-          const to = path.join(assetsDir(), rel);
-          fs.mkdirSync(path.dirname(to), { recursive: true });
-          fs.renameSync(from, to);
-        }
-      }
+      for (const suffix of ['', '-wal', '-shm']) fs.rmSync(accountsDbPath() + suffix, { force: true });
+      fs.rmSync(userDataRoot(), { recursive: true, force: true });
+      fs.renameSync(restoredAccounts, accountsDbPath());
+      if (fs.existsSync(restoredData)) fs.renameSync(restoredData, userDataRoot());
+      else fs.mkdirSync(userDataRoot());
     });
-    return { items: manifest.items };
+    return { users: users.length };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

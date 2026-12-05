@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { config } from '../config.ts';
 import { needsSetup } from './setup.ts';
 import { apiTokenUser, createSession, deleteSession, SESSION_DAYS, sessionUser, type User } from './users.ts';
+import { runAs } from '../userdata.ts';
 
 export type Env = { Variables: { user: User; sessionToken: string } };
 
@@ -40,6 +41,13 @@ export const requireSession: MiddlewareHandler<Env> = async (c, next) => {
   }
   c.set('user', user);
   c.set('sessionToken', token);
+  // Everything after this runs as the signed-in user: the store sees only their data.
+  await runAs(user.id, () => next());
+};
+
+/** Admin pages. Use after requireSession. Others get a plain 404, as if the page didn't exist. */
+export const requireAdmin: MiddlewareHandler<Env> = async (c, next) => {
+  if (c.var.user?.role !== 'admin') return c.notFound();
   await next();
 };
 
@@ -50,5 +58,5 @@ export const requireApiToken: MiddlewareHandler<Env> = async (c, next) => {
   const user = token ? apiTokenUser(token) : undefined;
   if (!user) return c.json({ error: 'Not signed in. Sign in again from the extension options.' }, 401);
   c.set('user', user);
-  await next();
+  await runAs(user.id, () => next());
 };

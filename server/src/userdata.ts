@@ -1,0 +1,173 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import fs from 'node:fs';
+import path from 'node:path';
+import { userDir } from './config.ts';
+import { unwrapUserSecret, userKeys, type UserKeys } from './crypto.ts';
+import { db as accounts, migrate, openForUse, type DB } from './db.ts';
+
+// Each user's clips, notes and themes live in their own encrypted database, with their saved
+// pages and archived files beside it in userdata/<id>/. A request runs "as" one user (see
+// runAs): the store modules only ever see that user's database, keys and folders, so one
+// user's data can't leak into another's by a missing filter.
+
+// Each entry runs once, in order. Never edit a released migration: append a new one.
+const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE themes (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    description TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+
+  CREATE TABLE items (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('clip', 'note')),
+    theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL,
+    title TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    url TEXT,
+    site_name TEXT,
+    byline TEXT,
+    excerpt TEXT,
+    text TEXT NOT NULL DEFAULT '',      -- readable text of the page, for search
+    page_file TEXT,                     -- file name under pages/
+    page_bytes INTEGER,
+    host TEXT,                          -- hostname without www., for browsing by site
+    missing TEXT,                       -- JSON [{url, reason}] of what couldn't be archived
+    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE INDEX items_theme ON items(theme_id, created_at DESC);
+  CREATE INDEX items_created ON items(created_at DESC);
+  CREATE INDEX items_host ON items(host, created_at DESC);
+  CREATE INDEX items_url ON items(url);
+
+  CREATE VIRTUAL TABLE items_fts USING fts5(
+    title, note, url, text,
+    content='items', content_rowid='id',
+    tokenize='porter unicode61 remove_diacritics 2'
+  );
+  CREATE TRIGGER items_ai AFTER INSERT ON items BEGIN
+    INSERT INTO items_fts(rowid, title, note, url, text)
+    VALUES (new.id, new.title, new.note, coalesce(new.url, ''), new.text);
+  END;
+  CREATE TRIGGER items_ad AFTER DELETE ON items BEGIN
+    INSERT INTO items_fts(items_fts, rowid, title, note, url, text)
+    VALUES ('delete', old.id, old.title, old.note, coalesce(old.url, ''), old.text);
+  END;
+  CREATE TRIGGER items_au AFTER UPDATE OF title, note, url, text ON items BEGIN
+    INSERT INTO items_fts(items_fts, rowid, title, note, url, text)
+    VALUES ('delete', old.id, old.title, old.note, coalesce(old.url, ''), old.text);
+    INSERT INTO items_fts(rowid, title, note, url, text)
+    VALUES (new.id, new.title, new.note, coalesce(new.url, ''), new.text);
+  END;
+
+  -- Archived files (images, fonts...), stored once each by content fingerprint.
+  CREATE TABLE assets (
+    id TEXT PRIMARY KEY,                -- keyed fingerprint of the content (see crypto.ts)
+    mime TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE TABLE item_assets (
+    item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    asset_id TEXT NOT NULL REFERENCES assets(id),
+    url TEXT NOT NULL,                  -- where it came from
+    PRIMARY KEY (item_id, url)
+  );
+  CREATE INDEX item_assets_asset ON item_assets(asset_id);
+  `,
+];
+
+/** Schema version of a user database this code expects. */
+export const USER_SCHEMA_VERSION = MIGRATIONS.length;
+
+export type UserData = {
+  userId: number;
+  db: DB;
+  dir: string;
+  pagesDir: string;
+  assetsDir: string;
+  keys: UserKeys;
+};
+
+const openData = new Map<number, UserData>();
+const storage = new AsyncLocalStorage<UserData>();
+
+/** The user's stored secret, unwrapped. */
+export function userSecret(userId: number): string {
+  const row = accounts.prepare('SELECT data_key FROM users WHERE id = ?').get(userId) as { data_key: string } | undefined;
+  if (!row) throw new Error(`No user ${userId}`);
+  return unwrapUserSecret(row.data_key);
+}
+
+export const userDbPath = (userId: number) => path.join(userDir(userId), 'clips.db');
+
+/** Opens (and creates, on first use) a user's data. Kept open for the life of the server. */
+export function userData(userId: number): UserData {
+  const existing = openData.get(userId);
+  if (existing) return existing;
+  const keys = userKeys(userSecret(userId));
+  const dir = userDir(userId);
+  const data: UserData = {
+    userId,
+    dir,
+    pagesDir: path.join(dir, 'pages'),
+    assetsDir: path.join(dir, 'assets'),
+    keys,
+    db: undefined as unknown as DB,
+  };
+  fs.mkdirSync(data.pagesDir, { recursive: true });
+  fs.mkdirSync(data.assetsDir, { recursive: true });
+  data.db = openForUse(userDbPath(userId), keys.dbKey);
+  migrate(data.db, MIGRATIONS);
+  openData.set(userId, data);
+  return data;
+}
+
+/** Runs `fn` as the given user: store functions called inside it use that user's data. */
+export function runAs<T>(userId: number, fn: () => T): T {
+  return storage.run(userData(userId), fn);
+}
+
+/** The data of the user the current request runs as. */
+export function current(): UserData {
+  const data = storage.getStore();
+  if (!data) throw new Error('No user context: wrap the call in runAs()');
+  return data;
+}
+
+/** The current user's database. */
+export const udb = () => current().db;
+
+/** Runs `fn` inside a transaction on the current user's database. */
+export function tx<T>(fn: () => T): T {
+  const db = udb();
+  db.exec('BEGIN');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+export function closeUserData(userId: number) {
+  const data = openData.get(userId);
+  if (!data) return;
+  openData.delete(userId);
+  data.db.close();
+}
+
+export function closeAllUserData() {
+  for (const id of [...openData.keys()]) closeUserData(id);
+}
+
+/** Permanently deletes a user's clips, notes, themes and files. */
+export function deleteUserData(userId: number) {
+  closeUserData(userId);
+  fs.rmSync(userDir(userId), { recursive: true, force: true });
+}

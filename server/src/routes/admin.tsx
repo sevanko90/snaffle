@@ -1,0 +1,98 @@
+import { Hono, type Context } from 'hono';
+import { requireAdmin, type Env } from '../auth/middleware.ts';
+import { deleteUser, getUser, listUsers, setDisabled } from '../auth/users.ts';
+import { createInvite, createResetLink, listInvites, revokeInvite } from '../auth/invites.ts';
+import { createBackup } from '../backup.ts';
+import { config } from '../config.ts';
+import { accountsUsage, diskUsage, userUsage } from '../usage.ts';
+import { AdminPage, type NewLink } from '../views/pages.tsx';
+import { form, parseId } from './helpers.ts';
+
+// The admin (the server's first user) manages the server: invites, accounts, space and
+// backups. Nothing here reads another user's clips: usage comes from file sizes on disk.
+
+export const adminRoutes = new Hono<Env>();
+adminRoutes.use('/admin', requireAdmin);
+adminRoutes.use('/admin/*', requireAdmin);
+
+function page(c: Context<Env>, extra: { newLink?: NewLink; error?: string; message?: string } = {}, status: 200 | 400 = 200) {
+  const users = listUsers().map((u) => ({ ...u, usage: userUsage(u.id) }));
+  return c.html(
+    <AdminPage
+      user={c.var.user}
+      users={users}
+      invites={listInvites()}
+      accountsBytes={accountsUsage()}
+      disk={diskUsage()}
+      {...extra}
+    />,
+    status,
+  );
+}
+
+adminRoutes.get('/admin', (c) => page(c, { message: c.req.query('done') ? 'Done.' : undefined }));
+
+// --- invites ---------------------------------------------------------------------------------
+
+adminRoutes.post('/admin/invites', async (c) => {
+  const note = ((await form(c)).note ?? '').trim();
+  const token = createInvite(c.var.user.id, note);
+  return page(c, { newLink: { kind: 'invite', url: `${config.origin}/invite/${token}`, label: note ? `Invite for ${note}` : 'New invite' } });
+});
+
+adminRoutes.post('/admin/invites/:id/delete', (c) => {
+  const id = parseId(c.req.param('id'));
+  if (id) revokeInvite(id);
+  return c.redirect('/admin?done=1');
+});
+
+// --- accounts --------------------------------------------------------------------------------
+
+/** Another user's account (the admin manages their own from Settings). */
+function otherUser(c: Context<Env>) {
+  const user = getUser(parseId(c.req.param('id')) ?? 0);
+  return user && user.id !== c.var.user.id ? user : undefined;
+}
+
+adminRoutes.post('/admin/users/:id/reset', (c) => {
+  const user = otherUser(c);
+  if (!user) return c.notFound();
+  const token = createResetLink(user.id);
+  return page(c, { newLink: { kind: 'reset', url: `${config.origin}/reset/${token}`, label: `Password reset for ${user.username}` } });
+});
+
+adminRoutes.post('/admin/users/:id/disable', (c) => {
+  const user = otherUser(c);
+  if (!user) return c.notFound();
+  setDisabled(user.id, true);
+  return page(c, { message: `${user.username} is disabled and has been signed out everywhere.` });
+});
+
+adminRoutes.post('/admin/users/:id/enable', (c) => {
+  const user = otherUser(c);
+  if (!user) return c.notFound();
+  setDisabled(user.id, false);
+  return page(c, { message: `${user.username} can sign in again. Their browser extensions need signing in again.` });
+});
+
+adminRoutes.post('/admin/users/:id/delete', async (c) => {
+  const user = otherUser(c);
+  if (!user) return c.notFound();
+  const confirm = ((await form(c)).confirm ?? '').trim();
+  if (confirm.toLowerCase() !== user.username.toLowerCase()) {
+    return page(c, { error: `Type the username "${user.username}" exactly to delete the account.` }, 400);
+  }
+  deleteUser(user.id);
+  console.log(`Admin deleted user ${user.id}.`);
+  return page(c, { message: `Deleted ${user.username} and all their data.` });
+});
+
+// --- backup ----------------------------------------------------------------------------------
+
+adminRoutes.get('/admin/backup', (c) => {
+  const { stream, filename } = createBackup();
+  c.header('Content-Type', 'application/gzip');
+  c.header('Content-Disposition', `attachment; filename="${filename}"`);
+  c.header('Cache-Control', 'no-store');
+  return c.body(stream);
+});

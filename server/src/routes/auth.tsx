@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { config } from '../config.ts';
 import { checkCredentials, createUser, validateNewUser } from '../auth/users.ts';
+import { claimInvite, inviteIsValid, recordInviteUser, resetLinkUser, useResetLink } from '../auth/invites.ts';
 import { checkSetupCode, checkSetupSession, finishSetup, needsSetup, startSetupSession } from '../auth/setup.ts';
 import { restoreBackup, RestoreError } from '../backup.ts';
 import { persistDatabase } from '../db.ts';
@@ -10,7 +11,7 @@ import { keySource } from '../crypto.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
 import { endSession, startSession } from '../auth/middleware.ts';
 import { finishLogin, startLogin } from '../auth/passkeys.ts';
-import { LoginPage, SetupCodePage, SetupPage } from '../views/pages.tsx';
+import { InvitePage, LoginPage, ResetPage, SetupCodePage, SetupPage } from '../views/pages.tsx';
 import { form, safeNext } from './helpers.ts';
 
 export const authRoutes = new Hono();
@@ -77,10 +78,10 @@ authRoutes.post('/setup', async (c) => {
   try {
     validateNewUser(f.username ?? '', f.password ?? ''); // before anything is written to disk
     persistDatabase(); // first write to disk happens now, encrypted with the key just shown
-    const user = await createUser(f.username ?? '', f.password ?? '', true);
+    const user = await createUser(f.username ?? '', f.password ?? '', { onlyIfFirst: true });
     finishSetup();
     deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
-    console.log(`Setup complete: created user "${user.username}".`);
+    console.log(`Setup complete: created the admin account "${user.username}".`);
     startSession(c, user.id);
     return c.redirect('/settings?welcome=1');
   } catch (err) {
@@ -124,11 +125,11 @@ authRoutes.put('/setup/restore', async (c) => {
   if (restoring) return c.json({ error: 'A restore is already running.' }, 409);
   restoring = true;
   try {
-    const { items } = await restoreBackup(body);
+    const { users } = await restoreBackup(body);
     finishSetup();
     deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
-    console.log(`Restored backup with ${items} items.`);
-    return c.json({ ok: true, items });
+    console.log(`Restored backup with ${users} accounts.`);
+    return c.json({ ok: true, users });
   } catch (err) {
     if (err instanceof RestoreError) return c.json({ error: err.message }, 400);
     console.error(err);
@@ -136,6 +137,58 @@ authRoutes.put('/setup/restore', async (c) => {
   } finally {
     restoring = false;
   }
+});
+
+// --- joining with an invite -------------------------------------------------------------------
+
+authRoutes.get('/invite/:token', (c) => {
+  if (needsSetup()) return c.redirect('/setup');
+  const token = c.req.param('token');
+  return c.html(<InvitePage token={token} valid={inviteIsValid(token)} />);
+});
+
+authRoutes.post('/invite/:token', async (c) => {
+  if (needsSetup()) return c.redirect('/setup');
+  const token = c.req.param('token');
+  if (!inviteIsValid(token)) return c.html(<InvitePage token={token} valid={false} />, 400);
+  const f = await form(c);
+  const again = (error: string) => c.html(<InvitePage token={token} valid error={error} username={f.username} />, 400);
+  if ((f.password ?? '') !== (f.password2 ?? '')) return again("The passwords don't match.");
+  try {
+    // The invite is used up in the same transaction that creates the account.
+    const user = await createUser(f.username ?? '', f.password ?? '', { inTransaction: () => claimInvite(token) });
+    recordInviteUser(token, user.id);
+    console.log(`New account "${user.username}" created from an invite.`);
+    startSession(c, user.id);
+    return c.redirect('/settings?welcome=1');
+  } catch (err) {
+    if (!inviteIsValid(token)) return c.html(<InvitePage token={token} valid={false} />, 400);
+    return again((err as Error).message);
+  }
+});
+
+// --- password reset link (made by the admin) ---------------------------------------------------
+
+authRoutes.get('/reset/:token', (c) => {
+  const token = c.req.param('token');
+  return c.html(<ResetPage token={token} username={resetLinkUser(token)?.username ?? null} />);
+});
+
+authRoutes.post('/reset/:token', async (c) => {
+  const token = c.req.param('token');
+  const user = resetLinkUser(token);
+  if (!user) return c.html(<ResetPage token={token} username={null} />, 400);
+  const f = await form(c);
+  if ((f.password ?? '') !== (f.password2 ?? '')) {
+    return c.html(<ResetPage token={token} username={user.username} error="The passwords don't match." />, 400);
+  }
+  try {
+    await useResetLink(token, f.password ?? '');
+  } catch (err) {
+    return c.html(<ResetPage token={token} username={user.username} error={(err as Error).message} />, 400);
+  }
+  startSession(c, user.id);
+  return c.redirect('/');
 });
 
 authRoutes.post('/logout', (c) => {
