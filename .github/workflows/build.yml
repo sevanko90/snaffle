@@ -111,7 +111,7 @@ jobs:
       - name: Build unsigned app
         if: env.SIGNED != 'true'
         run: |
-          SKIP_WXT=1 NO_OPEN=1 scripts/safari.sh
+          SKIP_WXT=1 NO_OPEN=1 SNAFFLE_VARIANT=release scripts/safari.sh
           VERSION=$(node -p "require('./extension/package.json').version")
           ditto -c -k --keepParent safari/build/Build/Products/Release/Snaffle.app "snaffle-${VERSION}-safari-unsigned.zip"
       - uses: actions/upload-artifact@v7

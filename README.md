@@ -118,8 +118,11 @@ scripts/safari.sh
 ```
 
 It builds the Safari version in the container, converts it to an Xcode project, compiles
-`Snaffle.app`, and opens it once so Safari registers the extension. By default the app is
-signed "to run locally", so Safari also needs: Settings → Advanced → "Show features for web
+**Snaffle Dev** (`SnaffleDev.app`, its own bundle id), and opens it once so Safari registers the
+extension. Being a separate extension, it sits beside an installed release: create a Safari
+profile for development (Settings → Profiles) and enable Snaffle Dev only there, with the
+release enabled in your normal profile. `SNAFFLE_VARIANT=release` builds "Snaffle" itself. The
+dev app is signed "to run locally", so Safari also needs: Settings → Advanced → "Show features for web
 developers", then Develop menu → "Allow Unsigned Extensions" (Safari turns this off each time it
 quits).
 

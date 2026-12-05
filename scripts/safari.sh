@@ -6,21 +6,31 @@
 #   SKIP_WXT=1 scripts/safari.sh reuse extension/.output/safari-mv3 (e.g. built in CI)
 #   NO_OPEN=1 scripts/safari.sh  don't open the app afterwards
 #
+# Variant (SNAFFLE_VARIANT):
+#   dev      (default) "Snaffle Dev", its own bundle id, so it sits beside an installed release
+#            and can be enabled in a separate Safari profile
+#   release  "Snaffle", as shipped (the default with SNAFFLE_SIGN=developer-id); CI builds these
+#
 # Signing (SNAFFLE_SIGN):
 #   adhoc        (default) runs on this Mac only; Safari needs "Allow Unsigned Extensions"
 #   development  your Apple Development certificate; needs SNAFFLE_TEAM_ID
 #   developer-id your Developer ID Application certificate, ready to notarise (see
 #                scripts/safari-dmg.sh); needs SNAFFLE_TEAM_ID
 #
-# Optional: SNAFFLE_BUNDLE_ID (default io.github.sevanko90.Snaffle; must end in .Snaffle, the app
-# name, as the converter assumes). Forks distributing their own
-# build should use their own reverse-DNS id.
+# Optional: SNAFFLE_ID_PREFIX (default io.github.sevanko90). Forks distributing their own build
+# should use their own reverse-DNS prefix.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME="Snaffle"
-BUNDLE_ID="${SNAFFLE_BUNDLE_ID:-io.github.sevanko90.Snaffle}"
 SIGN="${SNAFFLE_SIGN:-adhoc}"
+VARIANT="${SNAFFLE_VARIANT:-$([ "$SIGN" = developer-id ] && echo release || echo dev)}"
+case "$VARIANT" in
+  release) APP_NAME="Snaffle"; EXT_NAME="Snaffle" ;;
+  dev) APP_NAME="SnaffleDev"; EXT_NAME="Snaffle Dev" ;;
+  *) echo "Unknown SNAFFLE_VARIANT=$VARIANT (use dev or release)."; exit 1 ;;
+esac
+# The converter names the app's bundle id after its last part, so the id ends in the app name.
+BUNDLE_ID="${SNAFFLE_ID_PREFIX:-io.github.sevanko90}.$APP_NAME"
 TEAM="${SNAFFLE_TEAM_ID:-}"
 VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' extension/package.json)"
 SRC="extension/.output/safari-mv3"
@@ -34,8 +44,14 @@ if [ -z "${SKIP_WXT:-}" ]; then
 fi
 [ -f "$SRC/manifest.json" ] || { echo "No build at $SRC. Run without SKIP_WXT."; exit 1; }
 
-echo "==> Converting to an Xcode project"
-xcrun safari-web-extension-converter "$SRC" \
+# Convert a copy, named for the variant (the name Safari shows in its extension list).
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+cp -R "$SRC" "$WORK/ext"
+sed -i '' "s/\"name\":\"Snaffle\"/\"name\":\"$EXT_NAME\"/" "$WORK/ext/manifest.json"
+
+echo "==> Converting to an Xcode project ($EXT_NAME, $BUNDLE_ID)"
+xcrun safari-web-extension-converter "$WORK/ext" \
   --project-location "$OUT" --app-name "$APP_NAME" --bundle-identifier "$BUNDLE_ID" \
   --macos-only --swift --copy-resources --no-open --no-prompt --force >/dev/null
 

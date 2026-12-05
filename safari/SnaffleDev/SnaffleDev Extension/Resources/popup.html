@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Clip page</title>
+    <script type="module" crossorigin src="/chunks/popup-CXHZcv6z.js"></script>
+    <link rel="modulepreload" crossorigin href="/chunks/settings-kAOuO9VI.js">
+    <link rel="stylesheet" crossorigin href="/assets/settings-yAQBqYAg.css">
+  </head>
+  <body class="popup">
+    <header class="popup-head">
+      <span class="brand"><span class="logo" id="logo"></span>Snaffle</span>
+      <span class="spacer"></span>
+      <span id="server-name" class="server-name" hidden></span>
+      <label class="server-switch" id="server-switch" hidden>
+        To
+        <select id="server-select"></select>
+      </label>
+    </header>
+
+    <section id="setup" class="stack" hidden>
+      <p id="setup-text">Connect Snaffle to your server first.</p>
+      <button id="open-options" class="primary">Open settings</button>
+    </section>
+
+    <form id="clip-form" class="stack" hidden>
+      <div class="title-block">
+        <input id="title" aria-label="Title" class="title">
+        <p id="url" class="meta"></p>
+      </div>
+      <div class="field">
+        <span id="folder-label">Folder</span>
+        <div class="folder-select">
+          <select id="folder" aria-label="Folder">
+            <option value="" data-icon="inbox" data-color="">No folder</option>
+          </select>
+        </div>
+      </div>
+      <input id="new-folder" placeholder="New folder name" aria-label="New folder name" hidden>
+      <label class="field">
+        Note
+        <textarea id="note" rows="4" placeholder="Why you're clipping this (optional)"></textarea>
+      </label>
+      <button id="clip" type="submit" class="primary">Clip page</button>
+      <p class="meta hint">⌘/Ctrl + Enter to clip</p>
+    </form>
+
+    <form id="large-form" class="stack" hidden>
+      <p><strong>Some files are large.</strong> Tick any you want to keep; the rest are left out and listed on the clip.</p>
+      <ul id="large-list" class="large-list"></ul>
+      <button id="large-save" type="submit" class="primary">Save clip</button>
+    </form>
+
+    <p id="status" role="status" class="status" hidden></p>
+  </body>
+</html>
