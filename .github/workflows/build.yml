@@ -1,9 +1,13 @@
 name: Build
 
+# Every push and pull request: type-check, build the server image, build all extensions.
+# Releases have separate version numbers, so the extension and server can be released apart:
+#   extension-v1.2.3  -> a GitHub release with the extension zips (version from extension/package.json)
+#   server-v1.2.3     -> the server image on ghcr.io (version from server/package.json)
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['extension-v*', 'server-v*']
   pull_request:
   workflow_dispatch:
 
@@ -78,19 +82,84 @@ jobs:
           path: snaffle-*-safari-unsigned.zip
           if-no-files-found: error
 
-  release:
-    name: Attach builds to a GitHub release
-    if: startsWith(github.ref, 'refs/tags/v')
+  release-extension:
+    name: Release the extension
+    if: startsWith(github.ref, 'refs/tags/extension-v')
     needs: [check, extensions, safari]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag matches extension/package.json
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME#extension-v}"
+          PKG=$(node -p "require('./extension/package.json').version")
+          if [ "$TAG" != "$PKG" ]; then echo "::error::Tag says $TAG but extension/package.json says $PKG"; exit 1; fi
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
       - uses: softprops/action-gh-release@v3
         with:
+          name: Extension ${{ steps.version.outputs.version }}
           files: dist/*.zip
+          # The README's download link points at the latest release, so that's always the extension.
+          make_latest: 'true'
           generate_release_notes: true
+
+  release-server:
+    name: Publish the server image
+    if: startsWith(github.ref, 'refs/tags/server-v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag matches server/package.json
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME#server-v}"
+          PKG=$(node -p "require('./server/package.json').version")
+          if [ "$TAG" != "$PKG" ]; then echo "::error::Tag says $TAG but server/package.json says $PKG"; exit 1; fi
+          echo "version=$PKG" >> "$GITHUB_OUTPUT"
+      # Intel/AMD servers, plus ARM (many NAS boxes, Raspberry Pi, Apple Silicon).
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ steps.version.outputs.version }}
+            type=match,pattern=server-v(\d+\.\d+),group=1
+            type=raw,value=latest
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: Server ${{ steps.version.outputs.version }}
+          # Keep "latest release" pointing at the extension (see release-extension).
+          make_latest: 'false'
+          generate_release_notes: true
+          body: |
+            Server image: `ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}` (also tagged `latest`).
+            Update an existing install: `docker compose pull && docker compose up -d`.

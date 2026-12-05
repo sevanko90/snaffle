@@ -1,6 +1,10 @@
-# Production deployment. From the repository root:
-#   docker compose -f deploy/compose.yaml up -d --build
-#   docker compose -f deploy/compose.yaml logs app   # one-time setup code for the first account
+# Production deployment with the published image. Put this file in a folder of its own, then:
+#   docker compose up -d
+#   docker compose logs app        # one-time setup code for the first (admin) account
+# Update later with: docker compose pull && docker compose up -d
+#
+# To build from source instead, from the repository root:
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
 #
 # Put it behind HTTPS (a reverse proxy such as Caddy, or your host's built-in one) and set
 # PUBLIC_URL to that address. Passkeys only work over HTTPS (or on localhost).
@@ -8,20 +12,18 @@ name: snaffle-prod
 
 services:
   app:
-    build:
-      context: ..
-      dockerfile: server/Dockerfile
-    image: snaffle:latest
+    image: ghcr.io/sevanko90/snaffle:${SNAFFLE_VERSION:-latest}
     restart: unless-stopped
     ports:
       - "${PORT:-8787}:8787"
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
-      # Encrypts the database and saved pages. Leave it unset on first start: the server creates
-      # a key and shows it on the setup page. Then set it here (or as your host's secret) so the
-      # server can unlock its data after a restart. Keep a copy in your password manager.
+      # Encrypts all data. Leave it unset on first start: the server creates a key and shows it
+      # on the setup page. Then put it in a .env file next to this one (ENCRYPTION_KEY=...) or
+      # in your host's secrets, so the server can unlock its data after a restart. Keep a copy
+      # in your password manager.
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
-      # MAX_CLIP_MB: 64
+      # MAX_CLIP_MB: 256
     volumes:
       # A local Docker volume. The server refuses to start if this ends up on a network
       # filesystem (NFS/SMB), where SQLite can be corrupted.

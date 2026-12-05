@@ -1,0 +1,9 @@
+# Add-on to compose.yaml: build the server from this repository instead of pulling the image.
+# From the repository root:
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
+services:
+  app:
+    image: snaffle:local
+    build:
+      context: ..
+      dockerfile: server/Dockerfile

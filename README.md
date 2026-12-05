@@ -5,6 +5,29 @@ search everything from a website. One server can host a small group (friends, fa
 first account is the admin, who invites the others. Everyone's clips are private to them. See
 [PLAN.md](PLAN.md) for the design.
 
+## Quick start
+
+Needs Docker. Runs on your machine at http://localhost:8787; see [Deploying](#deploying) for a
+server with your own domain.
+
+- **Get it:** make a folder and download the compose file into it:
+  `mkdir snaffle && cd snaffle && curl -O https://raw.githubusercontent.com/sevanko90/snaffle/main/deploy/compose.yaml`
+- **Start it:** `docker compose up -d`
+- **Get the setup code:** `docker compose logs app`
+- **Set up:** open http://localhost:8787, enter the code, and create your account (you're the
+  admin). The setup page shows your **encryption key**: save it in your password manager.
+- **Keep the key:** create a `.env` file in the folder containing `ENCRYPTION_KEY=<key>`, then
+  run `docker compose up -d` again. Without this, the server locks itself at the next restart
+  until you do.
+- **Install the extension:** download the zip for your browser from the
+  [latest release](https://github.com/sevanko90/snaffle/releases/latest), unzip it, and in
+  Chrome or Edge open `chrome://extensions` → **Developer mode** → **Load unpacked** → choose
+  the unzipped folder. Open its options, enter `http://localhost:8787` and sign in.
+- **Clip:** click the Snaffle button on any page (or Alt+Shift+S).
+- **Invite friends:** Admin → Create invite link (they'll need to reach your server, so deploy
+  it with a domain and HTTPS first).
+- **Update:** `docker compose pull && docker compose up -d`.
+
 ```
 server/      Node 26 + Hono website and API, encrypted SQLite with FTS5 search
 extension/   WXT browser extension (Chrome/Edge; Firefox build available)
@@ -88,12 +111,22 @@ Advanced → "Show features for web developers"; Develop menu → "Allow Unsigne
 (Safari turns this off each time it quits); Settings → Extensions → enable Snaffle.
 Mac App Store distribution needs a paid Apple Developer account and a real signing identity.
 
-### Continuous builds
+### Continuous builds and releases
 
-`.github/workflows/build.yml` type-checks, builds the server and its Docker image, zips the
-Chrome, Edge and Firefox extensions, and builds an unsigned Safari app on a macOS runner. Builds
-are downloadable from each run's page. Pushing a tag like `v0.1.0` also attaches them to a
-GitHub release (bump `version` in `extension/package.json` first).
+`.github/workflows/build.yml` runs on every push: it type-checks, builds the server and its
+Docker image, zips the Chrome, Edge and Firefox extensions, and builds an unsigned Safari app on
+a macOS runner. Builds are downloadable from each run's page.
+
+The extension and the server have **separate version numbers**, so either can be released on
+its own:
+
+| To release | Bump | Then push a tag | Result |
+|---|---|---|---|
+| The extension | `version` in `extension/package.json` | `git tag extension-v0.2.0 && git push origin extension-v0.2.0` | A GitHub release "Extension 0.2.0" with the zips. It's always the "latest release" the README links to |
+| The server | `version` in `server/package.json` | `git tag server-v0.2.0 && git push origin server-v0.2.0` | The image `ghcr.io/sevanko90/snaffle` tagged `0.2.0`, `0.2` and `latest` (Intel and ARM), plus a "Server 0.2.0" release note |
+
+The workflow refuses a tag that doesn't match the version in `package.json`. Keep the API
+backwards compatible, since people update the extension and their server at different times.
 
 ### Useful commands (inside the container)
 
@@ -114,9 +147,17 @@ locking is unreliable through Docker Desktop's file sharing). Inspect it with
 
 ## Deploying
 
+With the published image (see Quick start), in a folder holding `deploy/compose.yaml`:
+
 ```bash
-docker compose -f deploy/compose.yaml up -d --build
-docker compose -f deploy/compose.yaml logs app      # shows the one-time setup code
+docker compose up -d
+docker compose logs app      # shows the one-time setup code
+```
+
+Or build from source, from the repository root:
+
+```bash
+docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
 ```
 
 Open the site and enter the setup code. Until setup is done the site only shows the setup page,
@@ -136,7 +177,7 @@ shows it on the setup page, after the setup code (never in the log). Then:
 You can also set `ENCRYPTION_KEY` yourself before the first start (`npm run generate-key -w server`
 prints one); the setup page then shows that key for you to check.
 
-Forgot your password: as admin, `docker compose -f deploy/compose.yaml exec app node dist/cli.js set-password`.
+Forgot your password: as admin, `docker compose exec app node dist/cli.js set-password`.
 Other users ask the admin for a reset link (Admin → Manage → Password reset link).
 
 ### Users and invites
@@ -157,7 +198,8 @@ server's key and data could decrypt everything, so only host it for people who t
 
 ### Container hosting platforms
 
-- Build from this repository: Dockerfile `server/Dockerfile`, build context the repository root.
+- Either deploy the image `ghcr.io/sevanko90/snaffle:latest`, or build from this repository:
+  Dockerfile `server/Dockerfile`, build context the repository root.
 - Port `8787`; a volume mounted at `/data`.
 - Health check path: `/healthz` (200 when healthy, 503 if the database can't be read). A locked
   server (no `ENCRYPTION_KEY`) also answers 200, so the host doesn't restart it in a loop.
