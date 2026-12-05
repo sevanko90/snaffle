@@ -1,0 +1,90 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type-check and build server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build -w server
+      - name: Build production Docker image
+        run: docker build -f server/Dockerfile -t snaffle:ci .
+
+  extensions:
+    name: Build Chrome, Edge and Firefox extensions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Zip extensions (Firefox also gets the sources zip its store asks for)
+        run: npm run zip:all -w extension
+      - run: npm run build:safari -w extension
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extensions
+          path: extension/.output/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: safari-mv3
+          path: extension/.output/safari-mv3
+          if-no-files-found: error
+
+  safari:
+    name: Build Safari app (unsigned)
+    needs: extensions
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: safari-mv3
+          path: extension/.output/safari-mv3
+      - name: Convert and compile
+        run: SKIP_WXT=1 NO_OPEN=1 scripts/safari.sh
+      - name: Zip app
+        run: |
+          VERSION=$(node -p "require('./extension/package.json').version")
+          ditto -c -k --keepParent safari/build/Build/Products/Release/Snaffle.app "snaffle-${VERSION}-safari-unsigned.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: safari-app
+          path: snaffle-*-safari-unsigned.zip
+          if-no-files-found: error
+
+  release:
+    name: Attach builds to a GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, extensions, safari]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

@@ -1,7 +1,7 @@
 import { defineConfig } from 'wxt';
 
 export default defineConfig({
-  manifest: {
+  manifest: ({ browser }) => ({
     name: 'Snaffle',
     description: 'Clip full web pages, with a note, to your own Snaffle server.',
     // activeTab + scripting: capture the current page only when you click Clip.
@@ -15,8 +15,14 @@ export default defineConfig({
         description: 'Clip this page',
       },
     },
-  },
+    // Firefox needs a stable add-on ID for signing and store updates. Random, not personal.
+    ...(browser === 'firefox' ? { browser_specific_settings: { gecko: { id: '{21ebb8da-872f-4e29-a8b4-706e944f66d9}', strict_min_version: '128.0' } } } : {}),
+  }),
   // Development runs inside a container, so don't try to launch a browser. Load
   // extension/.output/chrome-mv3 as an unpacked extension instead.
   webExt: { disabled: true },
+  zip: {
+    artifactTemplate: 'snaffle-{{version}}-{{browser}}.zip',
+    sourcesTemplate: 'snaffle-{{version}}-sources.zip',
+  },
 });

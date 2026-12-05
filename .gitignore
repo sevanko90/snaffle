@@ -6,3 +6,5 @@ extension/.wxt/
 *.db
 *.db-shm
 *.db-wal
+safari/build/
+safari/Snaffle/

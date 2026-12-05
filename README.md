@@ -44,6 +44,27 @@ choose `extension/.output/chrome-mv3`. Open the extension's options, enter
 `http://localhost:8787` and your login. After code changes, rebuild and click the reload icon on
 the extension card.
 
+### Safari (on a Mac with Xcode)
+
+Safari installs extensions inside a small Mac app, so this step runs on the Mac itself:
+
+```bash
+scripts/safari.sh
+```
+
+It builds the Safari version in the container, converts it to an Xcode project, compiles
+`Snaffle.app`, and opens it once so Safari registers the extension. Then in Safari: Settings →
+Advanced → "Show features for web developers"; Develop menu → "Allow Unsigned Extensions"
+(Safari turns this off each time it quits); Settings → Extensions → enable Snaffle.
+Mac App Store distribution needs a paid Apple Developer account and a real signing identity.
+
+### Continuous builds
+
+`.github/workflows/build.yml` type-checks, builds the server and its Docker image, zips the
+Chrome, Edge and Firefox extensions, and builds an unsigned Safari app on a macOS runner. Builds
+are downloadable from each run's page. Pushing a tag like `v0.1.0` also attaches them to a
+GitHub release (bump `version` in `extension/package.json` first).
+
 ### Useful commands (inside the container)
 
 | Command | What it does |
@@ -51,7 +72,8 @@ the extension card.
 | `npm run dev` | server with auto-reload (the container's default command) |
 | `npm run typecheck` | type-check server and extension |
 | `npm run ext:build` | build the extension |
-| `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv2` |
+| `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv3` |
+| `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/` |
 | `npm run user:password` | reset a forgotten password |
 | `npm run generate-key -w server` | print a new random `ENCRYPTION_KEY` |
 
@@ -61,23 +83,27 @@ locking is unreliable through Docker Desktop's file sharing). Inspect it with
 
 ## Deploying
 
-Generate an encryption key first and **store a copy in your password manager**. It encrypts
-the database, every saved page and every backup. Without it your data can't be read, by
-anyone, including you.
-
 ```bash
-docker run --rm $(docker build -q -f server/Dockerfile .) node dist/cli.js generate-key
-```
-
-```bash
-export ENCRYPTION_KEY=...         # the key from above
 docker compose -f deploy/compose.yaml up -d --build
 docker compose -f deploy/compose.yaml logs app      # shows the one-time setup code
 ```
 
-Open the site, enter the setup code, and create your account. Until that's done, the site only
-shows the setup page, and only someone who can read the server log can complete it. A new code
-is printed on each restart until setup is finished.
+Open the site and enter the setup code. Until setup is done the site only shows the setup page,
+and only someone who can read the server log can complete it.
+
+**Encryption key.** If `ENCRYPTION_KEY` isn't set, the server creates a key on first start and
+shows it on the setup page, after the setup code (never in the log). Then:
+
+1. Save it in your password manager. Without it your data and backups can't be read by anyone.
+2. Add it to the server's settings as `ENCRYPTION_KEY` (on a hosting platform, a secret
+   environment variable). The server holds it only in memory until then: a reminder shows on
+   every page, and Settings shows the key again.
+3. If the server restarts before step 2, it starts **locked**: it shows what to do and changes
+   nothing. Set the key, restart, and it unlocks. If it restarts before you created your
+   account, setup simply starts again with a new key.
+
+You can also set `ENCRYPTION_KEY` yourself before the first start (`npm run generate-key -w server`
+prints one); the setup page then shows that key for you to check.
 
 Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/cli.js set-password`.
 
@@ -85,7 +111,8 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 
 - Build from this repository: Dockerfile `server/Dockerfile`, build context the repository root.
 - Port `8787`; a volume mounted at `/data`.
-- Environment: `PUBLIC_URL=https://clips.example.com` and `ENCRYPTION_KEY` (as a secret).
+- Environment: `PUBLIC_URL=https://clips.example.com`. Add `ENCRYPTION_KEY` as a secret once the
+  setup page has shown it.
 - Custom domain: add it on the host, then a CNAME record (e.g. `clips`) pointing at the target
   the host gives you. Set the final hostname before adding passkeys: they're tied to it.
 - Read the setup code from the host's log view.
@@ -95,8 +122,9 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 - **Settings → Download backup** saves one `.tar.gz`: database snapshot (safe while running),
   all saved pages, your account, passkeys and extension tokens. It's encrypted with
   `ENCRYPTION_KEY`, so it's safe to keep in cloud storage, and useless without the key.
-- **Restore** onto a new, empty server: start it with the **same** `ENCRYPTION_KEY`, open its
-  setup page, enter the setup code, and choose "Restore backup". Then sign in as before.
+- **Restore** onto a new, empty server: set its `ENCRYPTION_KEY` to your **old** key before
+  starting it, open its setup page, enter the setup code, and choose "Restore backup". Then
+  sign in as before.
 - **Move hosts** = download a backup, deploy elsewhere with the same key, restore, point your
   DNS at the new host. With the same hostname, passkeys and signed-in extensions keep working.
 
@@ -111,7 +139,7 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENCRYPTION_KEY` | required (dev compose uses a dev-only key) | Encrypts database, saved pages and backups. Keep a copy: losing it loses the data |
+| `ENCRYPTION_KEY` | created at first setup if unset (dev compose uses a dev-only key) | Encrypts database, saved pages and backups. Keep a copy: losing it loses the data |
 | `PUBLIC_URL` | `http://localhost:8787` | Address the site is reached at (passkeys, secure cookies) |
 | `PORT` | `8787` | Listen port |
 | `DATA_DIR` | `./data` | Database and saved pages |
