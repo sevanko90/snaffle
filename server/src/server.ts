@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { config } from './config.ts';
+import { log, VERSION } from './log.ts';
 import { db } from './db.ts';
 import { closeAllUserData } from './userdata.ts';
 import { purgeExpiredSessions } from './auth/users.ts';
@@ -17,11 +18,12 @@ const setupCode = prepareSetup();
 const { keySource } = await import('./crypto.ts');
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Snaffle listening on :${info.port}  (public URL ${config.origin}, data ${config.dataDir})`);
+  log.info(`Snaffle ${VERSION} listening on :${info.port}  (public URL ${config.origin}, data ${config.dataDir})`);
   if (!setupCode && keySource === 'generated') {
-    console.log('WARNING: ENCRYPTION_KEY is not in the server settings yet. A restart will lock the server. Sign in and see Settings.');
+    log.warn('WARNING: ENCRYPTION_KEY is not in the server settings yet. A restart will lock the server. Sign in and see Settings.');
   }
   if (setupCode) {
+    log.info('Waiting for first-run setup (the setup code is shown on the console only).');
     console.log('');
     console.log('  First run: no account exists yet.');
     console.log(`  Open ${config.origin}/setup and enter this one-time setup code:`);
@@ -38,6 +40,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' 
 });
 
 function shutdown() {
+  log.info('Shutting down.');
   server.close();
   closeAllUserData();
   db.close();

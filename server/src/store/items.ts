@@ -7,7 +7,7 @@ export type ItemKind = 'clip' | 'note';
 export type Item = {
   id: number;
   kind: ItemKind;
-  theme_id: number | null;
+  folder_id: number | null;
   title: string;
   note: string;
   url: string | null;
@@ -28,19 +28,21 @@ export type MissingAsset = { url: string; reason: string };
 
 export type ItemSummary = Pick<
   Item,
-  'id' | 'kind' | 'theme_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'created_at'
+  'id' | 'kind' | 'folder_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'created_at'
 > & {
-  theme_name: string | null;
+  folder_name: string | null;
+  folder_color: string | null;
+  folder_icon: string | null;
   /** Search snippet with matches wrapped in \u0001 ... \u0002 (escape, then highlight). */
   snippet: string | null;
 };
 
-/** `undefined` = all items, `null` = unthemed only, number = one theme. */
-export type ThemeFilter = number | null | undefined;
+/** `undefined` = all items, `null` = items in no folder, number = one folder. */
+export type FolderFilter = number | null | undefined;
 
 export type SearchOptions = {
   query?: string;
-  theme?: ThemeFilter;
+  folder?: FolderFilter;
   kind?: ItemKind;
   limit?: number;
   offset?: number;
@@ -71,11 +73,11 @@ export function toFtsQuery(input: string): string | null {
   return q;
 }
 
-function themeClause(theme: ThemeFilter, params: (string | number)[]) {
-  if (theme === undefined) return '';
-  if (theme === null) return ' AND i.theme_id IS NULL';
-  params.push(theme);
-  return ' AND i.theme_id = ?';
+function folderClause(folder: FolderFilter, params: (string | number)[]) {
+  if (folder === undefined) return '';
+  if (folder === null) return ' AND i.folder_id IS NULL';
+  params.push(folder);
+  return ' AND i.folder_id = ?';
 }
 
 function kindClause(kind: ItemKind | undefined, params: (string | number)[]) {
@@ -84,7 +86,7 @@ function kindClause(kind: ItemKind | undefined, params: (string | number)[]) {
   return ' AND i.kind = ?';
 }
 
-const SUMMARY_COLUMNS = `i.id, i.kind, i.theme_id, t.name AS theme_name, i.title, i.url, i.site_name,
+const SUMMARY_COLUMNS = `i.id, i.kind, i.folder_id, t.name AS folder_name, t.color AS folder_color, t.icon AS folder_icon, i.title, i.url, i.site_name,
   i.excerpt, substr(i.note, 1, 400) AS note, i.created_at`;
 
 export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMore: boolean } {
@@ -100,15 +102,15 @@ export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMor
              snippet(items_fts, -1, char(1), char(2), '…', 24) AS snippet
            FROM items_fts f
            JOIN items i ON i.id = f.rowid
-           LEFT JOIN themes t ON t.id = i.theme_id
+           LEFT JOIN folders t ON t.id = i.folder_id
            WHERE items_fts MATCH ?`;
-    sql += themeClause(opts.theme, params) + kindClause(opts.kind, params);
+    sql += folderClause(opts.folder, params) + kindClause(opts.kind, params);
     sql += ' ORDER BY bm25(items_fts, 10.0, 5.0, 2.0, 1.0)';
   } else {
     sql = `SELECT ${SUMMARY_COLUMNS}, NULL AS snippet
-           FROM items i LEFT JOIN themes t ON t.id = i.theme_id
+           FROM items i LEFT JOIN folders t ON t.id = i.folder_id
            WHERE 1 = 1`;
-    sql += themeClause(opts.theme, params) + kindClause(opts.kind, params);
+    sql += folderClause(opts.folder, params) + kindClause(opts.kind, params);
     sql += ' ORDER BY i.created_at DESC, i.id DESC';
   }
   sql += ' LIMIT ? OFFSET ?';
@@ -118,8 +120,8 @@ export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMor
   return { items: rows.slice(0, limit), hasMore: rows.length > limit };
 }
 
-export function countUnthemed(): number {
-  return (udb().prepare('SELECT count(*) AS n FROM items WHERE theme_id IS NULL').get() as { n: number }).n;
+export function countUnfiled(): number {
+  return (udb().prepare('SELECT count(*) AS n FROM items WHERE folder_id IS NULL').get() as { n: number }).n;
 }
 
 export function countAll(): number {
@@ -136,7 +138,7 @@ export type NewClip = {
   url: string;
   title: string;
   note?: string;
-  themeId?: number | null;
+  folderId?: number | null;
   siteName?: string | null;
   byline?: string | null;
   excerpt?: string | null;
@@ -173,11 +175,11 @@ export function createClip(clip: NewClip): number {
     return tx(() => {
       const { lastInsertRowid } = udb()
         .prepare(
-          `INSERT INTO items (kind, theme_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing)
+          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing)
            VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
-          clip.themeId ?? null,
+          clip.folderId ?? null,
           clip.title.trim() || clip.url,
           clip.note?.trim() ?? '',
           clip.url,
@@ -216,10 +218,10 @@ export function itemAssetStats(itemId: number): { count: number; bytes: number }
     .get(itemId) as { count: number; bytes: number };
 }
 
-export function createNote(note: { title: string; note: string; themeId?: number | null }): number {
+export function createNote(note: { title: string; note: string; folderId?: number | null }): number {
   const { lastInsertRowid } = udb()
-    .prepare(`INSERT INTO items (kind, theme_id, title, note) VALUES ('note', ?, ?, ?)`)
-    .run(note.themeId ?? null, note.title.trim() || 'Untitled note', note.note);
+    .prepare(`INSERT INTO items (kind, folder_id, title, note) VALUES ('note', ?, ?, ?)`)
+    .run(note.folderId ?? null, note.title.trim() || 'Untitled note', note.note);
   return Number(lastInsertRowid);
 }
 
@@ -231,10 +233,10 @@ export function updateItem(id: number, fields: { title: string; note: string }) 
   );
 }
 
-export function moveItems(ids: number[], themeId: number | null) {
+export function moveItems(ids: number[], folderId: number | null) {
   tx(() => {
-    const stmt = udb().prepare('UPDATE items SET theme_id = ?, updated_at = unixepoch() WHERE id = ?');
-    for (const id of ids) stmt.run(themeId, id);
+    const stmt = udb().prepare('UPDATE items SET folder_id = ?, updated_at = unixepoch() WHERE id = ?');
+    for (const id of ids) stmt.run(folderId, id);
   });
 }
 

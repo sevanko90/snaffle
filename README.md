@@ -1,6 +1,6 @@
 # Snaffle
 
-Self-hosted web clipper: clip full pages from the browser with a note, file them under themes,
+Self-hosted web clipper: clip full pages from the browser with a note, file them in folders,
 search everything from a website. One server can host a small group (friends, family): the
 first account is the admin, who invites the others. Everyone's clips are private to them. See
 [PLAN.md](PLAN.md) for the design.
@@ -150,6 +150,15 @@ The development database lives in the `snaffle-data` Docker volume (not in this 
 locking is unreliable through Docker Desktop's file sharing). Inspect it with
 `docker compose exec app sh` then `ls /data`.
 
+### Database changes
+
+Migrations live in `server/src/db.ts` (accounts) and `server/src/userdata.ts` (each user's
+data). Never edit a released one; append a new one. Changes must be **additive and
+non-breaking**: a newer database has to keep working with the previous release, so people can
+roll back. Add tables, or columns with defaults; don't rename, drop or repurpose anything. A change
+that can't follow this needs clear written guidance (release notes and the Upgrading section) on
+how to handle it before it ships.
+
 ## Deploying
 
 With the published image (see Quick start), in a folder holding `deploy/compose.yaml`:
@@ -197,7 +206,7 @@ page lets them:
   including extensions), or delete it with all its data.
 - **Back up** the whole server.
 
-Each user's clips, notes and themes are in their own encrypted database, with their own keys
+Each user's clips, notes and folders are in their own encrypted database, with their own keys
 (derived from `ENCRYPTION_KEY`). This keeps users apart in the application; whoever holds the
 server's key and data could decrypt everything, so only host it for people who trust you.
 
@@ -240,11 +249,31 @@ Then:
 - **Move hosts** = download a backup, deploy elsewhere with the same key, restore, point your
   DNS at the new host. With the same hostname, passkeys and signed-in extensions keep working.
 
+### Upgrading
+
+- Pull the new image and restart (`docker compose pull && docker compose up -d`, or redeploy on
+  your host). Any database changes are applied automatically: the accounts database at startup,
+  each user's data the first time it's used. Each change is all-or-nothing, so a failure leaves
+  that database as it was.
+- Database changes are always additive (new tables, or new columns with defaults), so **rolling
+  back** to the previous image is safe: it ignores what it doesn't know about. A release that
+  ever has to break this will say so in its release notes, with steps.
+- A backup first (Admin → Download backup) never hurts.
+
+### Server log
+
+Startups (with the version), database updates, account changes and errors go to the container's
+output (`docker compose logs`, or your host's log view) and to `logs/snaffle.log` in the data
+volume, so the history survives redeploys. It keeps the newest 1 MB plus 3 older files. Admins can
+view and download it under **Admin → Server log**. It never contains keys, passwords, tokens or
+anyone's clips; the one-time setup code is printed to the container output only.
+
 - Set `PUBLIC_URL` to the address you'll use, e.g. `PUBLIC_URL=https://clips.example.com`.
 - Put it behind HTTPS (a reverse proxy such as Caddy, or your host's built-in one). Passkeys require
   HTTPS, and the extension sends your clips and token to the server.
 - Data lives in the `snaffle-data` volume (`/data`), all encrypted: `users.db` (accounts) and
-  `userdata/<user id>/` per user (`clips.db`, `pages/`, `assets/`).
+  `userdata/<user id>/` per user (`clips.db`, `pages/`, `assets/`), plus the server log in
+  `logs/` (the only unencrypted part; see Server log).
   The server refuses to start if `/data` is on a network filesystem (NFS/SMB);
   `ALLOW_NETWORK_FS=1` overrides this at your own risk.
 

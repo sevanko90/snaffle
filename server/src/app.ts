@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { Hono } from 'hono';
+import { log } from './log.ts';
 import { HTTPException } from 'hono/http-exception';
 import { cors } from 'hono/cors';
 import { csrf } from 'hono/csrf';
@@ -20,6 +21,8 @@ const require = createRequire(import.meta.url);
 const STATIC: Record<string, { body: string; type: string }> = {
   'app.css': { body: fs.readFileSync(new URL('app.css', staticDir), 'utf8'), type: 'text/css; charset=utf-8' },
   'app.js': { body: fs.readFileSync(new URL('app.js', staticDir), 'utf8'), type: 'text/javascript; charset=utf-8' },
+  'snaffle.css': { body: fs.readFileSync(new URL('snaffle.css', staticDir), 'utf8'), type: 'text/css; charset=utf-8' },
+  'icon.svg': { body: fs.readFileSync(new URL('icon.svg', staticDir), 'utf8'), type: 'image/svg+xml' },
   'htmx.min.js': {
     body: fs.readFileSync(require.resolve('htmx.org/dist/htmx.min.js'), 'utf8'),
     type: 'text/javascript; charset=utf-8',
@@ -105,7 +108,8 @@ export function createApp() {
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return err.getResponse();
-    console.error(err);
+    // The path only: query strings can hold search text.
+    log.error(`${c.req.method} ${c.req.path} failed`, err);
     return c.text('Something went wrong. Check the server log.', 500);
   });
 

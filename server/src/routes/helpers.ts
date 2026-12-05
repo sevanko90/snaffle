@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { getTheme } from '../store/themes.ts';
+import { getFolder } from '../store/folders.ts';
 
 /** Parses a positive integer id from a route param or form value. */
 export function parseId(value: unknown): number | null {
@@ -7,10 +7,10 @@ export function parseId(value: unknown): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/** Form value -> theme id, or null for "No theme". Unknown ids become null. */
-export function parseThemeId(value: unknown): number | null {
+/** Form value -> folder id, or null for "No folder". Unknown ids become null. */
+export function parseFolderId(value: unknown): number | null {
   const id = parseId(value);
-  return id && getTheme(id) ? id : null;
+  return id && getFolder(id) ? id : null;
 }
 
 export async function form(c: Context): Promise<Record<string, string>> {

@@ -1,10 +1,17 @@
 import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { keySource } from '../crypto.ts';
+import { IconSprite, Logo } from './components.tsx';
 
-type Props = { title: string; user?: { username: string; role?: string } | null; children?: Child };
+export type Section = 'library' | 'folders' | 'settings' | 'admin';
+type Props = { title: string; user?: { username: string; role?: string } | null; nav?: Section; children?: Child };
 
-export function Layout({ title, user, children }: Props) {
+export function Layout({ title, user, nav, children }: Props) {
+  const link = (section: Section, href: string, label: string) => (
+    <a href={href} class={nav === section ? 'current' : undefined} aria-current={nav === section ? 'page' : undefined}>
+      {label}
+    </a>
+  );
   return (
     <>
       {raw('<!doctype html>')}
@@ -13,23 +20,32 @@ export function Layout({ title, user, children }: Props) {
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <title>{title === 'Snaffle' ? title : `${title} · Snaffle`}</title>
+          <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+          <link rel="stylesheet" href="/static/snaffle.css" />
           <link rel="stylesheet" href="/static/app.css" />
           <script src="/static/htmx.min.js" defer></script>
           <script src="/static/app.js" defer></script>
         </head>
         <body>
+          {user && <IconSprite />}
           {user && (
             <header class="topbar">
-              <a class="brand" href="/">Snaffle</a>
-              <nav>
-                <a href="/notes/new" class="button small">New note</a>
-                <a href="/themes">Themes</a>
-                <a href="/settings">Settings</a>
-                {user.role === 'admin' && <a href="/admin">Admin</a>}
-                <form method="post" action="/logout" class="inline">
-                  <button type="submit" class="link">Sign out</button>
-                </form>
-              </nav>
+              <div class="topbar-inner">
+                <a class="brand" href="/">
+                  <Logo />
+                  Snaffle
+                </a>
+                <nav>
+                  {link('library', '/', 'Library')}
+                  {link('folders', '/folders', 'Folders')}
+                  {link('settings', '/settings', 'Settings')}
+                  {user.role === 'admin' && link('admin', '/admin', 'Admin')}
+                  <form method="post" action="/logout" class="inline">
+                    <button type="submit" class="link">Sign out</button>
+                  </form>
+                  <a href="/notes/new" class="button primary">New note</a>
+                </nav>
+              </div>
             </header>
           )}
           {user && keySource === 'generated' && (

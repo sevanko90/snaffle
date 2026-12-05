@@ -1,0 +1,86 @@
+import { udb } from '../userdata.ts';
+import { DEFAULT_ICON, isFolderColor, isFolderIcon, FOLDER_COLORS, type FolderColor, type FolderIcon } from '../shared/icons.ts';
+
+export type Folder = { id: number; name: string; description: string; color: FolderColor; icon: FolderIcon; created_at: number };
+export type FolderLook = { color?: unknown; icon?: unknown };
+
+/** The colour a new folder gets when none is chosen: the least used, so folders look distinct. */
+function nextColor(): FolderColor {
+  const used = new Map<string, number>();
+  for (const r of udb().prepare('SELECT color, count(*) AS n FROM folders GROUP BY color').all() as { color: string; n: number }[]) {
+    used.set(r.color, r.n);
+  }
+  const colors = Object.keys(FOLDER_COLORS) as FolderColor[];
+  return colors.reduce((best, c) => ((used.get(c) ?? 0) < (used.get(best) ?? 0) ? c : best), colors[0]!);
+}
+export type FolderWithCount = Folder & { item_count: number };
+
+export function listFolders(): FolderWithCount[] {
+  return udb()
+    .prepare(
+      `SELECT t.*, count(i.id) AS item_count
+       FROM folders t LEFT JOIN items i ON i.folder_id = t.id
+       GROUP BY t.id ORDER BY t.name COLLATE NOCASE`,
+    )
+    .all() as FolderWithCount[];
+}
+
+export function getFolder(id: number): Folder | undefined {
+  return udb().prepare('SELECT * FROM folders WHERE id = ?').get(id) as Folder | undefined;
+}
+
+export function findFolderByName(name: string): Folder | undefined {
+  return udb().prepare('SELECT * FROM folders WHERE name = ?').get(name.trim()) as Folder | undefined;
+}
+
+/** Creates a folder, or returns the existing one with the same name (case-insensitive). */
+export function createFolder(name: string, description = '', look: FolderLook = {}): Folder {
+  const clean = name.trim();
+  if (!clean) throw new Error('Folder name is required');
+  const existing = findFolderByName(clean);
+  if (existing) return existing;
+  const color = isFolderColor(look.color) ? look.color : nextColor();
+  const icon = isFolderIcon(look.icon) ? look.icon : DEFAULT_ICON;
+  const { lastInsertRowid } = udb()
+    .prepare('INSERT INTO folders (name, description, color, icon) VALUES (?, ?, ?, ?)')
+    .run(clean, description.trim(), color, icon);
+  return getFolder(Number(lastInsertRowid))!;
+}
+
+export function updateFolder(id: number, name: string, description: string, look: FolderLook = {}) {
+  const clean = name.trim();
+  if (!clean) throw new Error('Folder name is required');
+  const clash = findFolderByName(clean);
+  if (clash && clash.id !== id) throw new Error(`A folder called "${clean}" already exists`);
+  const current = getFolder(id);
+  const color = isFolderColor(look.color) ? look.color : (current?.color ?? 'grey');
+  const icon = isFolderIcon(look.icon) ? look.icon : (current?.icon ?? DEFAULT_ICON);
+  udb()
+    .prepare('UPDATE folders SET name = ?, description = ?, color = ?, icon = ? WHERE id = ?')
+    .run(clean, description.trim(), color, icon, id);
+}
+
+/** Deletes a folder. Its items are kept and move to "No folder" (ON DELETE SET NULL). */
+export function deleteFolder(id: number) {
+  udb().prepare('DELETE FROM folders WHERE id = ?').run(id);
+}
+
+const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Folders whose name or description matches a search: every search word must start a word in
+ * the folder (so "kit rem" finds "Kitchen remodel"). Exclusions ("-word") and quotes are
+ * ignored. Folders are few (tens), so this runs in memory.
+ */
+export function matchFolders(query: string, folders: FolderWithCount[]): FolderWithCount[] {
+  const terms = fold(query)
+    .split(/\s+/)
+    .filter((t) => t && !t.startsWith('-'))
+    .map((t) => t.replace(/[^\p{L}\p{N}]/gu, ''))
+    .filter(Boolean);
+  if (!terms.length) return [];
+  return folders.filter((t) => {
+    const words = fold(`${t.name} ${t.description}`).split(/[^\p{L}\p{N}]+/u);
+    return terms.every((term) => words.some((w) => w.startsWith(term)));
+  });
+}

@@ -19,8 +19,8 @@ export type ClipRequest = {
   tabId: number;
   title: string;
   note: string;
-  themeId: string; // '' = no theme
-  newTheme: string;
+  folderId: string; // '' = no folder
+  newFolder: string;
 };
 
 /** A file over the size threshold, set aside so the user can choose to include it. */

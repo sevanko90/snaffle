@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { config } from './config.ts';
+import { log, VERSION } from './log.ts';
 import { KEY_PLACEHOLDER, keyWasPlaceholder } from './crypto.ts';
 
 // Started instead of the normal server when data exists but ENCRYPTION_KEY isn't set. Every
@@ -29,7 +30,7 @@ export function startLockedServer() {
   serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
     console.log('');
     const why = keyWasPlaceholder ? `is still the placeholder ${KEY_PLACEHOLDER}` : 'is not set';
-    console.log(`  Snaffle is LOCKED (port ${info.port}): data exists in ${config.dataDir} but ENCRYPTION_KEY ${why}.`);
+    log.warn(`Snaffle ${VERSION} is LOCKED (port ${info.port}): data exists in ${config.dataDir} but ENCRYPTION_KEY ${why}.`);
     console.log('  Set ENCRYPTION_KEY to the key shown during setup, then restart. Nothing has been changed.');
     console.log('');
   });

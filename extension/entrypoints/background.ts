@@ -220,8 +220,8 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
       url: page.url,
       title: req.title.trim() || page.title,
       note: req.note,
-      themeId: req.themeId || null,
-      newTheme: req.newTheme,
+      folderId: req.folderId || null,
+      newFolder: req.newFolder,
       siteName: page.siteName,
       byline: page.byline,
       excerpt: page.excerpt,
@@ -234,8 +234,8 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
     form.append('html', new Blob([html], { type: 'text/html' }), 'page.html');
     for (const f of session.files) form.append(`asset:${f.ref}`, f.blob, `asset-${f.ref}`);
     const saved = await upload(form, session.slot);
-    const lastThemeId = req.newTheme ? String(await themeIdFor(req.newTheme, session.slot)) : req.themeId;
-    await saveSettings({ lastThemeId }, session.slot);
+    const lastFolderId = req.newFolder ? String(await folderIdFor(req.newFolder, session.slot)) : req.folderId;
+    await saveSettings({ lastFolderId }, session.slot);
     await badge(req.tabId, '✓', '#2f6f5e');
     setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
     return { ok: true, itemUrl: saved.url, archived: session.files.length, missing: missing.length };
@@ -286,8 +286,8 @@ function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** After creating a theme from the popup, remember its id so it's preselected next time. */
-async function themeIdFor(name: string, slot: Slot): Promise<string> {
-  const themes = await api<{ id: number; name: string }[]>('/themes', { slot }).catch(() => []);
-  return String(themes.find((t) => t.name.toLowerCase() === name.trim().toLowerCase())?.id ?? '');
+/** After creating a folder from the popup, remember its id so it's preselected next time. */
+async function folderIdFor(name: string, slot: Slot): Promise<string> {
+  const folders = await api<{ id: number; name: string }[]>('/folders', { slot }).catch(() => []);
+  return String(folders.find((t) => t.name.toLowerCase() === name.trim().toLowerCase())?.id ?? '');
 }

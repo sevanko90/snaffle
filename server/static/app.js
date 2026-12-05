@@ -147,3 +147,198 @@ document.addEventListener('click', async (event) => {
   }
   setTimeout(() => (button.textContent = 'Copy'), 2500);
 });
+
+// --- icons ----------------------------------------------------------------------------------
+
+/** An icon from the page's sprite (signed-in pages include one). */
+function icon(name, size = 16) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'svg');
+  for (const [k, v] of Object.entries({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) el.setAttribute(k, v);
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', `#i-${name}`);
+  el.append(use);
+  return el;
+}
+
+function tile(color, iconName, size = 'md') {
+  const el = document.createElement('span');
+  el.className = `tile ${size}`;
+  el.setAttribute('aria-hidden', 'true');
+  if (color) el.dataset.color = color;
+  el.append(icon(iconName || 'folder'));
+  return el;
+}
+
+// --- folder dropdown: turns <div data-folder-select><select>…</select></div> into a list with
+// each folder's tile. The select stays (hidden) and keeps the value, so forms and htmx work.
+
+function enhanceFolderSelect(wrapper) {
+  if (wrapper.classList.contains('enhanced')) return;
+  const select = wrapper.querySelector('select');
+  if (!select) return;
+  wrapper.classList.add('enhanced');
+  const label = select.getAttribute('aria-label') || 'Folder';
+  const listId = `ts-${Math.random().toString(36).slice(2, 9)}`;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'ts-button';
+  button.setAttribute('aria-haspopup', 'listbox');
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', listId);
+  const labelledBy = select.getAttribute('aria-labelledby');
+  if (labelledBy) button.setAttribute('aria-labelledby', `${labelledBy} ${listId}-current`);
+  else button.setAttribute('aria-label', label);
+
+  const list = document.createElement('ul');
+  list.className = 'ts-list';
+  list.id = listId;
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', label);
+  list.hidden = true;
+
+  const options = [...select.options].map((option, i) => {
+    const li = document.createElement('li');
+    li.className = 'ts-option';
+    li.id = `${listId}-${i}`;
+    li.setAttribute('role', 'option');
+    li.dataset.value = option.value;
+    const name = document.createElement('span');
+    name.className = 'ts-label';
+    name.textContent = option.textContent.trim();
+    const check = icon('check');
+    check.classList.add('ts-check');
+    li.append(tile(option.dataset.color, option.dataset.icon), name, check);
+    li.addEventListener('click', () => choose(i));
+    list.append(li);
+    return li;
+  });
+
+  let active = -1;
+  function render() {
+    const option = select.options[select.selectedIndex] ?? select.options[0];
+    const current = document.createElement('span');
+    current.className = 'ts-label';
+    current.id = `${listId}-current`;
+    current.textContent = option.textContent.trim();
+    button.replaceChildren(tile(option.dataset.color, option.dataset.icon), current, icon('chevron-down'));
+    options.forEach((li, i) => li.setAttribute('aria-selected', String(i === select.selectedIndex)));
+  }
+  function setActive(i) {
+    active = Math.max(0, Math.min(options.length - 1, i));
+    options.forEach((li, j) => li.classList.toggle('active', j === active));
+    button.setAttribute('aria-activedescendant', options[active].id);
+    options[active].scrollIntoView({ block: 'nearest' });
+  }
+  function open() {
+    list.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    setActive(select.selectedIndex);
+  }
+  function close() {
+    list.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    button.removeAttribute('aria-activedescendant');
+  }
+  function choose(i) {
+    close();
+    button.focus();
+    if (select.selectedIndex === i) return;
+    select.selectedIndex = i;
+    render();
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  button.addEventListener('click', () => (list.hidden ? open() : close()));
+  button.addEventListener('keydown', (event) => {
+    const isOpen = !list.hidden;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!isOpen) return open();
+      setActive(active + (event.key === 'ArrowDown' ? 1 : -1));
+    } else if (event.key === 'Home' && isOpen) {
+      event.preventDefault();
+      setActive(0);
+    } else if (event.key === 'End' && isOpen) {
+      event.preventDefault();
+      setActive(options.length - 1);
+    } else if ((event.key === 'Enter' || event.key === ' ') && isOpen) {
+      event.preventDefault();
+      choose(active);
+    } else if (event.key === 'Escape' && isOpen) {
+      event.preventDefault();
+      close();
+    } else if (event.key === 'Tab') {
+      close();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!wrapper.contains(event.target)) close();
+  });
+  select.addEventListener('change', render);
+  wrapper.append(button, list);
+  render();
+}
+
+// --- folder colour and icon picker -------------------------------------------------------------
+
+function initLookPickers(root) {
+  root.querySelectorAll('[data-icon-search]').forEach((search) => {
+    if (search.dataset.ready) return;
+    search.dataset.ready = '1';
+    const grid = document.getElementById(`${search.dataset.iconSearch}-icons`);
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      grid?.querySelectorAll('[data-icon-name]').forEach((label) => {
+        label.hidden = q !== '' && !label.dataset.iconName.replace(/-/g, ' ').includes(q);
+      });
+    });
+    // Enter in the search box shouldn't submit the form.
+    search.addEventListener('keydown', (event) => event.key === 'Enter' && event.preventDefault());
+  });
+}
+
+// The preview tile next to a folder's name follows the chosen colour and icon.
+document.addEventListener('change', (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !['color', 'icon'].includes(input.name)) return;
+  const form = input.closest('form');
+  const preview = form?.querySelector('.look-preview');
+  if (!preview) return;
+  const color = form.querySelector('input[name=color]:checked')?.value;
+  const iconName = form.querySelector('input[name=icon]:checked')?.value;
+  if (color) preview.dataset.color = color;
+  if (iconName) preview.replaceChildren(icon(iconName));
+});
+
+// Popovers (<details class="popover">): Cancel closes them, as does a click elsewhere or Escape.
+document.addEventListener('click', (event) => {
+  const cancel = event.target.closest('[data-close-popover]');
+  if (cancel) cancel.closest('details').open = false;
+  document.querySelectorAll('details.popover[open]').forEach((d) => {
+    if (!d.contains(event.target)) d.open = false;
+  });
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.popover[open]').forEach((d) => {
+    d.open = false;
+    d.querySelector('summary')?.focus();
+  });
+});
+document.addEventListener('toggle', (event) => {
+  const d = event.target;
+  if (d instanceof HTMLDetailsElement && d.classList.contains('popover') && d.open) {
+    d.querySelector('input[name=name]')?.focus();
+  }
+}, true);
+
+function enhance(root) {
+  root.querySelectorAll('[data-folder-select]').forEach(enhanceFolderSelect);
+  initLookPickers(root);
+}
+enhance(document);
+// Rows and results that htmx swaps in.
+document.addEventListener('htmx:load', (event) => enhance(event.detail.elt));

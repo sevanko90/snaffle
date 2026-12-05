@@ -1,15 +1,16 @@
 import '../../assets/ui.css';
+import { icon, folderDropdown } from '../../utils/folderSelect';
 import { browser } from 'wxt/browser';
 import { api, getActiveSlot, getSettings, listSlots, serverLabel, setActiveSlot, type Slot } from '../../utils/settings';
 import { POPUP_PORT, type ClipDecision, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const NEW_THEME = '__new__';
+const NEW_FOLDER = '__new__';
 
 const form = $<HTMLFormElement>('clip-form');
 const title = $<HTMLInputElement>('title');
-const themeSelect = $<HTMLSelectElement>('theme');
-const newTheme = $<HTMLInputElement>('new-theme');
+const folderSelect = $<HTMLSelectElement>('folder');
+const newFolder = $<HTMLInputElement>('new-folder');
 const note = $<HTMLTextAreaElement>('note');
 const clipButton = $<HTMLButtonElement>('clip');
 const status = $<HTMLParagraphElement>('status');
@@ -30,13 +31,21 @@ function showStatus(text: string, kind: 'info' | 'ok' | 'error', link?: string) 
 /** With more than one server: choose which one clips go to (each signed in separately). */
 async function serverSwitch() {
   const slots = await listSlots();
-  if (slots.length < 2) return;
+  if (slots.length < 2) {
+    const s = await getSettings();
+    if (s.serverUrl) {
+      $('server-name').textContent = new URL(s.serverUrl).host;
+      $('server-name').hidden = false;
+    }
+    return;
+  }
   const select = $<HTMLSelectElement>('server-select');
   const active = await getActiveSlot();
   for (const slot of slots) {
     const s = await getSettings(slot);
-    const who = s.token ? `${s.username} @ ` : '';
-    select.add(new Option(`${who}${serverLabel(s)}${s.token ? '' : ' (not signed in)'}`, slot));
+    const option = new Option(`${serverLabel(s)}${s.token ? '' : ' (not signed in)'}`, slot);
+    if (s.token) option.title = `Signed in as ${s.username}`;
+    select.add(option);
   }
   select.value = active;
   $('server-switch').hidden = false;
@@ -55,6 +64,7 @@ function needsSignIn(message?: string) {
 }
 
 async function init() {
+  $('logo').append(icon('logo', 20));
   await serverSwitch();
   const settings = await getSettings();
   if (!settings.serverUrl || !settings.token) {
@@ -69,24 +79,36 @@ async function init() {
   // Lets the background know this popup is open (to ask about large files) and when it closes.
   browser.runtime.connect({ name: `${POPUP_PORT}${tab.id}` });
   form.hidden = false;
+  const dropdown = folderDropdown(folderSelect);
   title.value = tab.title ?? '';
   $('url').textContent = new URL(tab.url).hostname.replace(/^www\./, '');
   note.focus();
 
   try {
-    const themes = await api<{ id: number; name: string }[]>('/themes');
-    for (const t of themes) themeSelect.add(new Option(t.name, String(t.id)));
-    themeSelect.add(new Option('New theme…', NEW_THEME));
-    // Remember the last theme used: handy when clipping a run of pages on one subject.
-    if (themes.some((t) => String(t.id) === settings.lastThemeId)) themeSelect.value = settings.lastThemeId;
+    // Servers before 0.2 don't send a colour or icon: those folders show as grey folders.
+    const folders = await api<{ id: number; name: string; color?: string; icon?: string }[]>('/folders');
+    for (const t of folders) {
+      const option = new Option(t.name, String(t.id));
+      option.dataset.color = t.color ?? 'grey';
+      option.dataset.icon = t.icon ?? 'folder';
+      folderSelect.add(option);
+    }
+    const create = new Option('New folder…', NEW_FOLDER);
+    create.dataset.icon = 'plus';
+    create.dataset.color = '';
+    create.dataset.new = '1';
+    folderSelect.add(create);
+    // Remember the last folder used: handy when clipping a run of pages on one subject.
+    if (folders.some((t) => String(t.id) === settings.lastFolderId)) folderSelect.value = settings.lastFolderId;
+    dropdown.refresh();
   } catch (err) {
     if ((err as { status?: number }).status === 401) return needsSignIn((err as Error).message);
     showStatus((err as Error).message, 'error');
   }
 
-  themeSelect.addEventListener('change', () => {
-    newTheme.hidden = themeSelect.value !== NEW_THEME;
-    if (!newTheme.hidden) newTheme.focus();
+  folderSelect.addEventListener('change', () => {
+    newFolder.hidden = folderSelect.value !== NEW_FOLDER;
+    if (!newFolder.hidden) newFolder.focus();
   });
 
   form.addEventListener('keydown', (event) => {
@@ -95,9 +117,9 @@ async function init() {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const creating = themeSelect.value === NEW_THEME;
-    if (creating && !newTheme.value.trim()) {
-      newTheme.focus();
+    const creating = folderSelect.value === NEW_FOLDER;
+    if (creating && !newFolder.value.trim()) {
+      newFolder.focus();
       return;
     }
     clipButton.disabled = true;
@@ -107,8 +129,8 @@ async function init() {
       tabId: tab.id!,
       title: title.value,
       note: note.value,
-      themeId: creating ? '' : themeSelect.value,
-      newTheme: creating ? newTheme.value.trim() : '',
+      folderId: creating ? '' : folderSelect.value,
+      newFolder: creating ? newFolder.value.trim() : '',
     };
     let result = (await browser.runtime.sendMessage(request)) as ClipResult;
     if (result.ok === 'choose') {

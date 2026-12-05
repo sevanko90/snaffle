@@ -4,10 +4,10 @@ export type Settings = {
   serverUrl: string;
   token: string;
   username: string;
-  lastThemeId: string; // '' = no theme
+  lastFolderId: string; // '' = no folder
 };
 
-const DEFAULTS: Settings = { serverUrl: '', token: '', username: '', lastThemeId: '' };
+const DEFAULTS: Settings = { serverUrl: '', token: '', username: '', lastFolderId: '' };
 
 /**
  * Servers. Each has its own sign-in; clips go to the active one (switched from the popup). The

@@ -21,6 +21,17 @@ const timeFmt = new Intl.DateTimeFormat('en-GB', {
 export const formatDate = (unix: number) => dateFmt.format(new Date(unix * 1000));
 export const formatDateTime = (unix: number) => timeFmt.format(new Date(unix * 1000));
 
+/** "just now", "40 minutes ago", "3 days ago"; older than a month gives the date. */
+export function timeAgo(unix: number, now = Date.now() / 1000): string {
+  const s = Math.max(0, Math.round(now - unix));
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'} ago`;
+  if (s < 60) return 'just now';
+  if (s < 3600) return unit(Math.floor(s / 60), 'minute');
+  if (s < 86400) return unit(Math.floor(s / 3600), 'hour');
+  if (s < 30 * 86400) return unit(Math.floor(s / 86400), 'day');
+  return `on ${formatDate(unix)}`;
+}
+
 export function hostname(url: string | null): string {
   if (!url) return '';
   try {

@@ -4,6 +4,8 @@ import { deleteUser, getUser, listUsers, setDisabled } from '../auth/users.ts';
 import { createInvite, createResetLink, listInvites, revokeInvite } from '../auth/invites.ts';
 import { createBackup } from '../backup.ts';
 import { config } from '../config.ts';
+import { log, logPath, logTail } from '../log.ts';
+import fs from 'node:fs';
 import { accountsUsage, diskUsage, userUsage } from '../usage.ts';
 import { AdminPage, type NewLink } from '../views/pages.tsx';
 import { form, parseId } from './helpers.ts';
@@ -24,6 +26,7 @@ function page(c: Context<Env>, extra: { newLink?: NewLink; error?: string; messa
       invites={listInvites()}
       accountsBytes={accountsUsage()}
       disk={diskUsage()}
+      logTail={logTail(100)}
       {...extra}
     />,
     status,
@@ -83,8 +86,24 @@ adminRoutes.post('/admin/users/:id/delete', async (c) => {
     return page(c, { error: `Type the username "${user.username}" exactly to delete the account.` }, 400);
   }
   deleteUser(user.id);
-  console.log(`Admin deleted user ${user.id}.`);
+  log.info(`Admin deleted user ${user.id}.`);
   return page(c, { message: `Deleted ${user.username} and all their data.` });
+});
+
+// --- server log ------------------------------------------------------------------------------
+
+adminRoutes.get('/admin/log', (c) => {
+  let body = '';
+  try {
+    body = fs.readFileSync(logPath(), 'utf8');
+  } catch {
+    // no log yet
+  }
+  const date = new Date().toISOString().slice(0, 10);
+  return c.body(body, 200, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Content-Disposition': `attachment; filename="snaffle-log-${date}.txt"`,
+  });
 });
 
 // --- backup ----------------------------------------------------------------------------------

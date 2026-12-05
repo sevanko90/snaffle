@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { accountsDbPath, config, legacyDbPath, userDataRoot } from './config.ts';
 import { assertLocalFilesystem } from './fscheck.ts';
+import { log } from './log.ts';
 import { assertEncryptionKey, keySource, resolveEncryptionKey, unlockDatabase } from './crypto.ts';
 
 // The accounts database (users.db): users, sign-in sessions, extension tokens, passkeys,
@@ -11,6 +12,10 @@ import { assertEncryptionKey, keySource, resolveEncryptionKey, unlockDatabase } 
 export type DB = Database.Database;
 
 // Each entry runs once, in order. Never edit a released migration: append a new one.
+// Project rule: changes are additive and non-breaking. A newer database must still work with the
+// previous release's code, so people can roll back: add tables, or columns with defaults; don't
+// rename, drop or repurpose anything. A change that can't follow this needs written guidance
+// (release notes, README "Upgrading") on how to handle it before it ships.
 const MIGRATIONS: string[] = [
   `
   CREATE TABLE users (
@@ -72,8 +77,13 @@ const MIGRATIONS: string[] = [
   `,
 ];
 
-export function migrate(db: DB, migrations: string[]) {
+/** Brings a database up to date. `name` labels it in the log (left out for in-memory ones). */
+export function migrate(db: DB, migrations: string[], name?: string) {
   const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  if (version > migrations.length && name) {
+    // Fine under the additive rule above (an older release running on newer data); noted in case not.
+    log.warn(`${name} is at schema ${version}, newer than this release (${migrations.length}). Carrying on: newer changes are additive.`);
+  }
   for (let i = version; i < migrations.length; i++) {
     db.exec('BEGIN');
     try {
@@ -82,8 +92,11 @@ export function migrate(db: DB, migrations: string[]) {
       db.exec('COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');
+      if (name) log.error(`${name}: update to schema ${i + 1} failed; left at schema ${i}, unchanged.`, err);
       throw err;
     }
+    // Creating a new database isn't news; updating an existing one is.
+    if (name && version > 0) log.info(`${name}: updated to schema ${i + 1}.`);
   }
 }
 
@@ -129,7 +142,7 @@ function open(): DB {
   assertEncryptionKey();
   prepareDataDir();
   const db = openForUse(accountsDbPath());
-  migrate(db, MIGRATIONS);
+  migrate(db, MIGRATIONS, 'users.db');
   return db;
 }
 

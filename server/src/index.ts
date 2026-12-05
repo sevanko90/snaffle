@@ -10,7 +10,10 @@ try {
     const { startLockedServer } = await import('./locked.ts');
     startLockedServer();
   } else {
-    console.error(`\nSnaffle could not start:\n\n${(err as Error).message}\n`);
+    // Logged to the file too, when the data folder is usable; the console always gets it.
+    const logger = await import('./log.ts').then((m) => m.log, () => undefined);
+    if (logger) logger.error(`Snaffle could not start: ${(err as Error).message}`);
+    else console.error(`\nSnaffle could not start:\n\n${(err as Error).message}\n`);
     process.exit(1);
   }
 }

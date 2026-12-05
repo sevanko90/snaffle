@@ -6,47 +6,49 @@
     <meta name="manifest.open_in_tab" content="true" />
   </head>
   <body class="options">
-    <h1>Snaffle</h1>
-    <div id="servers"></div>
-    <div class="row add-row">
-      <button type="button" id="add-server">Add another server</button>
+    <div class="page-head">
+      <h1><span class="logo" id="logo"></span>Snaffle</h1>
+      <p class="meta">Servers this browser clips to. With more than one, choose in the popup.</p>
     </div>
-    <p class="muted small">With more than one server, choose which one a clip goes to in the popup.</p>
+    <div id="servers"></div>
+    <button type="button" id="add-server" class="dashed">+ Add another server</button>
 
     <template id="server-template">
-      <section class="server-card">
-        <div class="row card-head">
+      <section class="card server-card">
+        <div class="card-head">
           <h2 class="slot-name"></h2>
+          <span class="badge active-badge" hidden>Active</span>
           <span class="spacer"></span>
-          <button type="button" class="remove link-button" hidden>Remove</button>
+          <button type="button" class="remove danger small" hidden>Remove</button>
         </div>
-        <div class="signed-in" hidden>
-          <p>Signed in to <strong class="current-server"></strong> as <strong class="current-user"></strong>.</p>
+        <div class="signed-in stack" hidden>
+          <p class="meta">Signed in as <strong class="current-user"></strong>.</p>
           <div class="row">
-            <a class="open-site" target="_blank">Open website</a>
-            <span class="spacer"></span>
+            <a class="open-site button" target="_blank">Open website</a>
             <button type="button" class="sign-out">Sign out</button>
           </div>
         </div>
-        <form class="sign-in" hidden>
-          <label>
+        <form class="sign-in stack" hidden>
+          <label class="field">
             Server address
             <input name="server" placeholder="https://clips.example.com" required />
           </label>
-          <label>
-            Username
-            <input name="username" autocomplete="username" required />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" autocomplete="current-password" required />
-          </label>
-          <label>
+          <div class="two-col">
+            <label class="field">
+              Username
+              <input name="username" autocomplete="username" required />
+            </label>
+            <label class="field">
+              Password
+              <input name="password" type="password" autocomplete="current-password" required />
+            </label>
+          </div>
+          <label class="field">
             Name for this browser
             <input name="device" required />
           </label>
           <button type="submit" class="primary">Sign in</button>
-          <p class="muted small">Your password isn't stored. The server gives this browser its own token, which you can revoke from the website's Settings page.</p>
+          <p class="meta">Your password isn't stored. This browser gets its own token, which you can revoke from the website's Settings.</p>
         </form>
         <p class="status" role="status" hidden></p>
       </section>

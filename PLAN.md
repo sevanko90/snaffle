@@ -1,22 +1,22 @@
 # Snaffle: plan
 
-A self-hosted web clipper: clip full web pages from the browser, add a note, file them under
-themes, and search everything from a website. One server hosts a small, invite-only group; each
+A self-hosted web clipper: clip full web pages from the browser, add a note, file them in
+folders, and search everything from a website. One server hosts a small, invite-only group; each
 person's clips are private to them.
 
 ## Use cases
 
 1. **Clip a page** (primary input). From the browser extension: saves a full snapshot of the page
    (styles inlined; images, fonts and backgrounds archived as files), so it still renders if the
-   original disappears, plus its readable text for search. While clipping you add a note and pick a theme, or leave it unthemed.
+   original disappears, plus its readable text for search. While clipping you add a note and pick a folder, or leave it in "No folder".
 2. **Search clips** (primary view). The website searches titles, notes, page text and URLs, with
-   highlighted snippets. Filter by theme.
+   highlighted snippets. Filter by folder.
 3. **Ad-hoc notes** (secondary). Written on the website, with no web page attached. Searchable
    and themable like clips.
-4. **Research on a theme**, e.g. "Trip planning": a theme groups related clips and notes, like a
-   notebook. General clips of interest stay unthemed.
-5. **Organise**: move clips and notes between themes, edit notes, delete items, rename and
-   delete themes on the website.
+4. **Research on a subject or project**, e.g. "Trip planning": a folder groups related clips and
+   notes. General clips of interest stay in "No folder".
+5. **Organise**: move clips and notes between folders, edit notes, delete items, rename and
+   delete folders on the website.
 6. **Host friends** (admin): invite people by link, watch space used per person, reset
    passwords, disable or delete accounts, back up the server. The admin can't see their clips.
 
@@ -24,7 +24,7 @@ person's clips are private to them.
 
 ```
 Browser extension (WXT)                     Docker container (one)
- popup: theme, note, Clip button  ──HTTPS──▶  Node 26 + Hono
+ popup: folder, note, Clip button  ──HTTPS──▶  Node 26 + Hono
  capture script: snapshot + text   Bearer     ├─ website: server-rendered JSX + htmx
  background: downloads page files  token      ├─ API for the extension (multipart upload)
                                                ├─ SQLite (FTS5 search), encrypted
@@ -33,7 +33,7 @@ Website (any browser, phone too)  ──cookie─▶  └─ /data volume: users
 
 - **One container, one volume, a database per user.** `/data/users.db` holds accounts
   (users, sessions, extension tokens, passkeys, invites, reset links). Each user has
-  `/data/userdata/<id>/` with their own `clips.db` (clips, notes, themes, extracted text), saved
+  `/data/userdata/<id>/` with their own `clips.db` (clips, notes, folders, extracted text), saved
   pages in `pages/` (gzipped, kept out of the database so it stays small) and archived files in
   `assets/`. A request runs "as" its signed-in user (AsyncLocalStorage); the data code only ever
   sees that user's database, keys and folders, so a missing filter can't leak data between
@@ -100,13 +100,13 @@ Each user's `clips.db`:
 
 | Table | Purpose |
 |---|---|
-| `themes` | id, name (unique), description |
-| `items` | id, kind (`clip` or `note`), theme_id (nullable), title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing (JSON), timestamps |
+| `folders` | id, name (unique), description, color, icon (`themes` before schema 3: kept for one release so rollback works, then removed) |
+| `items` | id, kind (`clip` or `note`), folder_id (nullable), title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing (JSON), timestamps |
 | `assets` | id (keyed content fingerprint), mime, bytes |
 | `item_assets` | which clip uses which archived file, and the URL it came from |
 | `items_fts` | FTS5 index over title, note, url, text |
 
-Deleting a theme moves its items to "no theme"; it never deletes clips.
+Deleting a folder moves its items to "No folder"; it never deletes clips.
 
 ## Auth
 
@@ -130,18 +130,18 @@ Deleting a theme moves its items to "no theme"; it never deletes clips.
 | Route | Page |
 |---|---|
 | `/login` | password form + "Sign in with a passkey" |
-| `/` | search box (search as you type), theme sidebar, results list with snippets |
-| `/?theme=ID` / `/?theme=none` | items in a theme / unthemed items |
-| `/items/:id` | item detail: edit title and note, move theme, delete, view saved page |
+| `/` | search box (search as you type), folder sidebar, results list with snippets |
+| `/?folder=ID` / `/?folder=none` | items in a folder / items in no folder |
+| `/items/:id` | item detail: edit title and note, move folder, delete, view saved page |
 | `/u/:user/items/:id/page` | the saved snapshot (sandboxed; owner only) |
 | `/notes/new` | new ad-hoc note |
-| `/themes` | create, rename, delete themes |
+| `/folders` | create, rename, restyle, delete folders |
 | `/settings` | change password, passkeys, extension tokens |
 | `/admin` | admin only: space used, users (reset link, disable, delete), invites, backup |
 | `/invite/:token` | create an account from an invite |
 | `/reset/:token` | choose a new password from a reset link |
 
-List rows have inline "move to theme" and delete controls (htmx), so organising doesn't need a
+List rows have inline "move to folder" and delete controls (htmx), so organising doesn't need a
 page per item.
 
 ## API (extension)
@@ -150,14 +150,14 @@ page per item.
 |---|---|---|
 | POST | `/api/auth/token` | username + password + device name → API token |
 | GET | `/api/me` | check token |
-| GET | `/api/themes` | list themes for the popup |
-| POST | `/api/themes` | create a theme from the popup |
+| GET | `/api/folders` | list folders for the popup |
+| POST | `/api/folders` | create a folder from the popup |
 | POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file |
 
 ## Extension
 
-- **Popup**: page title (editable), theme picker (remembers the last one used, with "No theme"
-  and "New theme…"), note box, Clip button. Shortcut: Alt+Shift+S opens it.
+- **Popup**: page title (editable), folder picker (remembers the last one used, with "No folder"
+  and "New folder…"), note box, Clip button. Shortcut: Alt+Shift+S opens it.
 - **Capture** (runs in the page on demand, via `activeTab` + `scripting`): runs Readability on a
   copy of the page for title and text; clones the DOM, removes scripts and event handlers,
   makes URLs absolute, fixes lazy-loaded images, and inlines stylesheets. Images, fonts and

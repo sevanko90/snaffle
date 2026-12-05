@@ -10,7 +10,7 @@ import {
 import { deletePasskey, finishRegistration, listPasskeys, startRegistration } from '../auth/passkeys.ts';
 import {
   countAll,
-  countUnthemed,
+  countUnfiled,
   createNote,
   deleteItems,
   getItem,
@@ -20,17 +20,17 @@ import {
   searchItems,
   updateItem,
   type ItemKind,
-  type ThemeFilter,
+  type FolderFilter,
 } from '../store/items.ts';
-import { createTheme, deleteTheme, getTheme, listThemes, matchThemes, updateTheme } from '../store/themes.ts';
+import { createFolder, deleteFolder, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
 import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ItemRow, ItemRows } from '../views/components.tsx';
-import { HomePage, ItemPage, NewNotePage, Results, SettingsPage, ThemesPage } from '../views/pages.tsx';
+import { HomePage, ItemPage, NewNotePage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
 import { passkeysAvailable } from './auth.tsx';
-import { form, isHtmx, parseId, parseThemeId } from './helpers.ts';
+import { form, isHtmx, parseId, parseFolderId } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
 import { runAs } from '../userdata.ts';
 
@@ -51,17 +51,18 @@ const PAGE_SIZE = 50;
 
 function listParams(query: Record<string, string>) {
   const q = (query.q ?? '').trim();
-  const themeParam = query.theme === 'none' ? 'none' : parseId(query.theme) ? String(parseId(query.theme)) : '';
-  const theme: ThemeFilter = themeParam === 'none' ? null : themeParam ? Number(themeParam) : undefined;
+  const raw = query.folder;
+  const folderParam = raw === 'none' ? 'none' : parseId(raw) ? String(parseId(raw)) : '';
+  const folder: FolderFilter = folderParam === 'none' ? null : folderParam ? Number(folderParam) : undefined;
   const kind = (['clip', 'note'] as const).includes(query.kind as ItemKind) ? (query.kind as ItemKind) : undefined;
   const offset = Math.max(0, Number(query.offset) || 0);
-  return { q, themeParam, theme, kind, offset };
+  return { q, folderParam, folder, kind, offset };
 }
 
 function moreUrl(p: ReturnType<typeof listParams>) {
   const s = new URLSearchParams();
   if (p.q) s.set('q', p.q);
-  if (p.themeParam) s.set('theme', p.themeParam);
+  if (p.folderParam) s.set('folder', p.folderParam);
   if (p.kind) s.set('kind', p.kind);
   s.set('offset', String(p.offset + PAGE_SIZE));
   return `/items/more?${s}`;
@@ -69,29 +70,29 @@ function moreUrl(p: ReturnType<typeof listParams>) {
 
 webRoutes.get('/', (c) => {
   const p = listParams(c.req.query());
-  const themes = listThemes();
-  const { items, hasMore } = searchItems({ query: p.q, theme: p.theme, kind: p.kind, limit: PAGE_SIZE });
+  const folders = listFolders();
+  const { items, hasMore } = searchItems({ query: p.q, folder: p.folder, kind: p.kind, limit: PAGE_SIZE });
   const nextUrl = moreUrl(p);
-  // Themes matching the search get their own row above the results (not the current theme).
-  const matchedThemes = matchThemes(p.q, themes).filter((t) => t.id !== p.theme);
+  // Folders matching the search get their own row above the results (not the current folder).
+  const matchedFolders = matchFolders(p.q, folders).filter((t) => t.id !== p.folder);
   if (isHtmx(c))
     return c.html(
-      <Results themes={themes} matchedThemes={matchedThemes} items={items} hasMore={hasMore} nextUrl={nextUrl} query={p.q} />,
+      <Results folders={folders} matchedFolders={matchedFolders} items={items} hasMore={hasMore} nextUrl={nextUrl} query={p.q} />,
     );
 
-  const themeName = typeof p.theme === 'number' ? getTheme(p.theme)?.name : undefined;
-  const heading = p.theme === null ? 'No theme' : themeName ?? (p.q ? 'Search results' : 'Everything');
+  const folderName = typeof p.folder === 'number' ? getFolder(p.folder)?.name : undefined;
+  const heading = p.folder === null ? 'No folder' : folderName ?? (p.q ? 'Search results' : 'Everything');
   return c.html(
     <HomePage
       user={c.var.user}
-      themes={themes}
+      folders={folders}
       total={countAll()}
-      unthemed={countUnthemed()}
+      unfiled={countUnfiled()}
       query={p.q}
-      themeParam={p.themeParam}
+      folderParam={p.folderParam}
       kind={p.kind ?? ''}
       heading={heading}
-      matchedThemes={matchedThemes}
+      matchedFolders={matchedFolders}
       items={items}
       hasMore={hasMore}
       nextUrl={nextUrl}
@@ -101,8 +102,8 @@ webRoutes.get('/', (c) => {
 
 webRoutes.get('/items/more', (c) => {
   const p = listParams(c.req.query());
-  const { items, hasMore } = searchItems({ query: p.q, theme: p.theme, kind: p.kind, limit: PAGE_SIZE, offset: p.offset });
-  return c.html(<ItemRows items={items} themes={listThemes()} hasMore={hasMore} nextUrl={moreUrl(p)} />);
+  const { items, hasMore } = searchItems({ query: p.q, folder: p.folder, kind: p.kind, limit: PAGE_SIZE, offset: p.offset });
+  return c.html(<ItemRows items={items} folders={listFolders()} hasMore={hasMore} nextUrl={moreUrl(p)} />);
 });
 
 // --- items -----------------------------------------------------------------------------------
@@ -114,7 +115,7 @@ webRoutes.get('/items/:id', (c) => {
     <ItemPage
       user={c.var.user}
       item={item}
-      themes={listThemes()}
+      folders={listFolders()}
       archived={itemAssetStats(item.id)}
       message={c.req.query('saved') ? 'Saved.' : undefined}
     />,
@@ -126,7 +127,7 @@ webRoutes.post('/items/:id', async (c) => {
   if (!item) return c.notFound();
   const f = await form(c);
   updateItem(item.id, { title: f.title ?? item.title, note: f.note ?? '' });
-  moveItems([item.id], parseThemeId(f.theme));
+  moveItems([item.id], parseFolderId(f.folder));
   return c.redirect(`/items/${item.id}?saved=1`);
 });
 
@@ -135,18 +136,18 @@ webRoutes.post('/items/:id/move', async (c) => {
   const id = parseId(c.req.param('id'));
   if (!id || !getItem(id)) return c.notFound();
   const f = await form(c);
-  moveItems([id], parseThemeId(f.theme));
+  moveItems([id], parseFolderId(f.folder));
   const row = rowFor(id);
-  return c.html(row ? <ItemRow item={row} themes={listThemes()} /> : '');
+  return c.html(row ? <ItemRow item={row} folders={listFolders()} /> : '');
 });
 
 webRoutes.post('/items/:id/delete', (c) => {
   const id = parseId(c.req.param('id'));
   if (!id) return c.notFound();
-  const themeId = getItem(id)?.theme_id;
+  const folderId = getItem(id)?.folder_id;
   deleteItems([id]);
   if (isHtmx(c)) return c.html('');
-  return c.redirect(themeId ? `/?theme=${themeId}` : '/');
+  return c.redirect(folderId ? `/?folder=${folderId}` : '/');
 });
 
 /**
@@ -202,14 +203,19 @@ assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
 });
 
 /** One item in list-row form, for re-rendering a row after a change. */
+function folderFields(folderId: number | null) {
+  const folder = folderId ? getFolder(folderId) : undefined;
+  return { folder_name: folder?.name ?? null, folder_color: folder?.color ?? null, folder_icon: folder?.icon ?? null };
+}
+
 function rowFor(id: number) {
   const item = getItem(id);
   if (!item) return undefined;
   return {
     id: item.id,
     kind: item.kind,
-    theme_id: item.theme_id,
-    theme_name: item.theme_id ? getTheme(item.theme_id)?.name ?? null : null,
+    folder_id: item.folder_id,
+    ...folderFields(item.folder_id),
     title: item.title,
     url: item.url,
     site_name: item.site_name,
@@ -223,48 +229,47 @@ function rowFor(id: number) {
 // --- notes -----------------------------------------------------------------------------------
 
 webRoutes.get('/notes/new', (c) =>
-  c.html(<NewNotePage user={c.var.user} themes={listThemes()} themeId={parseThemeId(c.req.query('theme'))} />),
+  c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderId={parseFolderId(c.req.query('folder'))} />),
 );
 
 webRoutes.post('/notes', async (c) => {
   const f = await form(c);
   if (!(f.title ?? '').trim()) {
-    return c.html(<NewNotePage user={c.var.user} themes={listThemes()} themeId={parseThemeId(f.theme)} error="A title is required." />, 400);
+    return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderId={parseFolderId(f.folder)} error="A title is required." />, 400);
   }
-  const id = createNote({ title: f.title!, note: f.note ?? '', themeId: parseThemeId(f.theme) });
+  const id = createNote({ title: f.title!, note: f.note ?? '', folderId: parseFolderId(f.folder) });
   return c.redirect(`/items/${id}`);
 });
 
-// --- themes ----------------------------------------------------------------------------------
+// --- folders ---------------------------------------------------------------------------------
+webRoutes.get('/folders', (c) => c.html(<FoldersPage user={c.var.user} folders={listFolders()} />));
 
-webRoutes.get('/themes', (c) => c.html(<ThemesPage user={c.var.user} themes={listThemes()} />));
-
-webRoutes.post('/themes', async (c) => {
+webRoutes.post('/folders', async (c) => {
   const f = await form(c);
   try {
-    const theme = createTheme(f.name ?? '', f.description ?? '');
-    return c.redirect(`/?theme=${theme.id}`);
+    const folder = createFolder(f.name ?? '', f.description ?? '', { color: f.color, icon: f.icon });
+    return c.redirect(`/?folder=${folder.id}`);
   } catch (err) {
-    return c.html(<ThemesPage user={c.var.user} themes={listThemes()} error={(err as Error).message} />, 400);
+    return c.html(<FoldersPage user={c.var.user} folders={listFolders()} error={(err as Error).message} />, 400);
   }
 });
 
-webRoutes.post('/themes/:id', async (c) => {
+webRoutes.post('/folders/:id', async (c) => {
   const id = parseId(c.req.param('id'));
-  if (!id || !getTheme(id)) return c.notFound();
+  if (!id || !getFolder(id)) return c.notFound();
   const f = await form(c);
   try {
-    updateTheme(id, f.name ?? '', f.description ?? '');
-    return c.html(<ThemesPage user={c.var.user} themes={listThemes()} message="Theme saved." />);
+    updateFolder(id, f.name ?? '', f.description ?? '', { color: f.color, icon: f.icon });
+    return c.html(<FoldersPage user={c.var.user} folders={listFolders()} message="Folder saved." />);
   } catch (err) {
-    return c.html(<ThemesPage user={c.var.user} themes={listThemes()} error={(err as Error).message} />, 400);
+    return c.html(<FoldersPage user={c.var.user} folders={listFolders()} error={(err as Error).message} />, 400);
   }
 });
 
-webRoutes.post('/themes/:id/delete', (c) => {
+webRoutes.post('/folders/:id/delete', (c) => {
   const id = parseId(c.req.param('id'));
-  if (id) deleteTheme(id);
-  return c.redirect('/themes');
+  if (id) deleteFolder(id);
+  return c.redirect('/folders');
 });
 
 // --- settings --------------------------------------------------------------------------------

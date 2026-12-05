@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { log } from '../log.ts';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { config } from '../config.ts';
@@ -81,7 +82,7 @@ authRoutes.post('/setup', async (c) => {
     const user = await createUser(f.username ?? '', f.password ?? '', { onlyIfFirst: true });
     finishSetup();
     deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
-    console.log(`Setup complete: created the admin account "${user.username}".`);
+    log.info(`Setup complete: created the admin account "${user.username}".`);
     startSession(c, user.id);
     return c.redirect('/settings?welcome=1');
   } catch (err) {
@@ -128,11 +129,11 @@ authRoutes.put('/setup/restore', async (c) => {
     const { users } = await restoreBackup(body);
     finishSetup();
     deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
-    console.log(`Restored backup with ${users} accounts.`);
+    log.info(`Restored backup with ${users} accounts.`);
     return c.json({ ok: true, users });
   } catch (err) {
     if (err instanceof RestoreError) return c.json({ error: err.message }, 400);
-    console.error(err);
+    log.error('Restore failed', err);
     return c.json({ error: 'Restore failed. Check the server log.' }, 500);
   } finally {
     restoring = false;
@@ -158,7 +159,7 @@ authRoutes.post('/invite/:token', async (c) => {
     // The invite is used up in the same transaction that creates the account.
     const user = await createUser(f.username ?? '', f.password ?? '', { inTransaction: () => claimInvite(token) });
     recordInviteUser(token, user.id);
-    console.log(`New account "${user.username}" created from an invite.`);
+    log.info(`New account "${user.username}" created from an invite.`);
     startSession(c, user.id);
     return c.redirect('/settings?welcome=1');
   } catch (err) {

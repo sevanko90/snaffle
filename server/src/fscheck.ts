@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { log } from './log.ts';
 
 // Filesystems where SQLite's file locking is unreliable.
 const NETWORK_FS = /^(nfs4?|cifs|smb2?|smbfs|fuse\..*|fuse|9p|afs|ceph|glusterfs|davfs|sshfs|virtiofs|grpcfuse|fakeowner)$/i;
@@ -32,6 +33,6 @@ export function assertLocalFilesystem(dir: string, allowOverride: boolean) {
     `Data directory ${dir} is on a '${type}' filesystem. SQLite locking is unreliable on network ` +
     `or shared filesystems and the database can be corrupted. Mount a local Docker volume at ` +
     `${dir} instead, or set ALLOW_NETWORK_FS=1 to start anyway.`;
-  if (allowOverride) console.warn(`WARNING: ${message}`);
+  if (allowOverride) log.warn(`WARNING: ${message}`);
   else throw new Error(message);
 }

@@ -1,8 +1,10 @@
 import '../../assets/ui.css';
+import { icon } from '../../utils/folderSelect';
 import {
   addSlot,
   api,
   DEV_BUILD,
+  getActiveSlot,
   getSettings,
   listSlots,
   LOCAL_DEFAULT_URL,
@@ -51,11 +53,12 @@ function card(slot: Slot, index: number) {
     const s = await getSettings(slot);
     const signedIn = Boolean(s.serverUrl && s.token);
     el('slot-name').textContent = serverLabel(s);
-    el('remove').hidden = (await listSlots()).length <= 1;
+    const slots = await listSlots();
+    el('remove').hidden = slots.length <= 1;
+    el('active-badge').hidden = slots.length <= 1 || (await getActiveSlot()) !== slot;
     el('signed-in').hidden = !signedIn;
     form.hidden = signedIn;
     if (signedIn) {
-      el('current-server').textContent = s.serverUrl;
       el('current-user').textContent = s.username;
       el<HTMLAnchorElement>('open-site').href = s.serverUrl;
     } else {
@@ -81,10 +84,10 @@ function card(slot: Slot, index: number) {
       });
       const data = (await res.json().catch(() => ({}))) as { token?: string; username?: string; error?: string };
       if (!res.ok || !data.token) return showStatus(data.error ?? `Sign-in failed (${res.status})`, 'error');
-      // Signing in to a different server starts afresh: the last theme belonged to the old one.
+      // Signing in to a different server starts afresh: the last folder belonged to the old one.
       const previous = await getSettings(slot);
       await saveSettings(
-        { serverUrl, token: data.token, username: data.username ?? '', ...(previous.serverUrl !== serverUrl ? { lastThemeId: '' } : {}) },
+        { serverUrl, token: data.token, username: data.username ?? '', ...(previous.serverUrl !== serverUrl ? { lastFolderId: '' } : {}) },
         slot,
       );
       input('password').value = '';
@@ -127,4 +130,5 @@ document.getElementById('add-server')!.addEventListener('click', async () => {
   servers.lastElementChild?.querySelector<HTMLInputElement>('input[name=server]')?.focus();
 });
 
+document.getElementById('logo')!.append(icon('logo', 22));
 start();

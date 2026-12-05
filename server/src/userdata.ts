@@ -5,12 +5,16 @@ import { userDir } from './config.ts';
 import { unwrapUserSecret, userKeys, type UserKeys } from './crypto.ts';
 import { db as accounts, migrate, openForUse, type DB } from './db.ts';
 
-// Each user's clips, notes and themes live in their own encrypted database, with their saved
+// Each user's clips, notes and folders live in their own encrypted database, with their saved
 // pages and archived files beside it in userdata/<id>/. A request runs "as" one user (see
 // runAs): the store modules only ever see that user's database, keys and folders, so one
 // user's data can't leak into another's by a missing filter.
 
 // Each entry runs once, in order. Never edit a released migration: append a new one.
+// Project rule: changes are additive and non-breaking. A newer database must still work with the
+// previous release's code, so people can roll back: add tables, or columns with defaults; don't
+// rename, drop or repurpose anything. A change that can't follow this needs written guidance
+// (release notes, README "Upgrading") on how to handle it before it ships.
 const MIGRATIONS: string[] = [
   `
   CREATE TABLE themes (
@@ -78,7 +82,33 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX item_assets_asset ON item_assets(asset_id);
   `,
+  // 2: each theme has a colour and an icon (names from shared/icons.ts).
+  `
+  ALTER TABLE themes ADD COLUMN color TEXT NOT NULL DEFAULT 'grey';
+  ALTER TABLE themes ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder';
+  `,
+  // 3: themes are renamed folders. The new table and column are copies (same ids), so the previous
+  // release still runs on this database, though it won't see changes made after the update.
+  // The themes table and items.theme_id are no longer used, and go in a later release.
+  `
+  CREATE TABLE folders (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    description TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT 'grey',
+    icon TEXT NOT NULL DEFAULT 'folder',
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  INSERT INTO folders (id, name, description, color, icon, created_at)
+    SELECT id, name, description, color, icon, created_at FROM themes;
+  ALTER TABLE items ADD COLUMN folder_id INTEGER REFERENCES folders(id) ON DELETE SET NULL;
+  UPDATE items SET folder_id = theme_id;
+  CREATE INDEX items_folder ON items(folder_id, created_at DESC);
+  `,
 ];
+
+/** For tests: the user database migrations, in order. */
+export const USER_MIGRATIONS: readonly string[] = MIGRATIONS;
 
 /** Schema version of a user database this code expects. */
 export const USER_SCHEMA_VERSION = MIGRATIONS.length;
@@ -121,7 +151,7 @@ export function userData(userId: number): UserData {
   fs.mkdirSync(data.pagesDir, { recursive: true });
   fs.mkdirSync(data.assetsDir, { recursive: true });
   data.db = openForUse(userDbPath(userId), keys.dbKey);
-  migrate(data.db, MIGRATIONS);
+  migrate(data.db, MIGRATIONS, `User ${userId}'s data`);
   openData.set(userId, data);
   return data;
 }
@@ -166,7 +196,7 @@ export function closeAllUserData() {
   for (const id of [...openData.keys()]) closeUserData(id);
 }
 
-/** Permanently deletes a user's clips, notes, themes and files. */
+/** Permanently deletes a user's clips, notes, folders and files. */
 export function deleteUserData(userId: number) {
   closeUserData(userId);
   fs.rmSync(userDir(userId), { recursive: true, force: true });

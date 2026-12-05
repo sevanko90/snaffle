@@ -1,10 +1,10 @@
 import type { Item, ItemSummary } from '../store/items.ts';
-import type { Theme, ThemeWithCount } from '../store/themes.ts';
+import type { Folder, FolderWithCount } from '../store/folders.ts';
 import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
-import { ItemRows, ThemeSelect } from './components.tsx';
-import { formatBytes, formatDate, formatDateTime, hostname } from './util.ts';
+import { DefaultSubmit, Icon, ItemRows, LookPicker, Logo, FolderChip, FolderSelect, Tile } from './components.tsx';
+import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './util.ts';
 
 type User = { id: number; username: string; role: string };
 
@@ -13,27 +13,37 @@ type User = { id: number; username: string; role: string };
 export function LoginPage({ error, next, message }: { error?: string; next?: string; message?: string }) {
   return (
     <Layout title="Sign in">
-      <section class="login card">
-        <h1>Snaffle</h1>
-        <Flash error={error} message={message} />
-        <form method="post" action="/login" class="stack">
-          <input type="hidden" name="next" value={next ?? '/'} />
-          <label>
-            Username
-            <input name="username" autocomplete="username webauthn" required autofocus />
-          </label>
-          <label>
-            Password
-            <input name="password" type="password" autocomplete="current-password" required />
-          </label>
-          <button type="submit" class="primary">Sign in</button>
-        </form>
-        <div class="divider"><span>or</span></div>
-        <button type="button" id="passkey-login" data-next={next ?? '/'} class="wide">
-          Sign in with a passkey
-        </button>
-        <p class="passkey-error flash error" hidden></p>
-      </section>
+      <div class="auth-page">
+        <div class="auth-brand">
+          <p class="auth-name">
+            <Logo size={36} />
+            Snaffle
+          </p>
+          <p class="muted">Keep what you read.</p>
+        </div>
+        <section class="card stack">
+          <h1>Sign in</h1>
+          <Flash error={error} message={message} />
+          <form method="post" action="/login" class="stack">
+            <input type="hidden" name="next" value={next ?? '/'} />
+            <label class="field">
+              Username
+              <input name="username" autocomplete="username webauthn" required autofocus />
+            </label>
+            <label class="field">
+              Password
+              <input name="password" type="password" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="primary">Sign in</button>
+          </form>
+          <div class="divider"><span>or</span></div>
+          <button type="button" id="passkey-login" data-next={next ?? '/'}>
+            Sign in with a passkey
+          </button>
+          <p class="passkey-error flash error" hidden></p>
+        </section>
+        <p class="auth-foot muted">No account? Ask the person who runs this server for an invite.</p>
+      </div>
     </Layout>
   );
 }
@@ -137,29 +147,30 @@ export function SetupPage(props: { encryptionKey: string; keyGenerated: boolean;
 
 export type HomeProps = {
   user: User;
-  themes: ThemeWithCount[];
+  folders: FolderWithCount[];
   total: number;
-  unthemed: number;
+  unfiled: number;
   query: string;
-  themeParam: string; // '' | 'none' | id
+  folderParam: string; // '' | 'none' | id
   kind: string; // '' | 'clip' | 'note'
   heading: string;
-  /** Themes whose name or description matches the search; shown above the results. */
-  matchedThemes: ThemeWithCount[];
+  /** Folders whose name or description matches the search; shown above the results. */
+  matchedFolders: FolderWithCount[];
   items: ItemSummary[];
   hasMore: boolean;
   nextUrl: string;
 };
 
-export function Results(props: Pick<HomeProps, 'themes' | 'matchedThemes' | 'items' | 'hasMore' | 'nextUrl' | 'query'>) {
-  const matched = props.matchedThemes;
+export function Results(props: Pick<HomeProps, 'folders' | 'matchedFolders' | 'items' | 'hasMore' | 'nextUrl' | 'query'>) {
+  const matched = props.matchedFolders;
   return (
     <div id="results">
       {matched.length > 0 && (
-        <nav class="theme-matches" aria-label="Matching themes">
-          <span class="label">Themes</span>
+        <nav class="folder-matches" aria-label="Matching folders">
+          <span class="label">Matching folders</span>
           {matched.map((t) => (
-            <a href={`/?theme=${t.id}`} class="theme-chip" title={t.description || undefined}>
+            <a href={`/?folder=${t.id}`} class="folder-chip" title={t.description || undefined}>
+              <Tile folder={t} size="sm" />
               {t.name} <span class="count">{t.item_count}</span>
             </a>
           ))}
@@ -175,44 +186,85 @@ export function Results(props: Pick<HomeProps, 'themes' | 'matchedThemes' | 'ite
         </p>
       ) : (
         <ul class="items">
-          <ItemRows items={props.items} themes={props.themes} hasMore={props.hasMore} nextUrl={props.nextUrl} />
+          <ItemRows items={props.items} folders={props.folders} hasMore={props.hasMore} nextUrl={props.nextUrl} />
         </ul>
       )}
     </div>
   );
 }
 
+function countLabel(props: HomeProps) {
+  const n =
+    props.folderParam === ''
+      ? props.total
+      : props.folderParam === 'none'
+        ? props.unfiled
+        : (props.folders.find((t) => String(t.id) === props.folderParam)?.item_count ?? 0);
+  return `${n} ${n === 1 ? 'clip or note' : 'clips and notes'}`;
+}
+
+/** The new-folder form: a name with a preview tile, then colour and icon. */
+export function NewFolderForm({ idPrefix, cancel = true }: { idPrefix: string; cancel?: boolean }) {
+  return (
+    <form method="post" action="/folders" class="folder-form card stack">
+      <div class="row">
+        <span class="tile lg look-preview" data-color="blue" aria-hidden="true">
+          <Icon name="folder" />
+        </span>
+        <input name="name" placeholder="Folder name" aria-label="Folder name" required />
+      </div>
+      <LookPicker color="blue" icon="folder" idPrefix={idPrefix} />
+      <div class="row end">
+        {cancel && (
+          <button type="button" data-close-popover>
+            Cancel
+          </button>
+        )}
+        <button type="submit" class="primary">Create folder</button>
+      </div>
+    </form>
+  );
+}
+
 export function HomePage(props: HomeProps) {
-  const link = (theme: string) => {
+  const link = (folder: string) => {
     const p = new URLSearchParams();
-    if (theme) p.set('theme', theme);
+    if (folder) p.set('folder', folder);
     if (props.query) p.set('q', props.query);
     const s = p.toString();
     return s ? `/?${s}` : '/';
   };
   return (
-    <Layout title={props.heading} user={props.user}>
+    <Layout title={props.heading} user={props.user} nav="library">
       <div class="home">
         <aside class="sidebar">
-          <nav class="themes-nav">
-            <a href={link('')} class={props.themeParam === '' ? 'active' : ''}>
-              Everything <span class="count">{props.total}</span>
+          <nav class="folders-nav" aria-label="Folders">
+            <a href={link('')} class={props.folderParam === '' ? 'active' : ''}>
+              <span class="tile" aria-hidden="true"><Icon name="library" /></span>
+              <span class="name">Everything</span> <span class="count">{props.total}</span>
             </a>
-            <a href={link('none')} class={props.themeParam === 'none' ? 'active' : ''}>
-              No theme <span class="count">{props.unthemed}</span>
+            <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''}>
+              <span class="tile" aria-hidden="true"><Icon name="inbox" /></span>
+              <span class="name">No folder</span> <span class="count">{props.unfiled}</span>
             </a>
-            <h2>Themes</h2>
-            {props.themes.map((t) => (
-              <a href={link(String(t.id))} class={props.themeParam === String(t.id) ? 'active' : ''}>
-                {t.name} <span class="count">{t.item_count}</span>
+            <h2>Folders</h2>
+            {props.folders.map((t) => (
+              <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description || undefined}>
+                <Tile folder={t} />
+                <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
               </a>
             ))}
-            <form method="post" action="/themes" class="new-theme">
-              <input name="name" placeholder="New theme…" aria-label="New theme name" required />
-            </form>
           </nav>
+          <details class="new-folder popover">
+            <summary class="button dashed">New folder…</summary>
+            <NewFolderForm idPrefix="sidebar" />
+          </details>
         </aside>
         <section class="content">
+          <div class="page-head">
+            <h1>{props.heading}</h1>
+            <p class="muted">{countLabel(props)}</p>
+          </div>
           <form
             class="search"
             action="/"
@@ -237,9 +289,8 @@ export function HomePage(props: HomeProps) {
               <option value="clip" selected={props.kind === 'clip'}>Clips</option>
               <option value="note" selected={props.kind === 'note'}>Notes</option>
             </select>
-            {props.themeParam && <input type="hidden" name="theme" value={props.themeParam} />}
+            {props.folderParam && <input type="hidden" name="folder" value={props.folderParam} />}
           </form>
-          <h1 class="heading">{props.heading}</h1>
           <Results {...props} />
         </section>
       </div>
@@ -249,10 +300,11 @@ export function HomePage(props: HomeProps) {
 
 // --- item detail -----------------------------------------------------------------------------
 
-export function ItemPage(props: { user: User; item: Item; themes: Theme[]; archived: { count: number; bytes: number }; message?: string }) {
-  const { user, item, themes, archived, message } = props;
+export function ItemPage(props: { user: User; item: Item; folders: Folder[]; archived: { count: number; bytes: number }; message?: string }) {
+  const { user, item, folders, archived, message } = props;
   const isClip = item.kind === 'clip';
   const pageUrl = `/u/${user.id}/items/${item.id}/page`;
+  const folder = item.folder_id ? folders.find((t) => t.id === item.folder_id) : undefined;
   let missing: { url: string; reason: string }[] = [];
   try {
     missing = item.missing ? JSON.parse(item.missing) : [];
@@ -260,57 +312,75 @@ export function ItemPage(props: { user: User; item: Item; themes: Theme[]; archi
     /* ignore */
   }
   return (
-    <Layout title={item.title} user={user}>
+    <Layout title={item.title} user={user} nav="library">
       <article class="item-page">
-        <p class="back"><a href={item.theme_id ? `/?theme=${item.theme_id}` : '/'}>← Back</a></p>
+        <a class="back" href={folder ? `/?folder=${folder.id}` : '/'}>
+          ←{folder ? (<><Tile folder={folder} size="sm" />{folder.name}</>) : ' Library'}
+        </a>
         <Flash message={message} />
-        <form method="post" action={`/items/${item.id}`} class="stack card">
-          <input name="title" value={item.title} class="title-input" aria-label="Title" required />
-          {isClip && item.url && (
-            <p class="item-meta">
-              <a href={item.url} target="_blank" rel="noopener noreferrer">{hostname(item.url)} ↗</a>
-              {item.byline && <span>{item.byline}</span>}
-              <span>Clipped {formatDateTime(item.created_at)}</span>
-              {item.page_bytes && (
+        <form method="post" action={`/items/${item.id}`} class="card banded">
+          <DefaultSubmit />
+          <div class="band">
+            <div class="band-meta">
+              {isClip && item.url && (
+                <a href={item.url} target="_blank" rel="noopener noreferrer">{hostname(item.url)} ↗</a>
+              )}
+              {item.byline && <span>By {item.byline}</span>}
+              {isClip && item.page_bytes && (
                 <span title="Page plus archived images, fonts and other files">
                   {formatBytes(item.page_bytes + archived.bytes)}
                   {archived.count > 0 && ` · ${archived.count} files archived`}
                 </span>
               )}
-            </p>
-          )}
-          {!isClip && <p class="item-meta"><span>Created {formatDateTime(item.created_at)}</span></p>}
-          <label>
-            {isClip ? 'Note' : 'Text'}
-            <textarea name="note" rows={isClip ? 4 : 14} placeholder={isClip ? 'Why you clipped this…' : ''}>
-              {item.note}
-            </textarea>
-          </label>
-          <div class="row">
-            <label class="inline-label">
-              Theme <ThemeSelect themes={themes} selected={item.theme_id} />
+              {!isClip && <span>Note</span>}
+            </div>
+            <span class="band-when">
+              <strong>{isClip ? 'Saved' : 'Written'} {timeAgo(item.created_at)}</strong> · {formatDateTime(item.created_at)}
+            </span>
+          </div>
+          <div class="banded-body stack">
+            <input name="title" value={item.title} class="title-input" aria-label="Title" required />
+            <label class="field">
+              {isClip ? 'Note' : 'Text'}
+              <textarea name="note" rows={isClip ? 3 : 14} placeholder={isClip ? 'Why you clipped this…' : ''}>
+                {item.note}
+              </textarea>
             </label>
-            <span class="spacer"></span>
-            <button type="submit" class="primary">Save</button>
+            <div class="row wrap">
+              <div class="field inline">
+                <span id="item-folder-label">Folder</span>
+                <FolderSelect folders={folders} selected={item.folder_id} attrs={{ 'aria-labelledby': 'item-folder-label' }} />
+              </div>
+              <span class="spacer"></span>
+              <button
+                type="submit"
+                formaction={`/items/${item.id}/delete`}
+                class="danger"
+                data-confirm={`Delete "${item.title}"? This can't be undone.`}
+              >
+                <Icon name="trash" />
+                Delete {isClip ? 'clip' : 'note'}
+              </button>
+              <button type="submit" class="primary">
+                <Icon name="save" stroke={2.5} />
+                Save
+              </button>
+            </div>
           </div>
         </form>
-        <form method="post" action={`/items/${item.id}/delete`} class="delete-form"
-          data-confirm={`Delete "${item.title}"? This can't be undone.`}>
-          <button type="submit" class="danger small">Delete {isClip ? 'clip' : 'note'}</button>
-        </form>
         {isClip && item.page_file && (
-          <section class="snapshot">
-            <div class="row">
+          <section class="card banded snapshot">
+            <div class="band">
               <h2>Saved page</h2>
-              <span class="spacer"></span>
               <a href={pageUrl} target="_blank">Open full size ↗</a>
             </div>
             {missing.length > 0 && (
-              <details class="missing">
+              <details class="missing status warn">
                 <summary>
-                  Incomplete: {missing.length} {missing.length === 1 ? 'part' : 'parts'} of this page couldn't be archived
+                  Incomplete: {missing.length} {missing.length === 1 ? 'part' : 'parts'} of this page couldn't be archived.{' '}
+                  <span class="link-like">Show details</span>
                 </summary>
-                <p class="hint">These are left out of the saved copy, which never loads anything from the original site.</p>
+                <p>These are left out of the saved copy, which never loads anything from the original site.</p>
                 <ul>
                   {missing.map((m) => (
                     <li>
@@ -329,8 +399,10 @@ export function ItemPage(props: { user: User; item: Item; themes: Theme[]; archi
           </section>
         )}
         {isClip && !item.page_file && item.text && (
-          <section class="snapshot">
-            <h2>Saved text</h2>
+          <section class="card banded snapshot">
+            <div class="band">
+              <h2>Saved text</h2>
+            </div>
             <div class="saved-text">{item.text}</div>
           </section>
         )}
@@ -341,9 +413,9 @@ export function ItemPage(props: { user: User; item: Item; themes: Theme[]; archi
 
 // --- new note --------------------------------------------------------------------------------
 
-export function NewNotePage({ user, themes, themeId, error }: { user: User; themes: Theme[]; themeId: number | null; error?: string }) {
+export function NewNotePage({ user, folders, folderId, error }: { user: User; folders: Folder[]; folderId: number | null; error?: string }) {
   return (
-    <Layout title="New note" user={user}>
+    <Layout title="New note" user={user} nav="library">
       <section class="item-page">
         <h1>New note</h1>
         <Flash error={error} />
@@ -352,7 +424,7 @@ export function NewNotePage({ user, themes, themeId, error }: { user: User; them
           <textarea name="note" rows={14} placeholder="Write anything…" aria-label="Note text"></textarea>
           <div class="row">
             <label class="inline-label">
-              Theme <ThemeSelect themes={themes} selected={themeId} />
+              Folder <FolderSelect folders={folders} selected={folderId} />
             </label>
             <span class="spacer"></span>
             <button type="submit" class="primary">Save note</button>
@@ -363,39 +435,55 @@ export function NewNotePage({ user, themes, themeId, error }: { user: User; them
   );
 }
 
-// --- themes ----------------------------------------------------------------------------------
+// --- folders ----------------------------------------------------------------------------------
 
-export function ThemesPage({ user, themes, error, message }: { user: User; themes: ThemeWithCount[]; error?: string; message?: string }) {
+export function FoldersPage({ user, folders, error, message }: { user: User; folders: FolderWithCount[]; error?: string; message?: string }) {
   return (
-    <Layout title="Themes" user={user}>
-      <section class="narrow">
-        <h1>Themes</h1>
-        <p class="hint">A theme groups clips and notes on one subject, like a notebook. Deleting a theme keeps its items; they move to "No theme".</p>
+    <Layout title="Folders" user={user} nav="folders">
+      <section class="narrow stack">
+        <div class="page-head">
+          <h1>Folders</h1>
+          <p class="muted">A folder groups clips and notes on one subject or project. Deleting a folder keeps its items; they move to "No folder".</p>
+        </div>
         <Flash error={error} message={message} />
-        <form method="post" action="/themes" class="row card">
-          <input name="name" placeholder="New theme name" aria-label="New theme name" required />
-          <button type="submit" class="primary">Add theme</button>
-        </form>
-        <ul class="theme-list">
-          {themes.map((t) => (
+        <details class="new-folder popover">
+          <summary class="button primary">
+            <Icon name="plus" stroke={2.5} />
+            New folder
+          </summary>
+          <NewFolderForm idPrefix="folders-new" />
+        </details>
+        <ul class="folder-list">
+          {folders.map((t) => (
             <li class="card">
-              <form method="post" action={`/themes/${t.id}`} class="stack">
+              <form method="post" action={`/folders/${t.id}`} class="stack">
+                <DefaultSubmit />
                 <div class="row">
-                  <input name="name" value={t.name} aria-label="Theme name" required />
-                  <a href={`/?theme=${t.id}`} class="count-link">{t.item_count} items</a>
+                  <details class="popover look-edit">
+                    <summary class="look-button" aria-label={`Colour and icon for ${t.name}`} title="Change colour and icon">
+                      <span class="tile lg look-preview" data-color={t.color} aria-hidden="true">
+                        <Icon name={t.icon} />
+                      </span>
+                    </summary>
+                    <div class="card">
+                      <LookPicker color={t.color} icon={t.icon} idPrefix={`folder-${t.id}`} />
+                    </div>
+                  </details>
+                  <input name="name" value={t.name} aria-label="Folder name" required />
+                  <a href={`/?folder=${t.id}`} class="count-link">{t.item_count} items</a>
                 </div>
                 <input name="description" value={t.description} placeholder="Description (optional)" aria-label="Description" />
                 <div class="row">
-                  <button type="submit">Save</button>
-                  <span class="spacer"></span>
                   <button
                     type="submit"
-                    formaction={`/themes/${t.id}/delete`}
-                    class="danger small"
-                    data-confirm={`Delete the theme "${t.name}"? Its ${t.item_count} items will be kept, with no theme.`}
+                    formaction={`/folders/${t.id}/delete`}
+                    class="danger"
+                    data-confirm={`Delete the folder "${t.name}"? Its ${t.item_count} items will be kept, in "No folder".`}
                   >
-                    Delete theme
+                    Delete folder
                   </button>
+                  <span class="spacer"></span>
+                  <button type="submit" class="primary">Save</button>
                 </div>
               </form>
             </li>
@@ -418,7 +506,7 @@ export function SettingsPage(props: {
   message?: string;
 }) {
   return (
-    <Layout title="Settings" user={props.user}>
+    <Layout title="Settings" user={props.user} nav="settings">
       <section class="narrow">
         <h1>Settings</h1>
         <Flash error={props.error} message={props.message} />
@@ -543,6 +631,7 @@ export function AdminPage(props: {
   invites: AdminInviteRow[];
   accountsBytes: number;
   disk: { size: number; free: number } | null;
+  logTail: string;
   newLink?: NewLink;
   error?: string;
   message?: string;
@@ -552,7 +641,7 @@ export function AdminPage(props: {
   const snaffleTotal = usersTotal + props.accountsBytes;
   const largest = Math.max(1, ...props.users.map((u) => u.usage.total));
   return (
-    <Layout title="Admin" user={props.user}>
+    <Layout title="Admin" user={props.user} nav="admin">
       <section class="admin">
         <h1>Admin</h1>
         <Flash error={props.error} message={props.message} />
@@ -703,6 +792,23 @@ export function AdminPage(props: {
         </p>
         <p>
           <a class="button" href="/admin/backup">Download backup</a>
+        </p>
+
+        <h2>Server log</h2>
+        <p class="hint">
+          Startups, database updates, account changes and errors. Kept in the data folder as{' '}
+          <code>logs/snaffle.log</code> (the newest 1 MB, plus 3 older files).
+        </p>
+        {props.logTail ? (
+          <details class="log">
+            <summary>Last 100 lines</summary>
+            <pre>{props.logTail}</pre>
+          </details>
+        ) : (
+          <p class="muted">Nothing logged yet.</p>
+        )}
+        <p>
+          <a class="button" href="/admin/log">Download log</a>
         </p>
       </section>
     </Layout>

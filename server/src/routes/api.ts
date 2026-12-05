@@ -6,8 +6,8 @@ import { requireApiToken } from '../auth/middleware.ts';
 import { checkCredentials, createApiToken, deleteApiTokenByValue } from '../auth/users.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
 import { createClip, type MissingAsset, type UploadedAsset } from '../store/items.ts';
-import { createTheme, listThemes } from '../store/themes.ts';
-import { parseThemeId } from './helpers.ts';
+import { createFolder, listFolders } from '../store/folders.ts';
+import { parseFolderId } from './helpers.ts';
 
 // JSON API used by the browser extension. Authenticated with a bearer token, never cookies,
 // so allowing cross-origin calls from extension pages is safe.
@@ -42,13 +42,13 @@ apiRoutes.post('/auth/logout', (c) => {
   return c.json({ ok: true });
 });
 
-apiRoutes.get('/themes', (c) => c.json(listThemes().map((t) => ({ id: t.id, name: t.name }))));
+apiRoutes.get('/folders', (c) => c.json(listFolders().map((t) => ({ id: t.id, name: t.name, color: t.color, icon: t.icon }))));
 
-apiRoutes.post('/themes', async (c) => {
+apiRoutes.post('/folders', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
   try {
-    const theme = createTheme(str(body.name, 120));
-    return c.json({ id: theme.id, name: theme.name });
+    const folder = createFolder(str(body.name, 120), '', { color: body.color, icon: body.icon });
+    return c.json({ id: folder.id, name: folder.name, color: folder.color, icon: folder.icon });
   } catch (err) {
     return c.json({ error: (err as Error).message }, 400);
   }
@@ -98,9 +98,9 @@ apiRoutes.post(
     const url = str(meta.url, 4096);
     if (!/^https?:\/\//i.test(url)) return c.json({ error: 'Only http and https pages can be clipped.' }, 400);
 
-    let themeId = parseThemeId(meta.themeId);
-    const newTheme = str(meta.newTheme, 120).trim();
-    if (newTheme) themeId = createTheme(newTheme).id;
+    let folderId = parseFolderId(meta.folderId);
+    const newFolder = str(meta.newFolder, 120).trim();
+    if (newFolder) folderId = createFolder(newFolder).id;
 
     const missing: MissingAsset[] = (Array.isArray(meta.missing) ? (meta.missing as Record<string, unknown>[]) : [])
       .slice(0, 500)
@@ -110,7 +110,7 @@ apiRoutes.post(
       url,
       title: str(meta.title, 500),
       note: str(meta.note, 100_000),
-      themeId,
+      folderId,
       siteName: str(meta.siteName, 200) || null,
       byline: str(meta.byline, 200) || null,
       excerpt: str(meta.excerpt, 1000) || null,
