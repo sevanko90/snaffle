@@ -1,3 +1,4 @@
+import { urlKey, urlPrefixes } from '../urlkey.ts';
 import { tx, udb } from '../userdata.ts';
 import { deletePage, savePage } from './pages.ts';
 import { deleteUnusedAssets, saveAsset } from './assets.ts';
@@ -258,4 +259,30 @@ export function deleteItems(ids: number[]) {
   // Remove files only after the rows are gone, so a failed transaction never orphans a row.
   for (const f of files) deletePage(f);
   deleteUnusedAssets(assets);
+}
+
+/**
+ * Earlier clips of the same page (see urlkey.ts: ignores tracking parameters, #fragments,
+ * http/https, www. and trailing slashes), newest first, with how many there are.
+ */
+export function findClipsOfUrl(url: string, limit = 5) {
+  const key = urlKey(url);
+  if (!key) return { count: 0, clips: [] };
+  // The url index narrows it to addresses starting with the page's path; keys decide.
+  const range = udb().prepare(
+    `SELECT i.id, i.url, i.created_at, f.name AS folder_name, f.color AS folder_color, f.icon AS folder_icon
+     FROM items i LEFT JOIN folders f ON f.id = i.folder_id
+     WHERE i.kind = 'clip' AND i.url >= ? AND i.url < ?`,
+  );
+  const seen = new Set<number>();
+  const matches: { id: number; created_at: number; folder_name: string | null; folder_color: string | null; folder_icon: string | null }[] = [];
+  for (const prefix of urlPrefixes(url)) {
+    for (const r of range.all(prefix, `${prefix}\uffff`) as (typeof matches[number] & { url: string })[]) {
+      if (seen.has(r.id) || urlKey(r.url) !== key) continue;
+      seen.add(r.id);
+      matches.push(r);
+    }
+  }
+  matches.sort((a, b) => b.created_at - a.created_at || b.id - a.id);
+  return { count: matches.length, clips: matches.slice(0, limit) };
 }

@@ -25,6 +25,12 @@ body.popup { width: 380px; padding: 16px; }
 .title-block { display: flex; flex-direction: column; gap: 4px; }
 .title { height: 38px; font-weight: 650; font-size: 16px; }
 #clip { height: 40px; }
+/* "Already clipped on …" above the Clip button */
+.already { font-size: 13px; color: var(--ink-soft); background: var(--band); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 8px 10px; line-height: 1.6; }
+.already .where { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; vertical-align: middle; }
+.already .tile { width: 18px; height: 18px; border-radius: 5px; }
+.already .tile svg { width: 12px; height: 12px; }
 
 /* Large-file choice */
 .large-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }

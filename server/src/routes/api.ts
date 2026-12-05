@@ -5,9 +5,10 @@ import type { Env } from '../auth/middleware.ts';
 import { requireApiToken } from '../auth/middleware.ts';
 import { checkCredentials, createApiToken, deleteApiTokenByValue } from '../auth/users.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
-import { createClip, type MissingAsset, type UploadedAsset } from '../store/items.ts';
+import { createClip, findClipsOfUrl, type MissingAsset, type UploadedAsset } from '../store/items.ts';
 import { createFolder, listFolders } from '../store/folders.ts';
 import { parseFolderId } from './helpers.ts';
+import { cleanUrl } from '../urlkey.ts';
 
 // JSON API used by the browser extension. Authenticated with a bearer token, never cookies,
 // so allowing cross-origin calls from extension pages is safe.
@@ -54,6 +55,21 @@ apiRoutes.post('/folders', async (c) => {
   }
 });
 
+// Earlier clips of a page, so the popup can say "already clipped". Absent before server 0.2.1:
+// the extension ignores a 404.
+apiRoutes.get('/clips', (c) => {
+  const url = str(c.req.query('url'), 8192);
+  if (!/^https?:\/\//i.test(url)) return c.json({ error: 'A page address (url) is required.' }, 400);
+  const found = findClipsOfUrl(url);
+  const clips = found.clips.map((r) => ({
+    id: r.id,
+    url: `${config.origin}/items/${r.id}`,
+    createdAt: r.created_at,
+    folder: r.folder_name ? { name: r.folder_name, color: r.folder_color, icon: r.folder_icon } : null,
+  }));
+  return c.json({ count: found.count, clips });
+});
+
 apiRoutes.post(
   '/clips',
   bodyLimit({
@@ -95,7 +111,8 @@ apiRoutes.post(
       html = typeof body.html === 'string' ? body.html : null;
     }
 
-    const url = str(meta.url, 4096);
+    // Saved without tracking parameters or #fragment: the page, not how you got there.
+    const url = cleanUrl(str(meta.url, 4096));
     if (!/^https?:\/\//i.test(url)) return c.json({ error: 'Only http and https pages can be clipped.' }, 400);
 
     let folderId = parseFolderId(meta.folderId);

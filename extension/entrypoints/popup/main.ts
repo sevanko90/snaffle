@@ -1,5 +1,5 @@
 import '../../assets/ui.css';
-import { icon, folderDropdown } from '../../utils/folderSelect';
+import { icon, folderDropdown, tile } from '../../utils/folderSelect';
 import { browser } from 'wxt/browser';
 import { api, getActiveSlot, getSettings, listSlots, serverLabel, setActiveSlot, type Slot } from '../../utils/settings';
 import { POPUP_PORT, type ClipDecision, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
@@ -106,6 +106,8 @@ async function init() {
     showStatus((err as Error).message, 'error');
   }
 
+  showEarlierClips(tab.url);
+
   folderSelect.addEventListener('change', () => {
     newFolder.hidden = folderSelect.value !== NEW_FOLDER;
     if (!newFolder.hidden) newFolder.focus();
@@ -151,6 +153,39 @@ async function init() {
       clipButton.disabled = false;
     }
   });
+}
+
+type EarlierClips = {
+  count: number;
+  clips: { url: string; createdAt: number; folder: { name: string; color: string; icon: string } | null }[];
+};
+
+/** If this page was clipped before, says when and where, and offers to open it. Clipping again still saves a new copy. */
+async function showEarlierClips(url: string) {
+  let found: EarlierClips;
+  try {
+    found = await api<EarlierClips>(`/clips?url=${encodeURIComponent(url)}`);
+  } catch {
+    return; // servers before 0.2.1 don't have this; not worth an error
+  }
+  const latest = found.clips[0];
+  if (!latest) return;
+  const date = new Date(latest.createdAt * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const box = $('already');
+  box.replaceChildren(found.count > 1 ? `Clipped ${found.count} times, last on ${date}` : `Already clipped on ${date}`);
+  if (latest.folder) {
+    const where = document.createElement('span');
+    where.className = 'where';
+    where.append(tile(latest.folder.color, latest.folder.icon), latest.folder.name);
+    box.append(' in ', where);
+  }
+  const open = document.createElement('a');
+  open.href = latest.url;
+  open.target = '_blank';
+  open.textContent = 'Open';
+  box.append(' · ', open);
+  box.hidden = false;
+  clipButton.textContent = 'Clip again';
 }
 
 /** Shows the large files (unticked) and resolves with the refs the user ticked. */
