@@ -1,6 +1,7 @@
 {
   "name": "snaffle",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "server",

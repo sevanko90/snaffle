@@ -117,3 +117,7 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 | `DATA_DIR` | `./data` | Database and saved pages |
 | `MAX_CLIP_MB` | `64` | Largest page upload accepted |
 | `ALLOW_NETWORK_FS` | unset | `1` to start even if `DATA_DIR` is on NFS/SMB |
+
+## Licence
+
+[MIT](LICENSE)
