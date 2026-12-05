@@ -206,7 +206,7 @@ Hosting platforms don't use the compose file; you enter the same settings in the
 | Setting | Value |
 |---|---|
 | Source | the image `ghcr.io/sevanko90/snaffle:latest`, or this repository with Dockerfile `server/Dockerfile` and build context the repository root |
-| Port | `8787` |
+| Port | `8787`. Set `PORT=8787` in the environment (it's in `.env.example`): the platform routes your domain to that port and the server listens on it. Sliplane can also detect it |
 | **Volume** | create one and mount it at **`/data`**. Everything is stored there; without it, data is lost on every redeploy |
 | Health check path | `/healthz` (200 when healthy, 503 if the database can't be read; a locked server also answers 200, so it isn't restarted in a loop) |
 | Environment | `PUBLIC_URL=https://clips.example.com` and `ENCRYPTION_KEY=REPLACE_ME` (mark it secret). You can paste [`deploy/.env.example`](deploy/.env.example) and edit it |
@@ -216,9 +216,10 @@ Then:
 1. Deploy, and read the setup code from the platform's log view.
 2. Open the site, enter the code, and create your account. Save the encryption key it shows.
 3. Replace `REPLACE_ME` with that key in the platform's environment settings and redeploy.
-4. Custom domain: add it on the platform, then a CNAME record (e.g. `clips`) pointing at the
-   target it gives you. Set the final hostname (and `PUBLIC_URL`) before adding passkeys:
-   they're tied to it.
+4. Custom domain (e.g. an existing subdomain): add it on the platform (on Sliplane, the
+   service's Domains tab), then point its DNS at the platform with a CNAME record to the target
+   it gives you. Set `PUBLIC_URL` to the same `https://` address. HTTPS certificates are the
+   platform's job. Do this before adding passkeys: they're tied to the hostname.
 
 ### Backup, restore, and moving hosts
 
