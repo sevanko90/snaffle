@@ -1,0 +1,133 @@
+# Snaffle: plan
+
+A self-hosted web clipper: clip full web pages from the browser, add a note, file them under
+themes, and search everything from a website.
+
+## Use cases
+
+1. **Clip a page** (primary input). From the browser extension: saves a full snapshot of the page
+   (styles and images inlined, so it still renders if the original disappears), plus its readable
+   text for search. While clipping you add a note and pick a theme, or leave it unthemed.
+2. **Search clips** (primary view). The website searches titles, notes, page text and URLs, with
+   highlighted snippets. Filter by theme.
+3. **Ad-hoc notes** (secondary). Written on the website, with no web page attached. Searchable
+   and themable like clips.
+4. **Research on a theme**, e.g. "Trip planning": a theme groups related clips and notes, like a
+   notebook. General clips of interest stay unthemed.
+5. **Organise**: move clips and notes between themes, edit notes, delete items, rename and
+   delete themes on the website.
+
+## Architecture
+
+```
+Browser extension (WXT)                     Docker container (one)
+ popup: theme, note, Clip button  ──HTTPS──▶  Node 26 + Hono
+ capture script: snapshot + text   Bearer     ├─ website: server-rendered JSX + htmx
+ background: fetches page assets   token      ├─ JSON API for the extension
+                                               ├─ SQLite (node:sqlite, FTS5 search)
+Website (any browser, phone too)  ──cookie─▶  └─ /data volume: clips.db + pages/*.html.gz
+```
+
+- **One container, one volume.** `/data/clips.db` holds metadata, notes and extracted text.
+  Page snapshots are gzipped files in `/data/pages/`, kept out of the database so it stays small.
+- **SQLite with encryption** (see below). FTS5 full-text index kept in
+  sync with triggers. Ranking: title > note > URL > page text.
+- **Startup safety check**: the server refuses to start if `/data` is on NFS, SMB/CIFS or a FUSE
+  file share, where SQLite locking is unreliable. Override with `ALLOW_NETWORK_FS=1`.
+- **Encrypted at rest** with one secret, `ENCRYPTION_KEY` (environment variable, required).
+  The database file and its WAL use SQLite3 Multiple Ciphers (ChaCha20-Poly1305, via
+  `better-sqlite3-multiple-ciphers`, so FTS5 search still works); saved pages use AES-256-GCM
+  with a key derived from the same secret; SQLite temp files are kept in memory. Protects
+  against volume snapshots, disk access at the host, and leaked backups. It does not protect
+  against someone controlling the running server, which must decrypt to search and display.
+- **Backup and restore**: Settings → Download backup gives one `.tar.gz` (database snapshot via
+  `VACUUM INTO`, which keeps the encryption, plus page files and a manifest). A new, empty
+  server restores it from the setup page (same key required; the manifest carries a key
+  fingerprint to explain mismatches). This is the route for moving hosts.
+- **Crawlers**: `robots.txt` disallows everything and every response carries
+  `X-Robots-Tag: noindex, noai`.
+- **Saved pages are untrusted HTML.** Scripts are stripped at capture and pages are served with a
+  `Content-Security-Policy: sandbox` header, so nothing in a clipped page can run as the website.
+
+## Data model
+
+| Table | Purpose |
+|---|---|
+| `themes` | id, name (unique), description |
+| `items` | id, kind (`clip` or `note`), theme_id (nullable), title, note, url, site_name, byline, excerpt, text, page_file, page_bytes, timestamps |
+| `items_fts` | FTS5 index over title, note, url, text |
+| `users` | username, scrypt password hash (single user, but a table keeps it simple) |
+| `sessions` | website login sessions (hashed tokens, 30-day expiry) |
+| `api_tokens` | extension tokens (hashed), named per device, revocable |
+| `passkeys` | WebAuthn credentials |
+
+Deleting a theme moves its items to "no theme"; it never deletes clips.
+
+## Auth
+
+- **Username and password** (scrypt). **First-run setup page**: while no account exists, every
+  page redirects to `/setup`, which creates the account. It also asks for a one-time code printed
+  in the server log, so whoever reaches a fresh server first can't claim it. A command-line tool
+  resets a forgotten password.
+- **Passkeys** via `@simplewebauthn/server` and the browser's built-in WebAuthn JSON helpers. No
+  identity provider: the server is its own relying party. Needs HTTPS and a stable hostname
+  (`localhost` works for development). Add passkeys from Settings after a password login.
+- **Extension** signs in once with username and password from its Options page and receives a
+  per-device API token. Tokens are listed and revocable in Settings.
+- Session cookie: HttpOnly, SameSite=Lax, Secure when `PUBLIC_URL` is HTTPS. Origin check on all
+  form posts. Login throttled after repeated failures.
+
+## Website pages
+
+| Route | Page |
+|---|---|
+| `/login` | password form + "Sign in with a passkey" |
+| `/` | search box (search as you type), theme sidebar, results list with snippets |
+| `/?theme=ID` / `/?theme=none` | items in a theme / unthemed items |
+| `/items/:id` | item detail: edit title and note, move theme, delete, view saved page |
+| `/items/:id/page` | the saved snapshot (sandboxed) |
+| `/notes/new` | new ad-hoc note |
+| `/themes` | create, rename, delete themes |
+| `/settings` | change password, passkeys, extension tokens |
+
+List rows have inline "move to theme" and delete controls (htmx), so organising doesn't need a
+page per item.
+
+## API (extension)
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/token` | username + password + device name → API token |
+| GET | `/api/me` | check token |
+| GET | `/api/themes` | list themes for the popup |
+| POST | `/api/themes` | create a theme from the popup |
+| POST | `/api/clips` | save a clip: url, title, note, theme, text, excerpt, html snapshot |
+
+## Extension
+
+- **Popup**: page title (editable), theme picker (remembers the last one used, with "No theme"
+  and "New theme…"), note box, Clip button. Shortcut: Alt+Shift+S opens it.
+- **Capture** (runs in the page on demand, via `activeTab` + `scripting`): runs Readability on a
+  copy of the page for title and text; clones the DOM, removes scripts and event handlers,
+  makes URLs absolute, fixes lazy-loaded images, and inlines stylesheets, images and fonts as
+  data URIs. Cross-origin assets are fetched by the background worker, which isn't bound by the
+  page's CORS rules. Assets over 5 MB are skipped; total snapshot capped at 40 MB.
+- **Options**: server URL, sign in, sign out.
+
+## Hosting
+
+- `deploy/compose.yaml`: production container with a named `/data` volume.
+- Works on a NAS that runs containers, a VPS, a home server, or a container hosting platform. Put
+  it behind HTTPS (a reverse proxy such as Caddy, or your platform's built-in one) for passkeys and
+  for the extension to talk to it
+  safely.
+- Backups: Settings → Download backup (encrypted). Optional later: scheduled backups to object
+  storage.
+
+## Phases
+
+1. **Scaffold** (this commit): environment, server, website, auth incl. passkeys, extension.
+2. **Shake-down**: install, create user, clip real pages, tune capture on awkward sites.
+3. **Nice to have**: bulk select/move, clip a text selection only, Markdown in notes, tags,
+   Firefox build check, plain export (HTML + JSON) for leaving Snaffle entirely, scheduled
+   offsite backups, key rotation command, Google sign-in (optional, env-gated).

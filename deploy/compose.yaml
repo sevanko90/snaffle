@@ -1,0 +1,31 @@
+# Production deployment. From the repository root:
+#   docker compose -f deploy/compose.yaml up -d --build
+#   docker compose -f deploy/compose.yaml logs app   # one-time setup code for the first account
+#
+# Put it behind HTTPS (a reverse proxy such as Caddy, or your host's built-in one) and set
+# PUBLIC_URL to that address. Passkeys only work over HTTPS (or on localhost).
+name: snaffle-prod
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: snaffle:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
+      # Encrypts the database and saved pages. Generate with:
+      #   docker run --rm snaffle node dist/cli.js generate-key
+      # Keep a copy in your password manager: without it, the data and backups are unreadable.
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY (see comment above)}
+      # MAX_CLIP_MB: 64
+    volumes:
+      # A local Docker volume. The server refuses to start if this ends up on a network
+      # filesystem (NFS/SMB), where SQLite can be corrupted.
+      - snaffle-data:/data
+
+volumes:
+  snaffle-data:

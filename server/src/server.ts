@@ -1,0 +1,37 @@
+import { serve } from '@hono/node-server';
+import { config, dbPath } from './config.ts';
+import { db } from './db.ts';
+import { purgeExpiredSessions } from './auth/users.ts';
+import { createApp } from './app.ts';
+import { prepareSetup } from './auth/setup.ts';
+import { cleanTempDirs } from './backup.ts';
+
+const app = createApp();
+
+purgeExpiredSessions();
+setInterval(purgeExpiredSessions, 6 * 60 * 60 * 1000).unref();
+
+cleanTempDirs();
+const setupCode = prepareSetup();
+
+const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
+  console.log(`Snaffle listening on :${info.port}  (public URL ${config.origin}, database ${dbPath()})`);
+  if (setupCode) {
+    console.log('');
+    console.log('  First run: no account exists yet.');
+    console.log(`  Open ${config.origin}/setup and enter this one-time setup code:`);
+    console.log('');
+    console.log(`      ${setupCode}`);
+    console.log('');
+    console.log('  (A new code is printed each time the server restarts until setup is done.)');
+    console.log('');
+  }
+});
+
+function shutdown() {
+  server.close();
+  db.close();
+  process.exit(0);
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

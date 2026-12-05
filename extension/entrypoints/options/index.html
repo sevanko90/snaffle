@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Snaffle settings</title>
+    <meta name="manifest.open_in_tab" content="true" />
+  </head>
+  <body class="options">
+    <h1>Snaffle</h1>
+
+    <section id="signed-in" hidden>
+      <p>Signed in to <strong id="current-server"></strong> as <strong id="current-user"></strong>.</p>
+      <div class="row">
+        <a id="open-site" target="_blank">Open website</a>
+        <span class="spacer"></span>
+        <button id="sign-out">Sign out</button>
+      </div>
+    </section>
+
+    <form id="sign-in" hidden>
+      <label>
+        Server address
+        <input id="server" placeholder="https://clips.example.com" required />
+      </label>
+      <label>
+        Username
+        <input id="username" autocomplete="username" required />
+      </label>
+      <label>
+        Password
+        <input id="password" type="password" autocomplete="current-password" required />
+      </label>
+      <label>
+        Name for this browser
+        <input id="device" required />
+      </label>
+      <button type="submit" class="primary">Sign in</button>
+      <p class="muted small">Your password isn't stored. The server gives this browser its own token, which you can revoke from the website's Settings page.</p>
+    </form>
+
+    <p id="status" role="status" hidden></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

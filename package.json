@@ -1,0 +1,24 @@
+{
+  "name": "snaffle",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "extension"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "ext:build": "npm run build -w extension",
+    "user:create": "npm run user:create -w server --",
+    "user:password": "npm run user:password -w server --"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "better-sqlite3-multiple-ciphers@13.2.0": true
+  }
+}

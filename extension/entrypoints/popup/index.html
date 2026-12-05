@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Clip page</title>
+  </head>
+  <body class="popup">
+    <section id="setup" hidden>
+      <p>Connect Snaffle to your server first.</p>
+      <button id="open-options" class="primary">Open settings</button>
+    </section>
+
+    <form id="clip-form" hidden>
+      <input id="title" aria-label="Title" class="title" />
+      <p id="url" class="muted small"></p>
+      <label>
+        Theme
+        <select id="theme">
+          <option value="">No theme</option>
+        </select>
+      </label>
+      <input id="new-theme" placeholder="New theme name" aria-label="New theme name" hidden />
+      <label>
+        Note
+        <textarea id="note" rows="4" placeholder="Why you're clipping this (optional)"></textarea>
+      </label>
+      <button id="clip" type="submit" class="primary">Clip page</button>
+      <p class="muted small hint">⌘/Ctrl + Enter to clip</p>
+    </form>
+
+    <p id="status" role="status" hidden></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
