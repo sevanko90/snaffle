@@ -34,6 +34,12 @@ export default defineConfig({
   dev: {
     server: { host: '0.0.0.0', port: devPort, origin: `http://localhost:${devPort}`, strictPort: true },
   },
+  // The dev build's pages load their scripts from the dev server as modules, which browsers
+  // fetch with CORS. Vite only allows localhost origins by default, so without this the
+  // extension's pages (popup, options) come up blank. Allow extension origins, nothing else.
+  vite: () => ({
+    server: { cors: { origin: /^(chrome|moz|safari-web)-extension:\/\// } },
+  }),
   watchOptions: polling ? { usePolling: true, interval: Number(process.env.CHOKIDAR_INTERVAL ?? 100) } : undefined,
   zip: {
     artifactTemplate: 'snaffle-{{version}}-{{browser}}.zip',
