@@ -1,0 +1,9 @@
+# Keep Unix line endings for files that run inside the Linux container or on macOS, even when the
+# repo is checked out on Windows (CRLF breaks shell scripts and the compose startup command).
+* text=auto eol=lf
+# PowerShell scripts are for Windows.
+*.ps1 text eol=crlf
+# Binary
+*.png binary
+*.ico binary
+*.zip binary

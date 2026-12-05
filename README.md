@@ -4,7 +4,7 @@ Self-hosted web clipper: clip full pages from the browser with a note, file them
 search everything from a website. See [PLAN.md](PLAN.md) for the design.
 
 ```
-server/      Node 26 + Hono website and API, SQLite (built-in node:sqlite) with FTS5 search
+server/      Node 26 + Hono website and API, encrypted SQLite with FTS5 search
 extension/   WXT browser extension (Chrome/Edge; Firefox build available)
 deploy/      production compose file
 ```
@@ -33,16 +33,43 @@ The log prints a one-time **setup code**. Open http://localhost:8787, which goes
 page, enter the code and choose your username and password. Passkeys work on `localhost` too
 (Settings → Add a passkey).
 
+### Shortcut scripts
+
+`scripts/dev.sh` (macOS, Linux) and `scripts\dev.ps1` (Windows PowerShell) save typing
+`docker compose exec app …`:
+
+| Command | What it does |
+|---|---|
+| `scripts/dev.sh` | start the container if needed, then the extension dev server, with both logs in one terminal. Ctrl+C stops the extension dev server; the website keeps running |
+| `scripts/dev.sh logs` | follow the server log |
+| `scripts/dev.sh stop` | stop the container |
+| `scripts/dev.sh npm run typecheck` | run any command in the container |
+
+On Windows use `.\scripts\dev.ps1` the same way. If PowerShell refuses to run it, allow local
+scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
 ### The extension
 
+For development, run the extension dev server, which rebuilds and reloads the extension
+whenever you save:
+
 ```bash
-docker compose exec app npm run ext:build
+docker compose exec app npm run ext:dev
 ```
 
 Then in Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** →
-choose `extension/.output/chrome-mv3`. Open the extension's options, enter
-`http://localhost:8787` and your login. After code changes, rebuild and click the reload icon on
-the extension card.
+choose `extension/.output/chrome-mv3-dev` (it shows as "Snaffle (dev)"). Open the extension's
+options, enter `http://localhost:8787` and your login. Keep `ext:dev` running while you work;
+reload the web page you're clipping after content-script changes. The dev server listens on
+port 3000 (`WXT_DEV_PORT`), published by docker-compose.yml.
+
+For a normal build instead (no dev server), run `npm run ext:build` and load
+`extension/.output/chrome-mv3`; after changes, rebuild and click the reload icon on the card.
+
+**Hot reload on Windows:** file-change events often don't reach the container when the code is
+on the Windows drive. If saves aren't picked up, set `CHOKIDAR_USEPOLLING=true` in `.env` and
+run `docker compose up -d`. This switches both the server and the extension dev server to
+polling. Keeping the code inside WSL (`\\wsl$\...`) avoids the problem and is faster.
 
 ### Safari (on a Mac with Xcode)
 
@@ -71,6 +98,7 @@ GitHub release (bump `version` in `extension/package.json` first).
 |---|---|
 | `npm run dev` | server with auto-reload (the container's default command) |
 | `npm run typecheck` | type-check server and extension |
+| `npm run ext:dev` | extension dev server with hot reload (load `extension/.output/chrome-mv3-dev`) |
 | `npm run ext:build` | build the extension |
 | `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv3` |
 | `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/` |
@@ -120,8 +148,14 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 ### Backup, restore, and moving hosts
 
 - **Settings → Download backup** saves one `.tar.gz`: database snapshot (safe while running),
-  all saved pages, your account, passkeys and extension tokens. It's encrypted with
-  `ENCRYPTION_KEY`, so it's safe to keep in cloud storage, and useless without the key.
+  all saved pages and their archived images and fonts, your account, passkeys and extension
+  tokens. It's encrypted with `ENCRYPTION_KEY`, so it's safe to keep in cloud storage, and
+  useless without the key. Each image is stored once however many clips use it, but with a
+  large archive this download gets big (gigabytes); see below for incremental copies.
+- **Incremental copies**: everything in the data volume is encrypted, and archived files never
+  change once written, so you can also copy the volume with any file-level backup tool (Synology
+  Hyper Backup, restic, rsync) and only new files are sent each time. Copy `clips.db` safely by
+  stopping the container first, or rely on the download above for the database.
 - **Restore** onto a new, empty server: set its `ENCRYPTION_KEY` to your **old** key before
   starting it, open its setup page, enter the setup code, and choose "Restore backup". Then
   sign in as before.
@@ -143,7 +177,7 @@ Forgot your password: `docker compose -f deploy/compose.yaml exec app node dist/
 | `PUBLIC_URL` | `http://localhost:8787` | Address the site is reached at (passkeys, secure cookies) |
 | `PORT` | `8787` | Listen port |
 | `DATA_DIR` | `./data` | Database and saved pages |
-| `MAX_CLIP_MB` | `64` | Largest page upload accepted |
+| `MAX_CLIP_MB` | `256` | Largest clip upload accepted (page plus its images and fonts). A reverse proxy in front may have its own, smaller limit |
 | `ALLOW_NETWORK_FS` | unset | `1` to start even if `DATA_DIR` is on NFS/SMB |
 
 ## Licence

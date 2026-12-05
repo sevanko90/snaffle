@@ -11,6 +11,7 @@
     "dev": "npm run dev -w server",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
+    "ext:dev": "npm run dev -w extension",
     "ext:build": "npm run build -w extension",
     "user:create": "npm run user:create -w server --",
     "user:password": "npm run user:password -w server --"

@@ -1,8 +1,17 @@
 import { defineConfig } from 'wxt';
 
+// Dev server for `npm run dev` (hot reload). It runs inside the dev container, so it binds to
+// all interfaces there, and the browser on your machine reaches it through the port that
+// docker-compose.yml publishes.
+const devPort = Number(process.env.WXT_DEV_PORT ?? 3000);
+// File events don't always cross into the container (common on Windows/WSL2 with the code on
+// the Windows drive). CHOKIDAR_USEPOLLING=true in .env switches every watcher to polling.
+const polling = /^(1|true)$/i.test(process.env.CHOKIDAR_USEPOLLING ?? '');
+
 export default defineConfig({
-  manifest: ({ browser }) => ({
-    name: 'Snaffle',
+  manifest: ({ browser, command }) => ({
+    // A different name in dev builds, so the dev and built extensions can't be mixed up.
+    name: command === 'serve' ? 'Snaffle (dev)' : 'Snaffle',
     description: 'Clip full web pages, with a note, to your own Snaffle server.',
     // activeTab + scripting: capture the current page only when you click Clip.
     // <all_urls> host access: fetch a page's stylesheets, images and fonts from other
@@ -19,8 +28,13 @@ export default defineConfig({
     ...(browser === 'firefox' ? { browser_specific_settings: { gecko: { id: '{21ebb8da-872f-4e29-a8b4-706e944f66d9}', strict_min_version: '128.0' } } } : {}),
   }),
   // Development runs inside a container, so don't try to launch a browser. Load
-  // extension/.output/chrome-mv3 as an unpacked extension instead.
+  // extension/.output/chrome-mv3-dev (dev server) or chrome-mv3 (build) as an unpacked
+  // extension instead.
   webExt: { disabled: true },
+  dev: {
+    server: { host: '0.0.0.0', port: devPort, origin: `http://localhost:${devPort}`, strictPort: true },
+  },
+  watchOptions: polling ? { usePolling: true, interval: Number(process.env.CHOKIDAR_INTERVAL ?? 100) } : undefined,
   zip: {
     artifactTemplate: 'snaffle-{{version}}-{{browser}}.zip',
     sourcesTemplate: 'snaffle-{{version}}-sources.zip',
