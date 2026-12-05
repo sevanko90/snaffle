@@ -158,3 +158,10 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .topbar { padding: 0.6rem 1rem; }
   .topbar nav { gap: 0.8rem; font-size: 0.9rem; }
 }
+
+/* --- encryption key notices --- */
+.flash.notice { background: color-mix(in srgb, #d97706 14%, transparent); }
+.key-banner {
+  margin: 0; padding: 0.6rem 1.5rem; text-align: center; font-size: 0.92rem;
+  background: color-mix(in srgb, #d97706 18%, var(--surface)); border-bottom: 1px solid var(--line);
+}

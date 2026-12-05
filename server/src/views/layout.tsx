@@ -1,5 +1,6 @@
 import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
+import { keySource } from '../crypto.ts';
 
 type Props = { title: string; user?: { username: string } | null; children?: Child };
 
@@ -29,6 +30,12 @@ export function Layout({ title, user, children }: Props) {
                 </form>
               </nav>
             </header>
+          )}
+          {user && keySource === 'generated' && (
+            <p class="key-banner" role="alert">
+              Your encryption key isn't in the server's settings yet, so a restart will lock the server.{' '}
+              <a href="/settings#encryption-key-section">Show the key and what to do</a>
+            </p>
           )}
           <main>{children}</main>
         </body>

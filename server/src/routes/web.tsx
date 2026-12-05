@@ -23,6 +23,8 @@ import {
 import { createTheme, deleteTheme, getTheme, listThemes, updateTheme } from '../store/themes.ts';
 import { readPage } from '../store/pages.ts';
 import { createBackup } from '../backup.ts';
+import { keySource } from '../crypto.ts';
+import { config } from '../config.ts';
 import { ItemRow, ItemRows } from '../views/components.tsx';
 import { HomePage, ItemPage, NewNotePage, Results, SettingsPage, ThemesPage } from '../views/pages.tsx';
 import { passkeysAvailable } from './auth.tsx';
@@ -219,6 +221,7 @@ function settings(c: { var: Env['Variables'] }, extra: { error?: string; message
       passkeys={listPasskeys(user.id)}
       tokens={listApiTokens(user.id)}
       passkeysAvailable={passkeysAvailable()}
+      pendingKey={keySource === 'generated' ? config.encryptionKey : null}
       {...extra}
     />
   );

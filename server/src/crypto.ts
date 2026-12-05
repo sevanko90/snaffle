@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
-import { config } from './config.ts';
+import fs from 'node:fs';
+import { config, dbPath } from './config.ts';
 
 // Encryption at rest. One secret, ENCRYPTION_KEY, protects:
 //  - the database file (and its WAL), via SQLite3 Multiple Ciphers (ChaCha20-Poly1305)
@@ -13,15 +14,28 @@ export function generateKey(): string {
   return randomBytes(32).toString('base64url');
 }
 
+/** Thrown at startup when data exists but no key is configured: the server starts locked. */
+export class LockedError extends Error {}
+
+/**
+ * Where the key came from:
+ *  - 'env': ENCRYPTION_KEY is set (normal operation).
+ *  - 'generated': first run with no key. A key was created in memory and is shown during setup;
+ *    the owner must add it to the host's settings before the server next restarts.
+ */
+export let keySource: 'env' | 'generated' = 'env';
+
+/** Decides the key at startup. Never writes the key anywhere. */
+export function resolveEncryptionKey() {
+  if (config.encryptionKey) return;
+  if (fs.existsSync(dbPath())) throw new LockedError('Data exists but ENCRYPTION_KEY is not set.');
+  config.encryptionKey = generateKey();
+  keySource = 'generated';
+}
+
 export function assertEncryptionKey() {
   const key = config.encryptionKey;
-  if (!key) {
-    throw new Error(
-      `ENCRYPTION_KEY is not set. It encrypts your data; generate one and store a copy somewhere safe ` +
-        `(e.g. your password manager). Without it the data can't be read. Here is a fresh key:\n\n    ` +
-        `ENCRYPTION_KEY=${generateKey()}\n`,
-    );
-  }
+  if (!key) throw new Error('ENCRYPTION_KEY is not set.');
   if (key.length < MIN_LENGTH) throw new Error(`ENCRYPTION_KEY must be at least ${MIN_LENGTH} characters.`);
   if (key === DEV_KEY && config.publicUrl.protocol === 'https:') {
     throw new Error('ENCRYPTION_KEY is the development key. Set a real key for an HTTPS deployment.');

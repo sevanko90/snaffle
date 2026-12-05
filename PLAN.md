@@ -34,7 +34,10 @@ Website (any browser, phone too)  ──cookie─▶  └─ /data volume: clips
   sync with triggers. Ranking: title > note > URL > page text.
 - **Startup safety check**: the server refuses to start if `/data` is on NFS, SMB/CIFS or a FUSE
   file share, where SQLite locking is unreliable. Override with `ALLOW_NETWORK_FS=1`.
-- **Encrypted at rest** with one secret, `ENCRYPTION_KEY` (environment variable, required).
+- **Encrypted at rest** with one secret, `ENCRYPTION_KEY`. If unset on first start, the server
+  creates it in memory and shows it on the setup page (after the setup code); the owner then
+  adds it to the host's settings. Data stays in memory until the account is created; a restart
+  without the key after that starts a "locked" placeholder that changes nothing.
   The database file and its WAL use SQLite3 Multiple Ciphers (ChaCha20-Poly1305, via
   `better-sqlite3-multiple-ciphers`, so FTS5 search still works); saved pages use AES-256-GCM
   with a key derived from the same secret; SQLite temp files are kept in memory. Protects

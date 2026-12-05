@@ -17,10 +17,10 @@ services:
       - "${PORT:-8787}:8787"
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
-      # Encrypts the database and saved pages. Generate with:
-      #   docker run --rm snaffle node dist/cli.js generate-key
-      # Keep a copy in your password manager: without it, the data and backups are unreadable.
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY (see comment above)}
+      # Encrypts the database and saved pages. Leave it unset on first start: the server creates
+      # a key and shows it on the setup page. Then set it here (or as your host's secret) so the
+      # server can unlock its data after a restart. Keep a copy in your password manager.
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       # MAX_CLIP_MB: 64
     volumes:
       # A local Docker volume. The server refuses to start if this ends up on a network

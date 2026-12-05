@@ -2,9 +2,11 @@ import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { config } from '../config.ts';
-import { checkCredentials, createUser } from '../auth/users.ts';
+import { checkCredentials, createUser, validateNewUser } from '../auth/users.ts';
 import { checkSetupCode, checkSetupSession, finishSetup, needsSetup, startSetupSession } from '../auth/setup.ts';
 import { restoreBackup, RestoreError } from '../backup.ts';
+import { persistDatabase } from '../db.ts';
+import { keySource } from '../crypto.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
 import { endSession, startSession } from '../auth/middleware.ts';
 import { finishLogin, startLogin } from '../auth/passkeys.ts';
@@ -35,7 +37,7 @@ const SETUP_COOKIE = 'snaffle_setup';
 const hasSetupSession = (c: Context) => checkSetupSession(getCookie(c, SETUP_COOKIE));
 
 function setupStep2(c: Context, extra: { error?: string; username?: string } = {}, status: 200 | 400 = 200) {
-  return c.html(<SetupPage encryptionKey={config.encryptionKey} {...extra} />, status);
+  return c.html(<SetupPage encryptionKey={config.encryptionKey} keyGenerated={keySource === 'generated'} {...extra} />, status);
 }
 
 authRoutes.get('/setup', (c) => {
@@ -73,6 +75,8 @@ authRoutes.post('/setup', async (c) => {
   if (f.saved_key !== 'yes') return setupStep2(c, { error: 'Confirm you have saved the encryption key.', username: f.username }, 400);
   if ((f.password ?? '') !== (f.password2 ?? '')) return setupStep2(c, { error: "The passwords don't match.", username: f.username }, 400);
   try {
+    validateNewUser(f.username ?? '', f.password ?? ''); // before anything is written to disk
+    persistDatabase(); // first write to disk happens now, encrypted with the key just shown
     const user = await createUser(f.username ?? '', f.password ?? '', true);
     finishSetup();
     deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
@@ -111,6 +115,9 @@ authRoutes.put('/setup/restore', async (c) => {
   if (!needsSetup()) return c.json({ error: 'This server already has an account. Restore only works on a new, empty server.' }, 409);
   if (!hasSetupSession(c) || c.req.header('X-Requested-With') !== 'snaffle') {
     return c.json({ error: 'Setup session expired. Reload the page and enter the setup code again.' }, 401);
+  }
+  if (keySource === 'generated') {
+    return c.json({ error: "Set ENCRYPTION_KEY to your old server's key and restart before restoring." }, 400);
   }
   const body = c.req.raw.body;
   if (!body) return c.json({ error: 'No file was uploaded.' }, 400);

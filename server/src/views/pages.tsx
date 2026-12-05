@@ -62,7 +62,8 @@ export function SetupCodePage({ error }: { error?: string }) {
   );
 }
 
-export function SetupPage({ encryptionKey, error, username }: { encryptionKey: string; error?: string; username?: string }) {
+export function SetupPage(props: { encryptionKey: string; keyGenerated: boolean; error?: string; username?: string }) {
+  const { encryptionKey, keyGenerated, error, username } = props;
   return (
     <Layout title="Set up">
       <section class="setup card">
@@ -71,14 +72,22 @@ export function SetupPage({ encryptionKey, error, username }: { encryptionKey: s
 
         <h2>1. Save your encryption key</h2>
         <p class="hint">
-          This key (the server's <code>ENCRYPTION_KEY</code> setting) encrypts all your clips, notes and backups. Store it in
-          your password manager now. You need it to restore a backup or move to another server, and if it's lost
-          the data can't be recovered by anyone. It won't be shown again.
+          This key encrypts all your clips, notes and backups. Store it in your password manager now. You need it to
+          restore a backup or move to another server, and if it's lost the data can't be recovered by anyone.
         </p>
         <div class="key-box">
           <code id="encryption-key">{encryptionKey}</code>
           <button type="button" class="small" data-copy="#encryption-key">Copy</button>
         </div>
+        {keyGenerated ? (
+          <p class="flash notice">
+            This server created this key just now and holds it only in memory. Add it to your host's settings as a secret
+            environment variable named <code>ENCRYPTION_KEY</code>. Until you do, every page shows a reminder; if the
+            server restarts first, it stays locked until you add the key. Nothing is lost either way.
+          </p>
+        ) : (
+          <p class="hint">This is the <code>ENCRYPTION_KEY</code> already set in this server's settings.</p>
+        )}
 
         <h2>2. Create your account</h2>
         <form method="post" action="/setup" class="stack">
@@ -102,6 +111,12 @@ export function SetupPage({ encryptionKey, error, username }: { encryptionKey: s
         </form>
 
         <div class="divider"><span>or, moving from another server</span></div>
+        {keyGenerated ? (
+          <p class="hint">
+            To restore a backup, this server must use your old server's key: set <code>ENCRYPTION_KEY</code> to that key in
+            your host's settings, restart the server, and come back to this page.
+          </p>
+        ) : (
         <form id="restore-form" class="stack">
           <p class="hint">
             Restore a backup from your old server (Settings → Download backup); your account comes with it. This server
@@ -112,6 +127,7 @@ export function SetupPage({ encryptionKey, error, username }: { encryptionKey: s
           <button type="submit">Restore backup</button>
           <p class="restore-status flash" hidden></p>
         </form>
+        )}
       </section>
     </Layout>
   );
@@ -349,6 +365,7 @@ export function ThemesPage({ user, themes, error, message }: { user: User; theme
 
 export function SettingsPage(props: {
   user: User;
+  pendingKey?: string | null;
   passkeys: Passkey[];
   tokens: ApiToken[];
   passkeysAvailable: boolean;
@@ -360,6 +377,21 @@ export function SettingsPage(props: {
       <section class="narrow">
         <h1>Settings</h1>
         <Flash error={props.error} message={props.message} />
+
+        {props.pendingKey && (
+          <section id="encryption-key-section">
+            <h2>Encryption key: not saved in server settings yet</h2>
+            <p class="flash notice">
+              Add this key to your host's settings as a secret environment variable named <code>ENCRYPTION_KEY</code>, and
+              keep a copy in your password manager. Until you do, a restart locks the server (nothing is lost; it unlocks
+              once the key is set). This section disappears once the server is running with the key in its settings.
+            </p>
+            <div class="key-box">
+              <code id="encryption-key">{props.pendingKey}</code>
+              <button type="button" class="small" data-copy="#encryption-key">Copy</button>
+            </div>
+          </section>
+        )}
 
         <h2>Passkeys</h2>
         {!props.passkeysAvailable && (

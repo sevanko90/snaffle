@@ -26,10 +26,15 @@ export function userCount(): number {
  * (slow, async) hashing and immediately before the insert, so two racing setup requests
  * can't both succeed.
  */
-export async function createUser(username: string, password: string, onlyIfFirst = false): Promise<User> {
-  const name = username.trim();
-  if (!/^[\w.@-]{2,64}$/.test(name)) throw new Error('Username: 2-64 letters, digits, or . _ @ -');
+/** Throws a readable error if the username or password isn't acceptable. */
+export function validateNewUser(username: string, password: string) {
+  if (!/^[\w.@-]{2,64}$/.test(username.trim())) throw new Error('Username: 2-64 letters, digits, or . _ @ -');
   if (password.length < 10) throw new Error('Password must be at least 10 characters');
+}
+
+export async function createUser(username: string, password: string, onlyIfFirst = false): Promise<User> {
+  validateNewUser(username, password);
+  const name = username.trim();
   if (getUserByName(name)) throw new Error(`User "${name}" already exists`);
   const hash = await hashPassword(password);
   if (onlyIfFirst && userCount() > 0) throw new Error('Setup has already been completed');

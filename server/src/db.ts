@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import Database from 'better-sqlite3-multiple-ciphers';
 import { config, dbPath, pagesDir } from './config.ts';
 import { assertLocalFilesystem } from './fscheck.ts';
-import { assertEncryptionKey, unlockDatabase } from './crypto.ts';
+import { assertEncryptionKey, keySource, resolveEncryptionKey, unlockDatabase } from './crypto.ts';
 
 export type DB = Database.Database;
 
@@ -107,11 +107,16 @@ function migrate(db: DB) {
   }
 }
 
-function open(): DB {
-  assertEncryptionKey();
+/** Creates the data folders and refuses network filesystems. Runs at startup, before setup. */
+function prepareDataDir() {
   fs.mkdirSync(config.dataDir, { recursive: true });
   fs.mkdirSync(pagesDir(), { recursive: true });
   assertLocalFilesystem(config.dataDir, config.allowNetworkFs);
+}
+
+function open(): DB {
+  assertEncryptionKey();
+  prepareDataDir();
 
   const db = openEncrypted(dbPath());
   db.exec(`
@@ -137,8 +142,31 @@ export function openEncrypted(file: string, options: { readonly?: boolean } = {}
   }
 }
 
+/**
+ * First run with a generated key: keep the database in memory until the first account is
+ * created, so nothing is written to disk under a key the owner hasn't seen yet. If the server
+ * restarts before then, setup simply starts again with a new key.
+ */
+function openInMemory(): DB {
+  const db = new Database(':memory:');
+  migrate(db);
+  return db;
+}
+
+prepareDataDir();
+resolveEncryptionKey();
+let inMemory = keySource === 'generated' && !fs.existsSync(dbPath());
+
 // `let` so a restore can swap in a new database file; ES module imports see the new value.
-export let db = open();
+export let db = inMemory ? openInMemory() : open();
+
+/** Moves from the in-memory first-run database to the encrypted file on disk. */
+export function persistDatabase() {
+  if (!inMemory) return;
+  db.close();
+  db = open();
+  inMemory = false;
+}
 
 /** Schema version this code expects (number of migrations). */
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -148,6 +176,7 @@ export const SCHEMA_VERSION = MIGRATIONS.length;
  * applies any newer migrations. Used by restore.
  */
 export function replaceDatabase(swapFiles: () => void) {
+  inMemory = false;
   db.close();
   try {
     swapFiles();

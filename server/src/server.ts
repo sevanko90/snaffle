@@ -13,9 +13,13 @@ setInterval(purgeExpiredSessions, 6 * 60 * 60 * 1000).unref();
 
 cleanTempDirs();
 const setupCode = prepareSetup();
+const { keySource } = await import('./crypto.ts');
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
   console.log(`Snaffle listening on :${info.port}  (public URL ${config.origin}, database ${dbPath()})`);
+  if (!setupCode && keySource === 'generated') {
+    console.log('WARNING: ENCRYPTION_KEY is not in the server settings yet. A restart will lock the server. Sign in and see Settings.');
+  }
   if (setupCode) {
     console.log('');
     console.log('  First run: no account exists yet.');
@@ -24,6 +28,10 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' 
     console.log(`      ${setupCode}`);
     console.log('');
     console.log('  (A new code is printed each time the server restarts until setup is done.)');
+    if (keySource === 'generated') {
+      console.log('  No ENCRYPTION_KEY is set, so a new key was created for you. It is shown on the setup');
+      console.log('  page after you enter the code above (deliberately not in this log).');
+    }
     console.log('');
   }
 });
