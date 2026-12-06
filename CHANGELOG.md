@@ -2,6 +2,30 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.2.12 (6 December 2026)
+Tag `server-v0.2.12`.
+
+Setup and sign-in work over plain HTTP on your network, and a smaller image. Works with any Extension from 0.3.3 (0.3.12 recommended).
+
+### Fixes
+- **"Forbidden" on setup and sign-in over plain HTTP** (for example a NAS at `http://nas:8787`). The site's pages told browsers to send no referrer, which also makes them send `Origin: null` on form posts; over HTTP at an address other than `localhost`, that left the server no way to tell the form came from its own page, so it refused every form. Its pages now send the referrer only to themselves (`Referrer-Policy: same-origin`): the check is as strict as before, and other sites still get nothing.
+
+### Changes
+- **Smaller image:** 68 MB to download, down from 81 MB (about 45 MB less on disk). The encrypted-SQLite module now keeps only the build for its platform, not its source and builds for eight platforms, and npm (unused at run time) is left out. Commands stay `node dist/cli.js …`.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.12` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.11...server-v0.2.12
+
 ## Server 0.2.11 (6 December 2026)
 Tag `server-v0.2.11`.
 
