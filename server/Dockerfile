@@ -30,7 +30,8 @@ COPY --from=build /app/server/dist server/dist
 COPY server/static server/static
 COPY server/package.json server/
 RUN mkdir -p /data && chown node:node /data
-USER node
+# Starts as root only to make the data folder usable (a NAS share, a volume created as root),
+# then runs as the folder's owner: see server/src/privileges.ts. Never runs as root.
 VOLUME /data
 EXPOSE 8787
 HEALTHCHECK --interval=60s --timeout=5s CMD wget -qO- http://127.0.0.1:8787/healthz || exit 1

@@ -1,3 +1,4 @@
+import './privileges.ts'; // first: stop being root (see there)
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 

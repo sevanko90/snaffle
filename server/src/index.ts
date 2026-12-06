@@ -1,6 +1,7 @@
 // Entry point. Loads the server inside a try so configuration problems print a clear message,
 // not a stack trace. If data exists but no ENCRYPTION_KEY is set, a locked placeholder server
 // runs instead, explaining what to do.
+import './privileges.ts'; // first: stop being root (see there)
 import { LockedError } from './crypto.ts';
 
 try {
