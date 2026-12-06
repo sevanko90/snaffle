@@ -174,11 +174,6 @@ export function ItemRow({ item }: { item: ItemSummary }) {
     const { text, more } = notePreview(item.note, item.note_words);
     preview = (
       <p class={isNote ? 'item-preview' : 'item-preview item-note'}>
-        {!isNote && (
-          <span class="note-mark" title="Your note">
-            <Icon name="pencil" size={13} />
-          </span>
-        )}
         <span class="text">{richText(text, { truncated: more > 0 })}</span>
         {more > 0 && (
           <a class="more-words" href={`/items/${item.id}`}>
@@ -215,8 +210,9 @@ export function ItemRow({ item }: { item: ItemSummary }) {
           {isNote ? (
             'Note you wrote'
           ) : host ? (
-            <a href={item.url!} target="_blank" rel="noopener noreferrer">
-              {host}
+            <a href={item.url!} target="_blank" rel="noopener noreferrer" title={`Open ${host} (the original page)`}>
+              <span>{host}</span>
+              <Icon name="external" size={12} />
             </a>
           ) : null}
         </div>
