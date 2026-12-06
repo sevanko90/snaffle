@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { config } from '../config.ts';
+import { VERSION } from '../log.ts';
 import type { Env } from '../auth/middleware.ts';
 import { requireApiToken } from '../auth/middleware.ts';
 import { checkCredentials, createApiToken, deleteApiTokenByValue } from '../auth/users.ts';
@@ -35,7 +36,9 @@ apiRoutes.use('/*', async (c, next) => {
   return requireApiToken(c, next);
 });
 
-apiRoutes.get('/me', (c) => c.json({ username: c.var.user.username }));
+// features: what the extension may rely on. "stylesheet-files": stylesheets sent as files may
+// refer to the clip's other files (fonts, images), which the server resolves (Server 0.2.9).
+apiRoutes.get('/me', (c) => c.json({ username: c.var.user.username, version: VERSION, features: ['stylesheet-files'] }));
 
 apiRoutes.post('/auth/logout', (c) => {
   const token = (c.req.header('Authorization') ?? '').slice(7).trim();
