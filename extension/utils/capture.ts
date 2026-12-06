@@ -231,8 +231,11 @@ function shadowRootOf(el: Element): ShadowRoot | null {
   return firefox ?? el.shadowRoot;
 }
 
-/** Where you were scrolled: an element near the top of the screen (not a fixed header), so the
- * saved page can open there. Only once scrolled down; null at the top. */
+/** Where you were: the content block (a post, a comment, a section) at the top of the screen,
+ * so the saved page can jump there. The outermost block that's reasonably wide and starts near
+ * the screen, not the smallest element there: small ones (buttons, icons) may only appear once
+ * the site's scripts run, so they can be missing or empty in the saved copy. Not fixed headers.
+ * Only once scrolled down; null at the top. */
 const SCROLL_MARK = 'snaffle-scrolled-here';
 function scrolledTo(): Element | null {
   if (scrollY < innerHeight / 2) return null;
@@ -243,8 +246,14 @@ function scrolledTo(): Element | null {
     return false;
   };
   for (const y of [0.25, 0.4, 0.6].map((f) => innerHeight * f)) {
-    const el = document.elementsFromPoint(innerWidth / 2, y).find((e) => !e.id && !stuck(e) && e !== document.body && e !== document.documentElement);
-    if (el) return el;
+    const hit = document.elementsFromPoint(innerWidth / 2, y).find((e) => e !== document.body && e !== document.documentElement && !stuck(e));
+    let best: Element | null = null;
+    for (let e: Element | null = hit ?? null; e && e !== document.body; e = e.parentElement) {
+      const rect = e.getBoundingClientRect();
+      if (rect.top < -innerHeight / 2) break;
+      if (rect.width >= innerWidth * 0.3 && rect.height >= 24) best = e;
+    }
+    if (best) return best;
   }
   return null;
 }
@@ -252,7 +261,7 @@ function scrolledTo(): Element | null {
 /** "Where you were" for the saved page: a small pill at the top linking to the scroll mark. It's
  * in its own shadow root so the site's CSS can't restyle it, and fades out as you scroll (in
  * browsers with scroll-driven animations; elsewhere it stays). */
-function jumpLink(): HTMLElement {
+function jumpLink(target: string): HTMLElement {
   const doc = document.implementation.createHTMLDocument('');
   const host = doc.createElement('div');
   host.setAttribute('id', 'snaffle-jump');
@@ -265,7 +274,8 @@ function jumpLink(): HTMLElement {
       a { animation: fade linear both; animation-timeline: scroll(root); animation-range: 0 240px; }
       @keyframes fade { to { opacity: 0; visibility: hidden; } }
     }
-  </style><a href="#${SCROLL_MARK}" target="_self">↓ Where you were when you clipped this</a></template>`;
+  </style><a target="_self">↓ Where you were when you clipped this</a></template>`;
+  host.querySelector('template')!.content.querySelector('a')!.setAttribute('href', `#${encodeURIComponent(target)}`);
   return host;
 }
 
@@ -280,7 +290,8 @@ async function snapshot(budget: Budget): Promise<string> {
   const copies = Array.from(root.querySelectorAll('*'));
   const here = scrolledTo();
   const marked = here ? copies[originals.indexOf(here)] : undefined;
-  marked?.setAttribute('id', SCROLL_MARK);
+  // A block with an id keeps it (the site's CSS may use it); the link goes there instead.
+  if (marked && !marked.id) marked.setAttribute('id', SCROLL_MARK);
   const tasks: Promise<void>[] = [];
   /** Images, archived after everything else in order of distance from the screen: if the clip
    * runs out of room, it's the far-away ones that are left out. */
@@ -511,7 +522,7 @@ async function snapshot(budget: Budget): Promise<string> {
     head.appendChild(style);
   }
 
-  if (marked) root.querySelector('body')?.append(jumpLink());
+  if (marked) root.querySelector('body')?.append(jumpLink(marked.id));
 
   const charset = inert.createElement('meta');
   charset.setAttribute('charset', 'utf-8');
