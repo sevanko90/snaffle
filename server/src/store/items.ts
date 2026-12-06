@@ -21,6 +21,8 @@ export type Item = {
   host: string | null;
   /** JSON list of {url, reason} for parts of the page that couldn't be archived. */
   missing: string | null;
+  /** Archived site icon (an asset id), or null. */
+  icon_asset: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -29,7 +31,7 @@ export type MissingAsset = { url: string; reason: string };
 
 export type ItemSummary = Pick<
   Item,
-  'id' | 'kind' | 'folder_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'created_at'
+  'id' | 'kind' | 'folder_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'icon_asset' | 'created_at'
 > & {
   folder_name: string | null;
   folder_color: string | null;
@@ -88,7 +90,7 @@ function kindClause(kind: ItemKind | undefined, params: (string | number)[]) {
 }
 
 const SUMMARY_COLUMNS = `i.id, i.kind, i.folder_id, t.name AS folder_name, t.color AS folder_color, t.icon AS folder_icon, i.title, i.url, i.site_name,
-  i.excerpt, substr(i.note, 1, 400) AS note, i.created_at`;
+  i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.created_at`;
 
 export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMore: boolean } {
   const limit = Math.min(opts.limit ?? 50, 200);
@@ -148,6 +150,8 @@ export type NewClip = {
   html?: string | null;
   assets?: UploadedAsset[];
   missing?: MissingAsset[];
+  /** The site's icon: a "snaffle-asset:<ref>" placeholder for one of the assets. */
+  icon?: string | null;
 };
 
 /** Placeholders the extension writes into the snapshot for each archived file. */
@@ -171,13 +175,17 @@ export function createClip(clip: NewClip): number {
     return asset ? `asset/${asset.id}` : 'about:blank';
   }) : null;
 
+  const iconRef = clip.icon?.match(/^snaffle-asset:([A-Za-z0-9_-]{1,32})$/)?.[1];
+  const iconFile = iconRef ? clip.assets?.find((a) => a.ref === iconRef) : undefined;
+  const iconAsset = iconFile && /^image\//.test(iconFile.mime) ? (byRef.get(iconFile.ref)?.id ?? null) : null;
+
   const page = html ? savePage(html) : null;
   try {
     return tx(() => {
       const { lastInsertRowid } = udb()
         .prepare(
-          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing)
-           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset)
+           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           clip.folderId ?? null,
@@ -192,6 +200,7 @@ export function createClip(clip: NewClip): number {
           page?.file ?? null,
           page?.bytes ?? null,
           clip.missing?.length ? JSON.stringify(clip.missing.slice(0, 500)) : null,
+          iconAsset,
         );
       const id = Number(lastInsertRowid);
       const link = udb().prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');

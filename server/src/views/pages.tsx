@@ -3,7 +3,7 @@ import type { Folder, FolderWithCount } from '../store/folders.ts';
 import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
-import { DefaultSubmit, Icon, ItemRows, LookPicker, Logo, FolderChip, FolderSelect, Tile } from './components.tsx';
+import { DefaultSubmit, Icon, ItemRows, LookPicker, Logo, FolderChip, FolderSelect, SiteIcon, Tile } from './components.tsx';
 import { formatBytes, formatDate, formatDateTime, hostname, richText, timeAgo } from './util.ts';
 
 type User = { id: number; username: string; role: string };
@@ -323,7 +323,10 @@ export function ItemPage(props: { user: User; item: Item; folders: Folder[]; arc
           <div class="band">
             <div class="band-meta">
               {isClip && item.url && (
-                <a href={item.url} target="_blank" rel="noopener noreferrer">{hostname(item.url)} ↗</a>
+                <a class="site-link" href={item.url} target="_blank" rel="noopener noreferrer">
+                  <SiteIcon item={item} host={hostname(item.url)} />
+                  {hostname(item.url)} ↗
+                </a>
               )}
               {item.byline && <span>By {item.byline}</span>}
               {isClip && item.page_bytes && (

@@ -55,6 +55,14 @@ export function DefaultSubmit() {
   return <button type="submit" class="default-submit" tabindex={-1} aria-hidden="true">Save</button>;
 }
 
+// --- site icons ------------------------------------------------------------------------------
+
+/** A clip's site icon, archived when it was clipped; the site's first letter if there's none. */
+export function SiteIcon({ item, host }: { item: { id: number; icon_asset: string | null }; host: string | null }) {
+  if (item.icon_asset) return <img class="site-icon" src={`/items/${item.id}/icon`} alt="" width={16} height={16} loading="lazy" />;
+  return <span class="site-icon letter" aria-hidden="true">{(host ?? '?').charAt(0).toUpperCase()}</span>;
+}
+
 // --- folder dropdown ----------------------------------------------------------------------------
 
 /**
@@ -135,7 +143,10 @@ export function ItemRow({ item, folders }: { item: ItemSummary; folders: Folder[
         </a>
         <div class="item-meta">
           {host ? (
-            <a href={item.url!} target="_blank" rel="noopener noreferrer">{host}</a>
+            <a class="site-link" href={item.url!} target="_blank" rel="noopener noreferrer">
+              <SiteIcon item={item} host={host} />
+              {host}
+            </a>
           ) : (
             <span>{item.kind === 'note' ? 'Note' : ''}</span>
           )}

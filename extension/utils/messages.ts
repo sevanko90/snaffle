@@ -10,6 +10,8 @@ export type CapturedPage = {
   html: string;
   /** Parts the page itself couldn't archive (e.g. video), reported by the capture script. */
   missing: MissingAsset[];
+  /** The site's icon, archived: a "snaffle-asset:<ref>" placeholder, or null if there's none. */
+  icon: string | null;
 };
 
 export type MissingAsset = { url: string; reason: string };
@@ -45,7 +47,13 @@ export type ClipProgress = { type: 'progress'; phase: 'reading' | 'files' | 'upl
  * "text" returns the text (stylesheets). "asset" keeps the bytes in the background for upload
  * and returns a "snaffle-asset:<ref>" placeholder to put in the snapshot.
  */
-export type FetchRequest = { type: 'fetch-asset'; url: string; as: 'text' | 'asset' };
+export type FetchRequest = {
+  type: 'fetch-asset';
+  url: string;
+  as: 'text' | 'asset';
+  /** Don't list a failure as a missing part (the site icon: the page itself doesn't show it). */
+  quiet?: boolean;
+};
 export type FetchResult = { ok: true; value: string } | { ok: false; error: string };
 /** Content script -> background: keep a stylesheet the capture made (styles web components set
  * from script) as an archived file. Replies like FetchRequest with a placeholder. */
