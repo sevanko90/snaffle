@@ -208,6 +208,8 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   /* The list makes room: no folder column; the open clip is marked. */
   .pane-on .items-head, .pane-on .item { grid-template-columns: 18px minmax(0, 1fr) 70px; }
   .pane-on .items-head .col-folder, .pane-on .item-folder { display: none; }
+  .pane-on .item { cursor: pointer; }
+  .pane-on .item:hover { background: var(--hover); }
   .pane-on .item[aria-current] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 }
 /* Not much room: the sidebar becomes a rail of folder tiles (names on hover). */
