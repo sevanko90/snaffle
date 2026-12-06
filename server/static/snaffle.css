@@ -152,40 +152,40 @@ button:disabled, .button[aria-disabled='true'] { opacity: 0.6; cursor: wait; tra
 .tile.md { width: 24px; height: 24px; }
 .tile.lg { width: 36px; height: 36px; border-radius: var(--radius); }
 [data-color=amber] { --tile-bg: #f6e6c8; --tile-fg: #7a4f0a; }
-[data-color=red] { --tile-bg: #f7dedb; --tile-fg: #96302a; }
-[data-color=pink] { --tile-bg: #f8dfe9; --tile-fg: #8c2456; }
+[data-color=red] { --tile-bg: #fbdcd2; --tile-fg: #a3301b; }
+[data-color=pink] { --tile-bg: #f8d3f0; --tile-fg: #9c1a78; }
 [data-color=purple] { --tile-bg: #e8e0f5; --tile-fg: #53378a; }
-[data-color=blue] { --tile-bg: #dbe8f5; --tile-fg: #1f4f80; }
-[data-color=teal] { --tile-bg: #d5ecea; --tile-fg: #145c58; }
+[data-color=blue] { --tile-bg: #dce5fd; --tile-fg: #2446a8; }
+[data-color=teal] { --tile-bg: #c8eeee; --tile-fg: #0a6467; }
 [data-color=green] { --tile-bg: #dcefd9; --tile-fg: #2c6124; }
 [data-color=grey] { --tile-bg: #e9e6df; --tile-fg: #4a4e54; }
 @media (prefers-color-scheme: dark) {
   [data-color=amber] { --tile-bg: #7a4f0a; --tile-fg: #f6e6c8; }
-  [data-color=red] { --tile-bg: #96302a; --tile-fg: #f7dedb; }
-  [data-color=pink] { --tile-bg: #8c2456; --tile-fg: #f8dfe9; }
+  [data-color=red] { --tile-bg: #a3301b; --tile-fg: #fbdcd2; }
+  [data-color=pink] { --tile-bg: #9c1a78; --tile-fg: #f8d3f0; }
   [data-color=purple] { --tile-bg: #53378a; --tile-fg: #e8e0f5; }
-  [data-color=blue] { --tile-bg: #1f4f80; --tile-fg: #dbe8f5; }
-  [data-color=teal] { --tile-bg: #145c58; --tile-fg: #d5ecea; }
+  [data-color=blue] { --tile-bg: #2446a8; --tile-fg: #dce5fd; }
+  [data-color=teal] { --tile-bg: #0a6467; --tile-fg: #c8eeee; }
   [data-color=green] { --tile-bg: #2c6124; --tile-fg: #dcefd9; }
   [data-color=grey] { --tile-bg: #4a4e54; --tile-fg: #e9e6df; }
 }
 
 /* The icon grid takes the colour chosen above it. */
 .look-picker:has([name=color][value=amber]:checked) { --tile-bg: #f6e6c8; --tile-fg: #7a4f0a; }
-.look-picker:has([name=color][value=red]:checked) { --tile-bg: #f7dedb; --tile-fg: #96302a; }
-.look-picker:has([name=color][value=pink]:checked) { --tile-bg: #f8dfe9; --tile-fg: #8c2456; }
+.look-picker:has([name=color][value=red]:checked) { --tile-bg: #fbdcd2; --tile-fg: #a3301b; }
+.look-picker:has([name=color][value=pink]:checked) { --tile-bg: #f8d3f0; --tile-fg: #9c1a78; }
 .look-picker:has([name=color][value=purple]:checked) { --tile-bg: #e8e0f5; --tile-fg: #53378a; }
-.look-picker:has([name=color][value=blue]:checked) { --tile-bg: #dbe8f5; --tile-fg: #1f4f80; }
-.look-picker:has([name=color][value=teal]:checked) { --tile-bg: #d5ecea; --tile-fg: #145c58; }
+.look-picker:has([name=color][value=blue]:checked) { --tile-bg: #dce5fd; --tile-fg: #2446a8; }
+.look-picker:has([name=color][value=teal]:checked) { --tile-bg: #c8eeee; --tile-fg: #0a6467; }
 .look-picker:has([name=color][value=green]:checked) { --tile-bg: #dcefd9; --tile-fg: #2c6124; }
 .look-picker:has([name=color][value=grey]:checked) { --tile-bg: #e9e6df; --tile-fg: #4a4e54; }
 @media (prefers-color-scheme: dark) {
   .look-picker:has([name=color][value=amber]:checked) { --tile-bg: #7a4f0a; --tile-fg: #f6e6c8; }
-  .look-picker:has([name=color][value=red]:checked) { --tile-bg: #96302a; --tile-fg: #f7dedb; }
-  .look-picker:has([name=color][value=pink]:checked) { --tile-bg: #8c2456; --tile-fg: #f8dfe9; }
+  .look-picker:has([name=color][value=red]:checked) { --tile-bg: #a3301b; --tile-fg: #fbdcd2; }
+  .look-picker:has([name=color][value=pink]:checked) { --tile-bg: #9c1a78; --tile-fg: #f8d3f0; }
   .look-picker:has([name=color][value=purple]:checked) { --tile-bg: #53378a; --tile-fg: #e8e0f5; }
-  .look-picker:has([name=color][value=blue]:checked) { --tile-bg: #1f4f80; --tile-fg: #dbe8f5; }
-  .look-picker:has([name=color][value=teal]:checked) { --tile-bg: #145c58; --tile-fg: #d5ecea; }
+  .look-picker:has([name=color][value=blue]:checked) { --tile-bg: #2446a8; --tile-fg: #dce5fd; }
+  .look-picker:has([name=color][value=teal]:checked) { --tile-bg: #0a6467; --tile-fg: #c8eeee; }
   .look-picker:has([name=color][value=green]:checked) { --tile-bg: #2c6124; --tile-fg: #dcefd9; }
   .look-picker:has([name=color][value=grey]:checked) { --tile-bg: #4a4e54; --tile-fg: #e9e6df; }
 }
