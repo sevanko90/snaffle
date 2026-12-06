@@ -198,6 +198,10 @@ assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Cache-Control', 'private, max-age=31536000, immutable');
     c.header('Referrer-Policy', 'no-referrer');
+    // The saved page runs in a sandbox with no origin, so its font requests are cross-origin,
+    // and browsers only use cross-origin fonts with this header. It grants nothing new: these
+    // addresses already work without a cookie (see above).
+    c.header('Access-Control-Allow-Origin', '*');
     return c.body(new Uint8Array(asset.content));
   });
 });

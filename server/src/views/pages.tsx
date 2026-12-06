@@ -390,12 +390,14 @@ export function ItemPage(props: { user: User; item: Item; folders: Folder[]; arc
                 </ul>
               </details>
             )}
-            <iframe
-              src={pageUrl}
-              sandbox="allow-popups allow-popups-to-escape-sandbox"
-              referrerpolicy="no-referrer"
-              title="Saved copy of the page"
-            ></iframe>
+            <div class="frame-viewport" data-snapshot-frame>
+              <iframe
+                src={pageUrl}
+                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                referrerpolicy="no-referrer"
+                title="Saved copy of the page"
+              ></iframe>
+            </div>
           </section>
         )}
         {isClip && !item.page_file && item.text && (

@@ -140,7 +140,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .missing p { margin: 8px 0 0; }
 .missing ul { margin: 6px 0 0; padding-left: 1.2rem; font-size: 0.85rem; max-height: 14rem; overflow: auto; }
 .missing-url { overflow-wrap: anywhere; }
-.snapshot iframe { display: block; width: 100%; height: 75vh; border: 0; background: #fff; margin-top: 14px; border-top: 1px solid var(--line); }
+.snapshot .frame-viewport { position: relative; height: 75vh; overflow: hidden; margin-top: 14px; border-top: 1px solid var(--line); background: #fff; }
+/* Without JavaScript the page renders at the card's width; app.js scales a desktop-width render to fit. */
+.snapshot iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; transform-origin: 0 0; }
 .saved-text { white-space: pre-wrap; padding: 22px; }
 
 /* --- folders page --- */

@@ -112,31 +112,25 @@ function cssFromRules(sheet: CSSStyleSheet): string | null {
 
 // --- the snapshot ----------------------------------------------------------------------------
 
-// Lazy-loading scripts keep an image's real address in an attribute until it scrolls into view,
-// and the site's CSS often hides it (and shows a spinner) until then. The snapshot has no
-// scripts, so images you hadn't scrolled to would stay hidden: archive the real image and mark
-// it loaded, the way the script would have.
-const LAZY_SRC_ATTRS = ['data-src', 'data-lazy-src', 'data-original', 'data-lazy', 'data-url', 'data-echo'];
-const LAZY_CLASS = /(^|\s)(lazyload|lazyloading|lazy|lazy-load|b-lazy|js-lazy)(\s|$)/;
+// Lazy-loading scripts (lazysizes and look-alikes) keep an image's real address in data-src
+// until it scrolls into view, and sites hide it until the script marks it "lazyloaded". The
+// snapshot has no scripts, so take the real address and mark it loaded the way lazysizes would.
+const LAZY_SRC_ATTRS = ['data-src', 'data-lazy-src', 'data-original'];
+const LAZY_CLASS = /(^|\s)(lazyload|lazyloading)(\s|$)/;
 
 function markLoaded(img: Element) {
-  const classes = (img.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
-  const kept = classes.filter((c) => !/^(lazyload|lazyloading|lazy-loading|is-loading)$/.test(c));
-  // lazysizes' "done" class, plus the names other common libraries use.
-  img.setAttribute('class', [...new Set([...kept, 'lazyloaded', 'loaded', 'is-loaded', 'b-loaded'])].join(' '));
-  for (const name of LAZY_SRC_ATTRS) img.removeAttribute(name);
-  img.removeAttribute('data-srcset');
-  // Some sites hide lazy images inline until loaded.
-  const style = img.getAttribute('style') ?? '';
-  if (/opacity\s*:\s*0(\D|$)|visibility\s*:\s*hidden/i.test(style)) {
-    img.setAttribute('style', `${style};opacity:1;visibility:visible`);
-  }
+  const classes = (img.getAttribute('class') ?? '').split(/\s+/).filter((c) => c && c !== 'lazyload' && c !== 'lazyloading');
+  img.setAttribute('class', [...classes, 'lazyloaded'].join(' '));
 }
 
 async function snapshot(budget: Budget): Promise<string> {
   const base = document.baseURI;
   const originals = Array.from(document.documentElement.querySelectorAll('*'));
-  const root = document.documentElement.cloneNode(true) as HTMLElement;
+  // Copy into a detached document: there, images don't load and the page's inline handlers
+  // never run. (A copy inside the live page would try to load the temporary snaffle-asset:
+  // addresses, and handlers like onerror="this.src='spinner.png'" would overwrite them.)
+  const inert = document.implementation.createHTMLDocument('');
+  const root = inert.importNode(document.documentElement, true) as HTMLElement;
   const copies = Array.from(root.querySelectorAll('*'));
   const tasks: Promise<void>[] = [];
 
@@ -156,7 +150,7 @@ async function snapshot(budget: Budget): Promise<string> {
       copy.removeAttribute('srcset');
       copy.removeAttribute('sizes');
       copy.removeAttribute('loading');
-      if (lazy || LAZY_CLASS.test(copy.getAttribute('class') ?? '')) markLoaded(copy);
+      if (LAZY_CLASS.test(copy.getAttribute('class') ?? '')) markLoaded(copy);
       if (src) {
         copy.setAttribute('src', src);
         if (/^https?:/i.test(src)) {
@@ -183,7 +177,7 @@ async function snapshot(budget: Budget): Promise<string> {
       copy.querySelectorAll('source').forEach((s) => s.remove());
     } else if (orig instanceof HTMLCanvasElement) {
       try {
-        const img = document.createElement('img');
+        const img = inert.createElement('img');
         img.src = orig.toDataURL();
         img.width = orig.width;
         img.height = orig.height;
@@ -213,7 +207,7 @@ async function snapshot(budget: Budget): Promise<string> {
       tasks.push(
         (async () => {
           const css = (await fetchAsset(href, 'text', budget)) ?? (sheet ? cssFromRules(sheet) : null);
-          const style = document.createElement('style');
+          const style = inert.createElement('style');
           if (media && media !== 'all') style.setAttribute('media', media);
           style.textContent = css ? await inlineCss(css, href, budget) : '';
           copy.replaceWith(style);
@@ -278,19 +272,19 @@ async function snapshot(budget: Budget): Promise<string> {
 
   // Constructed stylesheets (used by some frameworks) aren't in the DOM at all.
   const adopted = document.adoptedStyleSheets ?? [];
-  const head = root.querySelector('head') ?? root.insertBefore(document.createElement('head'), root.firstChild);
+  const head = root.querySelector('head') ?? root.insertBefore(inert.createElement('head'), root.firstChild);
   for (const sheet of adopted) {
     const css = cssFromRules(sheet);
     if (!css) continue;
-    const style = document.createElement('style');
+    const style = inert.createElement('style');
     style.textContent = await inlineCss(css, base, budget);
     head.appendChild(style);
   }
 
-  const charset = document.createElement('meta');
+  const charset = inert.createElement('meta');
   charset.setAttribute('charset', 'utf-8');
   head.prepend(charset);
-  const source = document.createElement('meta');
+  const source = inert.createElement('meta');
   source.setAttribute('name', 'snaffle-source');
   source.setAttribute('content', location.href);
   head.appendChild(source);

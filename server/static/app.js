@@ -335,9 +335,41 @@ document.addEventListener('toggle', (event) => {
   }
 }, true);
 
+// --- saved-page preview: show the page as it looks on a laptop, scaled to fit the card ---------
+// Sites are responsive, so a card-width frame would get their tablet layout. On wide screens the
+// frame renders at desktop width and is scaled down; on narrow ones (phones) it renders at the
+// real width, so the site's own mobile layout stays readable.
+const DESKTOP_WIDTH = 1280;
+const SCALE_FROM = 700;
+function fitSnapshot(viewport) {
+  const frame = viewport.querySelector('iframe');
+  if (!frame) return;
+  const width = viewport.clientWidth;
+  const height = viewport.clientHeight;
+  if (width < SCALE_FROM || width >= DESKTOP_WIDTH) {
+    frame.style.width = '100%';
+    frame.style.height = '100%';
+    frame.style.transform = '';
+    return;
+  }
+  const scale = width / DESKTOP_WIDTH;
+  frame.style.width = `${DESKTOP_WIDTH}px`;
+  frame.style.height = `${height / scale}px`;
+  frame.style.transform = `scale(${scale})`;
+}
+function initSnapshots(root) {
+  root.querySelectorAll('[data-snapshot-frame]').forEach((viewport) => {
+    if (viewport.dataset.fitted) return;
+    viewport.dataset.fitted = '1';
+    fitSnapshot(viewport);
+    new ResizeObserver(() => fitSnapshot(viewport)).observe(viewport);
+  });
+}
+
 function enhance(root) {
   root.querySelectorAll('[data-folder-select]').forEach(enhanceFolderSelect);
   initLookPickers(root);
+  initSnapshots(root);
 }
 enhance(document);
 // Rows and results that htmx swaps in.
