@@ -1,0 +1,330 @@
+# Changelog
+
+Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
+
+## Extension 0.3.11 (6 December 2026)
+Tag `extension-v0.3.11`.
+
+Smaller clips (especially in Safari), and Safari no longer fails on big pages.
+
+### Changes
+- **Images you can't see aren't saved.** A saved page runs no scripts, so images it can never show (a carousel's other slides, closed menus, lightboxes and pop-ups) now get an empty stand-in of the same size instead of a file; the page lays out exactly as before. Images in a row you can scroll sideways are still kept. A watch shop page went from 9.6 MB to 3.5 MB.
+- **Safari: transparent photos kept as JPEG.** Safari can't write WebP, so transparent product photos (cut-out watches, for example) stayed as large PNGs. They're now laid onto the plain colour behind them on the page and kept as JPEG, which looks the same in the saved page. Over a picture or gradient they stay PNG.
+- **The note gets the cursor** when the popup opens; the title is filled in from the page as before.
+
+### Fixes
+- Safari: big pages could fail with "Couldn't read this page (no reply from the page)". The page now answers straight away and sends what it read separately, however long its files take.
+- The main picture is no longer skipped when its description mentions "icons" (LEGO's Icons range, for example).
+- Safari: no time wasted re-encoding images that could only come out as PNG again.
+
+### Needs
+Server 0.2.3 or later. Main pictures in the library need Server 0.2.8.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.10...extension-v0.3.11
+
+## Server 0.2.8 (6 December 2026)
+Tag `server-v0.2.8`.
+
+Pictures in the library, a smoother reading pane, and compacting databases from the admin page. Goes with **Extension 0.3.10** (but works with 0.3.3 and later).
+
+### New
+- **Main picture in the library.** Clips show their main picture (the product photo or lead image) as a small square at the end of the title column. The extension picks it while clipping, from Extension 0.3.10; older clips, notes and pages without a suitable picture show none.
+- **Compact databases (admin).** Deleting clips leaves empty space inside a user's database that isn't given back to the disk. The admin page now shows how much is empty, in total and for each user, and a **Compact** button rebuilds the databases without it. As before, the admin page shows sizes only, never anyone's clips.
+
+### Changes
+- **Reading pane:** clicking anywhere in a row opens the clip, not just its title; turning the pane on opens the first clip in the list; the close button is gone (the Reading pane switch turns it off).
+
+### Database
+Adds one column (`hero_asset`, the main picture) to each user's database, empty for existing clips. Additive: older server versions keep working on it.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.8` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.7...server-v0.2.8
+
+## Extension 0.3.10 (6 December 2026)
+Tag `extension-v0.3.10`.
+
+Main pictures for the library, and smaller clips.
+
+### New
+- **Main picture.** While clipping, the extension picks the page's main picture for the library: a large image near the top of the page's content, preferring a carousel's shown slide and the page's own share image; never a logo, banner, icon, or anything in the site's header, menu or footer. Pictures over 100 KB get a small copy for the list. Shown by **Server 0.2.8**; older servers ignore it.
+
+### Changes
+- **More images shrunk.** Images that hadn't loaded when you clipped (lazy-loaded further down, hidden slides and pop-ups) were kept at full size; they're now sized by the space they take on the page. Images in a closed lightbox or pop-up count as hidden and get a small copy.
+- **PNG photos kept as JPEG.** Sites often save photos as PNG, several times bigger than needed. Large PNGs (over 100 KB) are now kept as JPEG, or WebP if they have transparency (in Safari, which can't write WebP, those stay PNG), but only when that makes them at most half the size: graphics such as screenshots and text stay PNG, untouched.
+
+Re-clipping pages with these fixes: a Reddit thread went from 6.3 MB of images to 1.2 MB, a watch shop page from 8.2 MB to 3.5 MB, an outdoor shop's product page from 3.1 MB to 1.3 MB.
+
+### Fixes
+- A tab clipped before the extension updated kept clipping with the old version until the tab was reloaded. Each clip now uses the current version.
+
+### Needs
+Server 0.2.3 or later. Main pictures in the library need **Server 0.2.8**.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.9...extension-v0.3.10
+
+## Server 0.2.7 (6 December 2026)
+Tag `server-v0.2.7`.
+
+A new clip page and a reading pane in the library. Goes with **Extension 0.3.9** (but works with 0.3.3 and later).
+
+### New
+- **Reading pane.** A "Reading pane" switch above the library list (remembered, on wide screens) opens clips beside the list instead of on their own page. Previous and next step through the list; editing, moving and deleting happen in the pane and the list updates. The folder sidebar stays (as a narrow rail of folder icons on smaller screens), and the list marks the open clip.
+- **Redesigned clip page.** The clip leads instead of a form: site icon, title, site, date and size at the top; the folder as a chip that saves when you change it; your note in a soft box with an edit button. Save and Cancel appear only once you change something. Below, the clip in a card with a switch between **Page as saved** and **Readable text**, the incomplete parts (Details), and Open full size.
+- **Wider saved page.** The clip page uses the window's width, so the saved page shows at (nearly) real size on a wide screen; details and readable text keep a comfortable width.
+
+### Changes
+- In the library, the site under each clip's title shows as a link (with an arrow) to the original page; the pen icon before each note is gone.
+- Long titles wrap on the clip page instead of being cut off.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.7` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.6...server-v0.2.7
+
+## Extension 0.3.9 (6 December 2026)
+Tag `extension-v0.3.9`.
+
+Smaller clips: images are kept at the size they were shown at.
+
+### Changes
+- **Images shrunk to the size shown.** Sites often send photos far bigger than the space they fill. Each image is now kept at twice the size it was shown (sharp on high-resolution screens and in print), never below 320 px. Images the saved copy can't show (other carousel slides, closed tabs and menus) get a small copy. SVG, GIF, animated images and images already about the right size are left as they are. Photos stay JPEG; others become WebP (PNG in Safari).
+- Images are shrunk before they count against a clip's 10 MB, so more of a big page fits; very large images that can be shrunk are now kept instead of skipped.
+
+A product page with oversized photos came out about 30% smaller; sites that already send right-sized images (TAG Heuer, for example) change little.
+
+### Needs
+Server 0.2.3 or later. The new clip page and reading pane come with **Server 0.2.7**.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.8...extension-v0.3.9
+
+## Server 0.2.6 (6 December 2026)
+Tag `server-v0.2.6`.
+
+A small one. Goes with **Extension 0.3.8**.
+
+### Changes
+- **Clipping a page again starts in the same folder.** The extension's "already clipped" lookup now includes the folder's id, so Extension 0.3.8 can pick the folder that page's latest clip is in. (Older extensions ignore it; with older servers, 0.3.8 matches the folder by name.)
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.6` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.5...server-v0.2.6
+
+## Extension 0.3.8 (6 December 2026)
+Tag `extension-v0.3.8`.
+
+Carousels, clip sizes, and folders when clipping a page again.
+
+### Changes
+- **Carousels save their first photo.** Product pages whose photo gallery is a sliding carousel saved a copy of the last photo instead of the first. Now a clip shows the carousel's first photo (the main product image), even if you'd moved along. Other boxes the page had scrolled keep the position they had when you clipped.
+- **Clipping a page again starts in the same folder** as that page's latest clip (if the folder still exists). Pages you haven't clipped still start in the last folder you used. Picking a folder yourself always wins.
+- **Big pages clip faster.** Once a clip is close to its 10 MB limit, images that won't fit are no longer downloaded and then thrown away. They're listed as missing on the clip's page, as before.
+
+### Behind the scenes
+- A regression suite (`e2e/`) now checks page capture against test pages: lazy-loaded images, fonts, web components, carousels, the size limit, "Where you were", and more. It runs on pull requests that change the extension.
+
+### Needs
+Server 0.2.3 or later. Same folder when clipping again works best with **Server 0.2.6** (older servers: matched by folder name).
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.7...extension-v0.3.8
+
+## Server 0.2.5 (6 December 2026)
+Tag `server-v0.2.5`.
+
+A big one: a new library, PDF export, site icons, and links in notes. Goes with **Extension 0.3.7**.
+
+### New
+- **A new library and search.** One compact row per clip or note: title with the site's icon, the site underneath, and up to two lines of your note (line breaks kept, with "+N more words" when it's longer). Clips without a note show the start of the clip. Folder and date sit in lined-up columns. Works on a phone too.
+- **Pages.** 20 per page, with "Showing 21–40 of 248 · page 2 of 13" and page numbers, instead of Load more.
+- **Move or delete several at once.** Tick clips (or the whole page) and a bar appears at the bottom: Move to folder, or Delete.
+- **Search says how many matched**: "12 results for “sourdough”", updated as you type.
+- **Export a clip as PDF.** "Export PDF" on a clip opens a print page with the clip's details (title, site, date, folder, address, your note) and either its readable text or the page as saved. "Save as PDF" is in the print dialog.
+- **Site icons** for clips, in the library, search and on the clip page (for clips made with Extension 0.3.7; older clips show the site's first letter).
+- **Links in notes.** Web addresses in notes (including bare `www.` ones) are clickable, on the clip page and in the library.
+- **New folder icons**: tech, news, cooking and magic. The croissant is now a chef's hat.
+
+### Changes
+- **Folder colours** red, pink, blue and teal are easier to tell apart. Existing folders pick up the new colours.
+- A clip page's title is a little bolder; fields, buttons and dropdowns are slightly smaller and squarer.
+
+### Database
+One new column (for site icons), added automatically on start. Older server versions still run on the updated database.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.5` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.3...server-v0.2.5
+
+## Extension 0.3.7 (6 December 2026)
+Tag `extension-v0.3.7`.
+
+A refreshed popup, site icons, and better text for PDF export.
+
+### New
+- **Redesigned popup.** If you've clipped the page before, a band at the top says so, with the folder and an Open link. The note comes before the folder, and the controls are a little more compact.
+- **The Snaffle name opens your Snaffle website** (the selected server, if you have more than one), shown by an arrow after the name.
+- **Site icons.** Clips now save the site's icon, which the website shows in the library, search and on the clip page.
+- **Paragraphs kept.** Clipped articles keep their paragraph breaks in the saved text, so the readable PDF export (Server 0.2.5) comes out in paragraphs. Clips made before this print as one block.
+- **New folder icons and colours** to match Server 0.2.5.
+
+### Needs
+Server 0.2.3 or later. Site icons and the PDF export need **Server 0.2.5**.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.6...extension-v0.3.7
+
+## Extension 0.3.6 (6 December 2026)
+Tag `extension-v0.3.6`.
+
+A small fix to the "Where you were" link added in 0.3.5.
+
+### Fixes
+- **"Where you were" now jumps to the right place.** On some pages (Reddit threads, for one), the link went nowhere, because it pointed at a button or icon that doesn't exist in the saved copy. It now points at the post, comment or section you were looking at.
+
+Clips saved with 0.3.5 keep their old link; clip the page again to get the fixed one.
+
+### Needs
+Server 0.2.3 or later, as for 0.3.5.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.5...extension-v0.3.6
+
+## Server 0.2.3 (6 December 2026)
+Tag `server-v0.2.3`.
+
+A small release to go with **Extension 0.3.5**.
+
+- Serves the stylesheets the extension now saves for web components (as `text/css`). Without this, pages built from web components and clipped with Extension 0.3.5 look unstyled.
+
+No database changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.3` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Sliplane: redeploy the service.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.2...server-v0.2.3
+
+## Extension 0.3.5 (6 December 2026)
+Tag `extension-v0.3.5`.
+
+Clips now look like the page you saw, even on sites built from web components, and they stay a sensible size.
+
+### What's new
+
+**Pages built from web components now clip properly.** Many modern sites (MDN, Reddit, MSN, plenty of shops) build their menus, cards and feeds from web components, whose insides used to be left out of the saved copy. You'd get dropdown menus drawn open over the article, unstyled lists, or an empty feed. They're saved now, and styles shared between components are stored once rather than copied into each one.
+
+**Clips focus on what's on screen.** A clip is for what you're looking at, plus a little either side:
+- Stylesheets and fonts are saved first, then images, nearest the screen first.
+- Each clip's files are capped at 10 MB. On a very image-heavy page, the far-away images are the ones left out (listed on the clip as usual). Files over 5 MB still ask first, and any you tick come on top.
+- Web components more than three screens away aren't saved.
+
+**Only what the page actually uses.** Sites' stylesheets often list a whole icon library and every font in every format and alphabet. Snaffle now saves just the icons and backgrounds the page is showing and the fonts it loaded. One shop page went from 27 MB and 613 files to under 10 MB.
+
+**Progress while clipping.** The popup shows what's happening: reading the page, saving files (with a count and a bar), then uploading. No more wondering whether it's stuck.
+
+**"Where you were."** If you'd scrolled down before clipping, the saved page still opens at the top, with a small link that jumps to where you were. Handy for feeds and long threads.
+
+### Fixes
+- Clipping some pages (Reddit, for one) failed with an error about `openOrClosedShadowRoot`.
+
+### Needs
+**Server 0.2.3 or later.** Older servers won't serve the component stylesheets, so those components would look unstyled.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.4...extension-v0.3.5
+
+## Server 0.2.2 (6 December 2026)
+Tag `server-v0.2.2`.
+
+Server image: `ghcr.io/sevanko90/snaffle:0.2.2` (also tagged `latest`).
+Update an existing install: `docker compose pull && docker compose up -d`.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.3...server-v0.2.2
+
+## Extension 0.3.4 (6 December 2026)
+Tag `extension-v0.3.4`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.3...extension-v0.3.4
+
+## Extension 0.3.3 (6 December 2026)
+Tag `extension-v0.3.3`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.2...extension-v0.3.3
+
+## Server 0.2.1 (5 December 2026)
+Tag `server-v0.2.1`.
+
+Server image: `ghcr.io/sevanko90/snaffle:0.2.1` (also tagged `latest`).
+Update an existing install: `docker compose pull && docker compose up -d`.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.1...server-v0.2.1
+
+## Extension 0.3.2 (5 December 2026)
+Tag `extension-v0.3.2`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.1...extension-v0.3.2
+
+## Extension 0.3.1 (5 December 2026)
+Tag `extension-v0.3.1`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.0...extension-v0.3.1
+
+## Server 0.2.0 (5 December 2026)
+Tag `server-v0.2.0`.
+
+Server image: `ghcr.io/sevanko90/snaffle:0.2.0` (also tagged `latest`).
+Update an existing install: `docker compose pull && docker compose up -d`.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.2.0...server-v0.2.0
+
+## Extension 0.3.0 (5 December 2026)
+Tag `extension-v0.3.0`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.2.0...extension-v0.3.0
+
+## Extension 0.2.0 (5 December 2026)
+Tag `extension-v0.2.0`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.1.1...extension-v0.2.0
+
+## Server 0.1.1 (5 December 2026)
+Tag `server-v0.1.1`.
+
+Server image: `ghcr.io/sevanko90/snaffle:0.1.1` (also tagged `latest`).
+Update an existing install: `docker compose pull && docker compose up -d`.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.1.0...server-v0.1.1
+
+## Server 0.1.0 (5 December 2026)
+Tag `server-v0.1.0`.
+
+Server image: `ghcr.io/sevanko90/snaffle:0.1.0` (also tagged `latest`).
+Update an existing install: `docker compose pull && docker compose up -d`.
+
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/commits/server-v0.1.0
+
+## Extension 0.1.0 (5 December 2026)
+Tag `extension-v0.1.0`.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/commits/extension-v0.1.0
