@@ -839,6 +839,8 @@ export type AdminUserRow = {
   created_at: number;
   last_seen_at: number | null;
   usage: { database: number; pages: number; files: number; total: number };
+  /** Inside the database: empty space left by deleted clips, and the write-ahead log. */
+  space: { empty: number; journal: number };
 };
 
 export type AdminInviteRow = {
@@ -870,6 +872,8 @@ export function AdminPage(props: {
   const usersTotal = props.users.reduce((sum, u) => sum + u.usage.total, 0);
   const snaffleTotal = usersTotal + props.accountsBytes;
   const largest = Math.max(1, ...props.users.map((u) => u.usage.total));
+  const empty = props.users.reduce((sum, u) => sum + u.space.empty, 0);
+  const databases = props.users.reduce((sum, u) => sum + u.usage.database, 0);
   return (
     <Layout title="Admin" user={props.user} nav="admin">
       <section class="admin">
@@ -912,6 +916,18 @@ export function AdminPage(props: {
             </div>
           )}
           <div class="stat card">
+            <span class="stat-label">Empty database space</span>
+            <span class="stat-value">{size(empty)}</span>
+            <span class="hint">
+              of {size(databases)} in databases, left by deleted clips{props.users.some((u) => u.space.journal) && `; journal ${size(props.users.reduce((sum, u) => sum + u.space.journal, 0))}`}
+            </span>
+            {empty > 0 && (
+              <form method="post" action="/admin/compact">
+                <button type="submit" class="small">Compact</button>
+              </form>
+            )}
+          </div>
+          <div class="stat card">
             <span class="stat-label">Users</span>
             <span class="stat-value">{props.users.length}</span>
             <span class="hint">{props.users.filter((u) => u.disabled).length} disabled</span>
@@ -946,7 +962,15 @@ export function AdminPage(props: {
                       <span class="hint">joined {formatDate(u.created_at)}</span>
                     </td>
                     <td>{u.last_seen_at ? formatDate(u.last_seen_at) : <span class="muted">never</span>}</td>
-                    <td class="num">{size(u.usage.database)}</td>
+                    <td class="num">
+                      {size(u.usage.database)}
+                      {u.space.empty > 0 && (
+                        <>
+                          <br />
+                          <span class="hint">{size(u.space.empty)} empty</span>
+                        </>
+                      )}
+                    </td>
                     <td class="num">{size(u.usage.pages)}</td>
                     <td class="num">{size(u.usage.files)}</td>
                     <td class="num">
