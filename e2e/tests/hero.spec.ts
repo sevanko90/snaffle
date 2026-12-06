@@ -66,3 +66,29 @@ test('a page with no suitable picture has none', async ({ clip, extContext }) =>
   const saved = await clip('/scroll.html');
   expect(await mainPicture(extContext, saved.itemId)).toBeNull();
 });
+
+test('a canvas (a 360° viewer) is kept as a small picture at the size shown, and can be the main picture', async ({ clip, extContext }) => {
+  const saved = await clip('/canvas.html', { before: loaded });
+  const viewer = saved.page.locator('#viewer');
+  // A picture in the canvas's place, its class kept, at the size and shape it was shown (not
+  // the 2000 px square it was drawn at).
+  expect(await viewer.evaluate((el) => el.tagName)).toBe('IMG');
+  await expect(viewer).toHaveClass('spin');
+  const box = (await viewer.boundingBox())!;
+  expect(Math.round(box.width)).toBe(600);
+  expect(Math.round(box.height)).toBe(400);
+  // Stored as a file, not inside the page; shrunk to twice the size shown, as a JPEG or WebP.
+  const src = await viewer.evaluate((el: HTMLImageElement) => el.src);
+  expect(src).toMatch(/\/asset\/[0-9a-f]+$/);
+  expect(saved.html).not.toContain('data:image/png;base64');
+  const file = await extContext.request.get(src);
+  expect(file.headers()['content-type']).toMatch(/^image\/(webp|jpeg)$/);
+  expect((await file.body()).length).toBeLessThan(300 * 1024);
+  expect(await viewer.evaluate(async (el: HTMLImageElement) => (await el.decode(), el.naturalWidth))).toBe(1200);
+  // A hidden canvas: an empty stand-in.
+  await expect(saved.page.locator('#hidden')).toHaveAttribute('src', /^data:image\/svg\+xml,/);
+  // The viewer is the main picture (red at the centre; the small photo is green).
+  const picture = await mainPicture(extContext, saved.itemId);
+  expect(picture!.rgb[0]).toBeGreaterThan(150);
+  expect(picture!.rgb[1]).toBeLessThan(100);
+});

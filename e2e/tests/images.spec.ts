@@ -45,6 +45,10 @@ test("other extensions' images and links are removed", async ({ clip }) => {
   await expect(saved.page.locator('#moz-ext')).toHaveCount(0);
   await expect(saved.page.locator('#ext-link')).not.toHaveAttribute('href', /.+/);
   await expect(saved.page.locator('#kept')).toHaveAttribute('src', ARCHIVED);
+  // Another extension's stylesheet: gone, not left as an empty <style>.
+  const styles = await saved.page.locator('style').evaluateAll((els) => els.map((el) => el.textContent ?? ''));
+  expect(styles.filter((css) => !css.trim())).toEqual([]);
+  expect(styles.some((css) => css.includes('width: 40px'))).toBe(true);
 });
 
 test("only the CSS images the page shows are archived, not the whole icon library", async ({ clip }) => {

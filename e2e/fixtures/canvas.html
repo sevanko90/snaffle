@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Canvas viewer</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 20px; }
+  /* A 360° viewer: drawn 2000 px square, shown 600 by 400 by the site's CSS for its canvas. */
+  .viewer canvas { width: 600px; height: 400px; display: block; }
+  .thumbs img { width: 120px; height: 120px; }
+</style></head>
+<body>
+  <h1>Chronograph</h1>
+  <main>
+    <div class="viewer"><canvas id="viewer" class="spin" width="2000" height="2000"></canvas></div>
+    <!-- A small photo as well: the viewer is the main picture. -->
+    <div class="thumbs"><img id="thumb" alt="" src="http://127.0.0.1:4401/gen/canvas-thumb.png?color=1f9d55&size=300"></div>
+    <!-- Hidden (a closed pop-up's drawing): an empty stand-in. -->
+    <div style="display: none"><canvas id="hidden" width="800" height="600"></canvas></div>
+  </main>
+  <script>
+    // Something photo-like, so the drawing makes a large PNG: shading with fine noise, red at the centre.
+    const c = document.getElementById('viewer');
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(2000, 2000);
+    for (let y = 0; y < 2000; y++) for (let x = 0; x < 2000; x++) {
+      const i = (y * 2000 + x) * 4, d = Math.hypot(x - 1000, y - 1000) / 1414, n = (x * 7919 + y * 104729) % 23;
+      img.data[i] = 220 - d * 120 + n; img.data[i + 1] = 40 + d * 90 + n; img.data[i + 2] = 50 + d * 60 + n; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    document.getElementById('hidden').getContext('2d').fillRect(0, 0, 800, 600);
+  </script>
+</body></html>
