@@ -41,13 +41,17 @@ function fontFilesToKeep(urls: string[], loaded: Budget['loaded']): string[] {
 
 const cache = new Map<string, Promise<string | null>>();
 
+/** For each image address: the largest size (longest side, pixels) any use of it needs. 0: as it is. */
+const imageFit = new Map<string, number>();
+
 function fetchAsset(url: string, as: 'text' | 'asset', _budget: Budget): Promise<string | null> {
   const key = `${as}:${url}`;
   let p = cache.get(key);
   if (!p) {
     p = queue(async () => {
+      const fit = as === 'asset' ? imageFit.get(url) || undefined : undefined;
       // Failures are recorded by the background worker, which knows the reason.
-      const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as } satisfies FetchRequest)) as
+      const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as, fit } satisfies FetchRequest)) as
         | FetchResult
         | undefined;
       return res?.ok ? res.value : null;
@@ -213,6 +217,52 @@ function distanceFromScreen(el: Element): number {
 }
 const SHADOW_MARK = 'data-snaffle-shadow';
 
+// --- image sizes -------------------------------------------------------------------------------
+// Sites often send a photo far bigger than the space it fills (a 2000 px photo in a 400 px box).
+// Each image is kept at the size it's shown at, twice over for sharp screens and print. Images
+// the saved copy can't show at all (other carousel slides, hidden tabs and menus) get a small
+// copy: there for completeness, not worth megabytes.
+
+const SHARP = 2;
+const HIDDEN_FIT = 480;
+const MIN_FIT = 320;
+
+/** Hidden in the page or cut off by a box around it, unless it's in a carousel's shown slide. */
+function outOfView(img: Element, rect: DOMRect): boolean {
+  if (!rect.width || !rect.height) return true;
+  for (let el = img.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (shownSlides.has(el)) return false;
+    const style = getComputedStyle(el);
+    if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+    const box = el.getBoundingClientRect();
+    if (rect.right <= box.left || rect.left >= box.right || rect.bottom <= box.top || rect.top >= box.bottom) return true;
+  }
+  return false;
+}
+
+/** The longest side (pixels) an image needs, or 0 to keep it as it is (not much bigger than needed). */
+function neededFit(img: HTMLImageElement): number {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  if (!w || !h) return 0; // not loaded: size unknown
+  const rect = img.getBoundingClientRect();
+  const longest = Math.max(w, h);
+  let fit = HIDDEN_FIT;
+  if (!outOfView(img, rect)) {
+    // Enough to cover the box both ways (object-fit: cover crops the rest).
+    const scale = Math.max((rect.width * SHARP) / w, (rect.height * SHARP) / h);
+    fit = Math.max(MIN_FIT, Math.ceil(longest * scale));
+  }
+  return fit < longest * 0.8 ? fit : 0;
+}
+
+/** Notes how big an image needs to be; an address used several times gets the largest. */
+function noteFit(url: string, fit: number) {
+  const known = imageFit.get(url);
+  if (known === undefined) imageFit.set(url, fit);
+  else if (known !== 0) imageFit.set(url, fit === 0 ? 0 : Math.max(known, fit));
+}
+
 type ChromeDom = { dom?: { openOrClosedShadowRoot?: (el: Element) => ShadowRoot | null } };
 
 /** An element's shadow root, closed ones included where the browser lets extensions see them. */
@@ -264,6 +314,9 @@ function scrolledTo(): Element | null {
 // copy can't scroll, so the box's contents are moved instead (CSS `translate`, which leaves any
 // transform the site set alone).
 
+/** The slide each moved carousel shows in the saved copy (its images are kept at full size). */
+const shownSlides = new WeakSet<Element>();
+
 /** What tells two slides apart: their images and text. Empty: can't tell. */
 function slideKey(el: Element): string {
   const images = Array.from(el.querySelectorAll('img'), (img) => img.getAttribute('src') ?? LAZY_SRC_ATTRS.map((a) => img.getAttribute(a)).find(Boolean) ?? '');
@@ -303,6 +356,7 @@ function scrollShift(el: Element): { x: number; y: number } | null {
     if (copies || /\b(x|both|inline)\b/.test(style.scrollSnapType)) {
       const first = slides[copies];
       if (!first) return null;
+      shownSlides.add(first);
       const x = first.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientLeft + el.scrollLeft - (parseFloat(style.scrollPaddingLeft) || 0);
       return x ? { x, y: 0 } : null;
     }
@@ -386,6 +440,8 @@ async function snapshot(budget: Budget): Promise<string> {
       if (src) {
         copy.setAttribute('src', src);
         if (/^https?:/i.test(src)) {
+          // Size known only once loaded (and for what's loaded: a pending lazy image is kept as it is).
+          noteFit(src, pending ? 0 : neededFit(orig));
           imageJobs.push({
             distance: distanceFromScreen(orig),
             run: () =>

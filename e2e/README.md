@@ -39,7 +39,7 @@ traces in `e2e/results/`.
 
 | Test file | Behaviour | Since |
 |---|---|---|
-| `images.spec.ts` | Lazy-loaded images (`data-src`, lazysizes); `onerror` handlers can't swap archived images; other extensions' addresses removed; only CSS images the page shows; the 10 MB budget (nearest images first, rest listed as missing, nothing downloaded that won't fit) | 0.3.3–0.3.4, 0.3.8 |
+| `images.spec.ts` | Images kept at the size shown (hidden slides and hidden images small); lazy-loaded images (`data-src`, lazysizes); `onerror` handlers can't swap archived images; other extensions' addresses removed; only CSS images the page shows; the 10 MB budget (nearest images first, rest listed as missing, nothing downloaded that won't fit) | 0.3.3–0.3.4, 0.3.8 |
 | `fonts.spec.ts` | Only loaded font files kept; one usable format when the loaded-files list is full; archived fonts load in the saved page (CORS) | 0.3.4–0.3.5, Server 0.2.3 |
 | `components.spec.ts` | Open and closed shadow roots; shared and repeated styles stored once, each with its own address; depth limit; far-off components; SVG in shadow roots | 0.3.4–0.3.5 |
 | `scroll.spec.ts` | "Where you were": only when scrolled, links to a block that exists, stays on the page | 0.3.5–0.3.6 |
