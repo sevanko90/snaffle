@@ -138,7 +138,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-size: 0.94rem; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--ink); }
 .title-input { border-color: transparent; background: transparent; padding: 0 8px; margin: 0 -8px;
-  width: calc(100% + 16px); font-weight: 700; }
+  width: calc(100% + 16px); font-weight: 600; }
 .title-input:hover { border-color: var(--line); }
 .snapshot .missing { margin: 14px 22px 0; }
 .missing summary { cursor: pointer; list-style: none; }
