@@ -258,6 +258,60 @@ function scrolledTo(): Element | null {
   return null;
 }
 
+// A box's scroll position isn't part of the page's markup: the saved copy opens every box
+// scrolled to the start. Photo carousels often slide by scrolling a box (and loop carousels put a
+// copy of the last photo first, so the copy showed the last photo). Without scripts, the saved
+// copy can't scroll, so the box's contents are moved instead (CSS `translate`, which leaves any
+// transform the site set alone).
+
+/** What tells two slides apart: their images and text. Empty: can't tell. */
+function slideKey(el: Element): string {
+  const images = Array.from(el.querySelectorAll('img'), (img) => img.getAttribute('src') ?? LAZY_SRC_ATTRS.map((a) => img.getAttribute(a)).find(Boolean) ?? '');
+  return images.join(' ') + (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/** How many copies a loop carousel put before its first slide (copies of its last ones; the
+ * same number of copies of its first ones come at the end). 0: none. */
+function loopCopies(slides: Element[]): number {
+  const keys = slides.map(slideKey);
+  const n = keys.length;
+  for (let k = 1; k <= n / 3; k++) {
+    let match = true;
+    for (let i = 0; i < k && match; i++) {
+      match = !!keys[i] && keys[i] === keys[n - 2 * k + i] && !!keys[n - k + i] && keys[n - k + i] === keys[k + i];
+    }
+    if (match) return k;
+  }
+  return 0;
+}
+
+/** How far to move a scrolled box's contents in the saved copy (null: leave it). A carousel (it
+ * snaps sideways to its slides, or loops) shows its first slide: on a shop page the first photo
+ * is the one that matters, even if you had swiped along. Other boxes you can't scroll (the
+ * site's script did) stay where they were. Boxes you can scroll open at the start, as before, so
+ * nothing in them is out of reach. */
+function scrollShift(el: Element): { x: number; y: number } | null {
+  if (!el.scrollLeft && !el.scrollTop) return null;
+  if (el === document.documentElement || el === document.body) return null; // the page: see scrolledTo
+  const style = getComputedStyle(el);
+  if (style.direction === 'rtl') return null; // scrolls the other way: left as before
+  const fixed = (overflow: string) => overflow === 'hidden' || overflow === 'clip';
+  if (el.scrollLeft && el.scrollWidth > el.clientWidth) {
+    let slides = Array.from(el.children).filter((c) => !(c instanceof HTMLTemplateElement));
+    if (slides.length === 1) slides = Array.from(slides[0]!.children); // slides inside a track
+    const copies = slides.length > 2 ? loopCopies(slides) : 0;
+    if (copies || /\b(x|both|inline)\b/.test(style.scrollSnapType)) {
+      const first = slides[copies];
+      if (!first) return null;
+      const x = first.getBoundingClientRect().left - el.getBoundingClientRect().left - el.clientLeft + el.scrollLeft - (parseFloat(style.scrollPaddingLeft) || 0);
+      return x ? { x, y: 0 } : null;
+    }
+  }
+  const x = fixed(style.overflowX) ? el.scrollLeft : 0;
+  const y = fixed(style.overflowY) ? el.scrollTop : 0;
+  return x || y ? { x, y } : null;
+}
+
 /** "Where you were" for the saved page: a small pill at the top linking to the scroll mark. It's
  * in its own shadow root so the site's CSS can't restyle it, and fades out as you scroll (in
  * browsers with scroll-driven animations; elsewhere it stays). */
@@ -309,6 +363,14 @@ async function snapshot(budget: Budget): Promise<string> {
     const copy = copies[i];
     if (!copy) return;
     copyShadow(orig, copy, depth);
+    const shift = scrollShift(orig);
+    if (shift) {
+      for (const child of Array.from(copy.children)) {
+        if (child.hasAttribute(SHADOW_MARK)) continue;
+        const style = child.getAttribute('style');
+        child.setAttribute('style', `${style ? `${style.replace(/;?\s*$/, ';')} ` : ''}translate: ${-shift.x}px ${-shift.y}px;`);
+      }
+    }
 
     if (orig instanceof HTMLImageElement) {
       const lazy = LAZY_SRC_ATTRS.map((name) => orig.getAttribute(name)).find((v) => v && v.trim());

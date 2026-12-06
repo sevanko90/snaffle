@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A product with a photo carousel</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; }
+  /* As on victorianplumbing.co.uk: a loop carousel. The slides sit in a row in a box that hides
+     the overflow and snaps to each slide; the script scrolls the box (scrollLeft), and a copy of
+     the last slide comes first so you can swipe back from the first. */
+  .gallery { width: 400px; height: 300px; display: flex; overflow-x: hidden; scroll-snap-type: x mandatory; border: 1px solid #ccc; }
+  .gallery > div { min-width: 100%; flex-shrink: 0; scroll-snap-align: start; }
+  .gallery img { display: block; width: 400px; height: 300px; }
+  /* Not a carousel: a strip the script scrolls along, with no snapping. It stays where it was. */
+  .ticker { width: 400px; margin-top: 24px; white-space: nowrap; overflow: hidden; border: 1px solid #ccc; }
+  .ticker span { display: inline-block; width: 200px; padding: 8px 0; text-align: center; }
+</style></head>
+<body>
+  <h1>Basin mixer</h1>
+  <div class="gallery" id="gallery">
+    <div aria-hidden="true"><img alt="Slide D" src="http://127.0.0.1:4401/gen/slide-d.png?color=2e7d32&amp;size=300"></div>
+    <div data-slide="a"><img alt="Slide A" src="http://127.0.0.1:4401/gen/slide-a.png?color=c62828&amp;size=300"></div>
+    <div data-slide="b"><img alt="Slide B" src="http://127.0.0.1:4401/gen/slide-b.png?color=1565c0&amp;size=300"></div>
+    <div data-slide="c"><img alt="Slide C" src="http://127.0.0.1:4401/gen/slide-c.png?color=f9a825&amp;size=300"></div>
+    <div data-slide="d"><img alt="Slide D" src="http://127.0.0.1:4401/gen/slide-d.png?color=2e7d32&amp;size=300"></div>
+    <div aria-hidden="true"><img alt="Slide A" src="http://127.0.0.1:4401/gen/slide-a.png?color=c62828&amp;size=300"></div>
+  </div>
+  <div class="ticker" id="ticker"><span>one</span><span>two</span><span id="three">three</span><span>four</span></div>
+<script>
+  // Start on the first real slide (past the copy of the last one), as loop carousels do.
+  document.getElementById('gallery').scrollLeft = 400;
+  document.getElementById('ticker').scrollLeft = 400;
+</script>
+</body></html>
