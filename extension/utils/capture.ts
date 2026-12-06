@@ -254,12 +254,19 @@ async function snapshot(budget: Budget): Promise<string> {
     if (abs && /^https?:/i.test(abs)) budget.missing.push({ url: abs, reason: 'embedded frame (e.g. video, map) not archived' });
   });
 
+  // Other browser extensions put their own images and links into pages. Those addresses only
+  // work inside that browser, so they'd be broken in the saved copy: drop them.
+  const EXTENSION_URL = /^\s*(chrome|moz|safari-web|ms-browser)-extension:/i;
+  for (const el of Array.from(root.querySelectorAll('img, video, audio, source, link'))) {
+    if (['src', 'href', 'poster'].some((name) => EXTENSION_URL.test(el.getAttribute(name) ?? ''))) el.remove();
+  }
+
   for (const el of Array.from(root.querySelectorAll('*'))) {
     for (const attr of Array.from(el.attributes)) {
       const name = attr.name.toLowerCase();
       if (name.startsWith('on')) el.removeAttribute(attr.name);
       else if ((name === 'href' || name === 'src' || name === 'action' || name === 'poster') && attr.value) {
-        if (/^\s*javascript:/i.test(attr.value)) el.removeAttribute(attr.name);
+        if (/^\s*javascript:/i.test(attr.value) || EXTENSION_URL.test(attr.value)) el.removeAttribute(attr.name);
         else if (!attr.value.startsWith('data:') && !attr.value.startsWith('#')) {
           const abs = absolute(attr.value, base);
           if (abs) el.setAttribute(attr.name, abs);
