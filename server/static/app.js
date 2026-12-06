@@ -3,10 +3,14 @@ document.documentElement.classList.add('js');
 
 // Confirm before submitting destructive forms: <form data-confirm="..."> or a submit button
 // with data-confirm.
+// (Capture phase: before htmx's own submit handling in the reading pane.)
 document.addEventListener('submit', (event) => {
   const message = event.submitter?.dataset.confirm || event.target.dataset?.confirm;
-  if (message && !confirm(message)) event.preventDefault();
-});
+  if (message && !confirm(message)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 
 // Clip and note pages: Edit swaps the note's reading view (with links) for the textarea.
 document.addEventListener('click', (event) => {
@@ -477,3 +481,72 @@ document.addEventListener('htmx:afterSettle', updateSelection);
 // Back/forward can restore ticked boxes.
 window.addEventListener('pageshow', updateSelection);
 updateSelection();
+
+// --- library: reading pane ---------------------------------------------------------------------
+// With the pane on (a remembered choice; wide screens only), a clip's title opens it beside the
+// list. Its links and forms stay in the pane (hx-boost on #pane); saving or deleting refreshes
+// the list.
+
+const pane = document.getElementById('pane');
+const PANE_KEY = 'snaffle:reading-pane';
+const paneWide = matchMedia('(min-width: 1100px)');
+const paneEmpty = pane?.innerHTML ?? '';
+let paneItem = null;
+
+function setPane(on) {
+  document.documentElement.classList.toggle('pane-on', on);
+  localStorage.setItem(PANE_KEY, on ? '1' : '0');
+  document.querySelectorAll('.pane-toggle').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+  if (!on) closePane();
+}
+const paneActive = () => !!pane && paneWide.matches && document.documentElement.classList.contains('pane-on');
+
+function markRow() {
+  document.querySelectorAll('#results .item[aria-current]').forEach((r) => r.removeAttribute('aria-current'));
+  if (paneItem) document.getElementById(`item-${paneItem}`)?.setAttribute('aria-current', 'true');
+}
+function openInPane(id) {
+  paneItem = String(id);
+  markRow();
+  htmx.ajax('GET', `/items/${id}`, { target: '#pane', swap: 'innerHTML scroll:top' });
+}
+function closePane() {
+  paneItem = null;
+  markRow();
+  if (pane) pane.innerHTML = paneEmpty;
+}
+function reloadList() {
+  // From the search form, so its hx-select-oob updates the count too.
+  htmx.ajax('GET', location.pathname + location.search, { source: document.querySelector('form.search'), target: '#results', select: '#results', swap: 'outerHTML' });
+}
+
+if (pane) {
+  document.querySelectorAll('.pane-toggle').forEach((b) => (b.hidden = false));
+  setPane(localStorage.getItem(PANE_KEY) === '1');
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.pane-toggle')) return setPane(!document.documentElement.classList.contains('pane-on'));
+    if (event.target.closest('[data-pane-close]')) return closePane();
+    const step = event.target.closest('[data-pane-step]');
+    if (step) {
+      const rows = [...document.querySelectorAll('#results .item')];
+      const at = rows.findIndex((r) => r.id === `item-${paneItem}`);
+      const next = rows[at + Number(step.dataset.paneStep)];
+      if (next) openInPane(next.id.slice(5));
+      return;
+    }
+    const title = event.target.closest('#results .item-title');
+    if (!title || !paneActive() || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    openInPane(title.closest('.item').id.slice(5));
+  });
+  // The pane's own requests: after a save or delete, the list shows the change.
+  document.addEventListener('htmx:afterRequest', (event) => {
+    if (!pane.contains(event.detail.elt) || !event.detail.successful) return;
+    if (event.detail.requestConfig?.verb !== 'post') return;
+    if (/\/delete$/.test(event.detail.pathInfo?.requestPath ?? '')) paneItem = null;
+    reloadList();
+  });
+  document.addEventListener('htmx:afterSettle', (event) => {
+    if (event.detail.target?.id === 'results') markRow();
+  });
+}

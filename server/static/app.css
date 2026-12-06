@@ -189,6 +189,35 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .item-actions .tile.md { width: 20px; height: 20px; }
 #results.htmx-request { opacity: 0.6; }
 
+/* --- reading pane (library, wide screens, when switched on) --- */
+.home .page-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.home .page-head > div { display: flex; flex-direction: column; gap: 4px; }
+.reading-pane { display: none; }
+.pane-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
+@media (max-width: 1099px) { .pane-toggle { display: none; } }
+@media (min-width: 1100px) {
+  .pane-on main:has(> .home), .pane-on .topbar-inner { max-width: 1840px; }
+  .pane-on .home { display: grid; grid-template-columns: 220px minmax(340px, 1fr) minmax(460px, 1.5fr); gap: 20px; }
+  .pane-on .sidebar { max-width: none; }
+  .pane-on .reading-pane { display: block; position: sticky; top: 16px; height: calc(100vh - 32px); overflow: auto;
+    border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); padding: 14px 16px; }
+  .pane-on .reading-pane .item-page { gap: 12px; }
+  .pane-on .reading-pane .clip-head-form { max-width: none; }
+  .pane-on .reading-pane .snapshot .frame-viewport { height: calc(100vh - 290px); min-height: 360px; }
+  .pane-empty { margin: 40% 0 0; text-align: center; color: var(--muted); }
+  /* The list makes room: no folder column; the open clip is marked. */
+  .pane-on .items-head, .pane-on .item { grid-template-columns: 18px minmax(0, 1fr) 70px; }
+  .pane-on .items-head .col-folder, .pane-on .item-folder { display: none; }
+  .pane-on .item[aria-current] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+}
+/* Not much room: the sidebar becomes a rail of folder tiles (names on hover). */
+@media (min-width: 1100px) and (max-width: 1399px) {
+  .pane-on .home { grid-template-columns: 52px minmax(320px, 1fr) minmax(440px, 1.4fr); gap: 16px; }
+  .pane-on .folders-nav a { padding: 7px; justify-content: center; }
+  .pane-on .folders-nav .name, .pane-on .folders-nav .count, .pane-on .folders-nav h2, .pane-on .new-folder { display: none; }
+}
+.icon-only { width: 32px; padding: 0; justify-content: center; }
+
 /* --- clip page --- */
 /* Details on the page's paper; the clip itself in a card below, its band (view switch, incomplete
    parts, open full size) dividing the two. */
