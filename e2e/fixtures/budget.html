@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Size budget</title>
+<style>img { display: block; width: 300px; height: 200px; margin: 10px 0; } .gap { height: 3000px; }</style></head>
+<body>
+  <h1>More images than fit in a clip</h1>
+  <!-- About 1.5 MB each, 14 of them: well over the 10 MB a clip keeps. Near ones first. -->
+  <div id="near"></div>
+  <div class="gap"></div>
+  <div id="far"></div>
+<script>
+  // ?run=<id> gives each run its own image addresses (the fixture server counts downloads per address).
+  const run = new URLSearchParams(location.search).get('run') || 'x';
+  const add = (where, from, to) => {
+    for (let i = from; i <= to; i++) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.id = `img-${i}`;
+      img.src = `http://127.0.0.1:4401/gen/big-${run}-${i}.png?kb=1500`;
+      document.getElementById(where).append(img);
+    }
+  };
+  add('near', 1, 4);
+  add('far', 5, 14);
+</script>
+</body></html>

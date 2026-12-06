@@ -84,6 +84,27 @@ services:
       exec ${DEV_COMMAND:-npm run dev}
       "
 
+  # Regression suite (e2e/): headless Chromium with the built extension, a throwaway server and
+  # fixture pages. Not started by `docker compose up`; run it with scripts/dev.sh regression.
+  e2e:
+    profiles: [test]
+    image: snaffle-e2e-image:latest
+    build:
+      context: .
+      dockerfile: .devcontainer/e2e.Dockerfile
+    user: node
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - snaffle-node-modules:/workspace/node_modules
+      - snaffle-server-node-modules:/workspace/server/node_modules
+      - snaffle-extension-node-modules:/workspace/extension/node_modules
+    environment:
+      - CI=${CI:-}
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: 1gb
+    command: npm run regression
+
 volumes:
   snaffle-node-modules:
   snaffle-server-node-modules:

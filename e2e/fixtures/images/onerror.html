@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Images with onerror handlers</title>
+<style>img { width: 80px; height: 80px; display: block; }</style></head>
+<body>
+  <h1>Images that rewrite themselves on error</h1>
+  <!-- If the copy were made inside the live page, its temporary address would fail to load and
+       this handler would replace the archived image with a spinner. -->
+  <img id="handled" alt="" src="http://127.0.0.1:4401/gen/handled.png?color=e08000" onerror="this.src='/spinner.png'; this.dataset.broken='1'">
+  <a id="js-link" href="javascript:alert(1)">A javascript: link</a>
+  <button id="clicker" onclick="document.title='clicked'">Inline handler</button>
+</body></html>

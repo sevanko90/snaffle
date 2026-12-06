@@ -6,6 +6,7 @@
 #                                 keeps running.
 #   .\scripts\dev.ps1 logs        just follow the server log
 #   .\scripts\dev.ps1 stop        stop the container
+#   .\scripts\dev.ps1 regression  run the page capture regression suite (e2e/README.md)
 #   .\scripts\dev.ps1 <command>   run any command in the container, e.g.
 #                                 .\scripts\dev.ps1 npm run typecheck
 #                                 .\scripts\dev.ps1 npm run user:password
@@ -53,6 +54,12 @@ switch ($command) {
   }
   'logs' { docker compose logs -f --tail 50 app }
   'stop' { docker compose stop }
+  'regression' {
+    # The page capture regression suite (e2e/), in its own container with headless Chromium.
+    Start-Container
+    $extra = @($cmdArgs | Select-Object -Skip 1)
+    docker compose --profile test run --rm --build e2e npm run regression -- @extra
+  }
   default {
     Start-Container
     docker compose exec app @cmdArgs

@@ -6,6 +6,7 @@
 #                              Ctrl+C stops the extension dev server; the container keeps running.
 #   scripts/dev.sh logs        just follow the server log
 #   scripts/dev.sh stop        stop the container
+#   scripts/dev.sh regression  run the page capture regression suite (e2e/README.md)
 #   scripts/dev.sh <command>   run any command in the container, e.g.
 #                              scripts/dev.sh npm run typecheck
 #                              scripts/dev.sh npm run user:password
@@ -55,6 +56,12 @@ case "${1:-}" in
     ;;
   stop)
     docker compose stop
+    ;;
+  regression)
+    # The page capture regression suite (e2e/), in its own container with headless Chromium.
+    # Extra arguments go to Playwright, e.g. scripts/dev.sh regression --update-snapshots
+    start_container
+    docker compose --profile test run --rm --build e2e npm run regression -- "${@:2}"
     ;;
   *)
     start_container

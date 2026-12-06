@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A long article</title>
+<style>
+  body { font: 18px/1.6 Georgia, serif; margin: 0; }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 10px 20px; }
+  article { max-width: 680px; margin: 0 auto; padding: 20px; }
+  section { margin: 0 0 40px; }
+</style></head>
+<body>
+  <header>Sticky site header</header>
+  <article id="story">
+    <h1>A long article</h1>
+  </article>
+<script>
+  const story = document.getElementById('story');
+  for (let i = 1; i <= 20; i++) {
+    const s = document.createElement('section');
+    s.className = 'part';
+    s.dataset.part = String(i);
+    s.innerHTML = `<h2>Part ${i}</h2>` + '<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>'.repeat(3);
+    story.append(s);
+  }
+</script>
+</body></html>

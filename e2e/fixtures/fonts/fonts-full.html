@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fonts, with a full list of loaded files</title>
+<style>
+  /* Not used on the page, but the browser's list of loaded files is full (250+ entries), so the
+     capture can't tell: it keeps one format a current browser would use, not the .eot. */
+  @font-face { font-family: "Maybe Used"; src: url("http://127.0.0.1:4401/gen/maybe.eot") format("embedded-opentype"), url("http://127.0.0.1:4401/gen/maybe-first.ttf") format("truetype"), url("http://127.0.0.1:4401/gen/maybe-second.ttf") format("truetype"); }
+  img { width: 2px; height: 2px; }
+</style></head>
+<body>
+  <h1>Lots of files</h1>
+  <div id="many"></div>
+<script>
+  for (let i = 0; i < 270; i++) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = `http://127.0.0.1:4401/gen/dot-${i}.png?size=2`;
+    document.getElementById('many').append(img);
+  }
+</script>
+</body></html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fonts</title>
+<style>
+  /* Used, with two formats listed: the browser fetches only the first it can use. */
+  @font-face { font-family: "Used Face"; src: url("http://127.0.0.1:4401/gen/used-first.ttf") format("truetype"), url("http://127.0.0.1:4401/gen/used-second.ttf") format("truetype"); }
+  /* Declared, never used on the page: not loaded, so not archived. */
+  @font-face { font-family: "Unused Face"; src: url("http://127.0.0.1:4401/gen/unused.ttf") format("truetype"); }
+  body { font: 18px system-ui, sans-serif; }
+  .used { font-family: "Used Face", serif; font-size: 32px; }
+</style></head>
+<body>
+  <h1>Fonts</h1>
+  <p class="used" id="sample">The quick brown fox jumps over the lazy dog</p>
+</body></html>

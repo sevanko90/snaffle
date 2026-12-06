@@ -1,0 +1,11 @@
+/* An icon library: the page uses three of these, the rest must not be archived. */
+.icon { display: inline-block; width: 32px; height: 32px; background-size: cover; }
+.icon-home { background-image: url("/gen/icon-home.png?color=c03030"); }
+.icon-search { background-image: url("/gen/icon-search.png?color=30c030"); }
+.icon-user { background-image: url("/gen/icon-user.png?color=3030c0"); }
+.icon-cart { background-image: url("/gen/icon-cart.png?color=c0c030"); }
+.mask { display: inline-block; width: 32px; height: 32px; background: #6b3a6e; mask-size: cover; -webkit-mask-size: cover; }
+.mask-star { mask-image: url("/gen/mask-star.png?color=000000"); -webkit-mask-image: url("/gen/mask-star.png?color=000000"); }
+.mask-heart { mask-image: url("/gen/mask-heart.png?color=000000"); -webkit-mask-image: url("/gen/mask-heart.png?color=000000"); }
+.badge::before { content: url("/gen/badge.png?color=a030a0&size=16"); }
+.badge-unused::before { content: url("/gen/badge-unused.png?color=303030&size=16"); }
