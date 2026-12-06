@@ -2,6 +2,27 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.2.11 (6 December 2026)
+Tag `server-v0.2.11`.
+
+NAS shared folders work as the data folder. Works with any Extension from 0.3.3 (0.3.12 recommended).
+
+### Fixes
+- **Synology shared folders as `/data`:** Server 0.2.10 ran as the folder's owner, but on Synology that user's access usually comes from the NAS's own permissions, which don't apply inside the container ("permission denied" on `/data/logs`). The server now checks it can really write as that user, and if not, adds read and write permission for them (nothing is taken away). If the NAS refuses, the log says which permission to give in File Station.
+- The first line of the log says what the server found: `Data folder /data: owner …, mode …; running as …`.
+- Started as a fixed user (a `user:` line in the compose file) that can't write to the data folder, the log now says to remove it, instead of only "permission denied".
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.11` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.10...server-v0.2.11
+
 ## Server 0.2.10 (6 December 2026)
 Tag `server-v0.2.10`.
 
