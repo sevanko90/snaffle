@@ -289,12 +289,12 @@ export function findClipsOfUrl(url: string, limit = 5) {
   if (!key) return { count: 0, clips: [] };
   // The url index narrows it to addresses starting with the page's path; keys decide.
   const range = udb().prepare(
-    `SELECT i.id, i.url, i.created_at, f.name AS folder_name, f.color AS folder_color, f.icon AS folder_icon
+    `SELECT i.id, i.url, i.created_at, f.id AS folder_id, f.name AS folder_name, f.color AS folder_color, f.icon AS folder_icon
      FROM items i LEFT JOIN folders f ON f.id = i.folder_id
      WHERE i.kind = 'clip' AND i.url >= ? AND i.url < ?`,
   );
   const seen = new Set<number>();
-  const matches: { id: number; created_at: number; folder_name: string | null; folder_color: string | null; folder_icon: string | null }[] = [];
+  const matches: { id: number; created_at: number; folder_id: number | null; folder_name: string | null; folder_color: string | null; folder_icon: string | null }[] = [];
   for (const prefix of urlPrefixes(url)) {
     for (const r of range.all(prefix, `${prefix}\uffff`) as (typeof matches[number] & { url: string })[]) {
       if (seen.has(r.id) || urlKey(r.url) !== key) continue;

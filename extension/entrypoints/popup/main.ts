@@ -126,7 +126,19 @@ async function init() {
     showStatus((err as Error).message, 'error');
   }
 
-  showEarlierClips(tab.url);
+  // Clipping a page again: start in the folder its latest clip is in, if that folder still exists.
+  // (Unless you've picked one yourself in the meantime.)
+  let folderPicked = false;
+  folderSelect.addEventListener('change', () => (folderPicked = true), { once: true });
+  showEarlierClips(tab.url).then((earlier) => {
+    if (earlier === undefined || folderPicked) return;
+    const option = earlier === null ? folderSelect.options[0] : [...folderSelect.options].find((o) =>
+      earlier.id != null ? o.value === String(earlier.id) : !o.dataset.new && o.value !== '' && o.text === earlier.name);
+    if (option) {
+      folderSelect.value = option.value;
+      dropdown.refresh();
+    }
+  });
 
   folderSelect.addEventListener('change', () => {
     newFolder.hidden = folderSelect.value !== NEW_FOLDER;
@@ -208,11 +220,15 @@ async function snaffleServerFor(url: string): Promise<string | null> {
 
 type EarlierClips = {
   count: number;
-  clips: { url: string; createdAt: number; folder: { name: string; color: string; icon: string } | null }[];
+  clips: { url: string; createdAt: number; folder: { id?: number; name: string; color: string; icon: string } | null }[];
 };
 
-/** If this page was clipped before, says when and where, and offers to open it. Clipping again still saves a new copy. */
-async function showEarlierClips(url: string) {
+/**
+ * If this page was clipped before, says when and where, and offers to open it. Clipping again still
+ * saves a new copy. Returns the latest clip's folder (null: no folder), or undefined if not clipped.
+ * Servers before 0.2.6 don't send the folder's id: then it's matched by name.
+ */
+async function showEarlierClips(url: string): Promise<EarlierClips['clips'][number]['folder'] | undefined> {
   let found: EarlierClips;
   try {
     found = await api<EarlierClips>(`/clips?url=${encodeURIComponent(url)}`);
@@ -240,6 +256,7 @@ async function showEarlierClips(url: string) {
   box.append(open);
   box.hidden = false;
   clipButton.textContent = 'Clip again';
+  return latest.folder;
 }
 
 /** Shows the large files (unticked) and resolves with the refs the user ticked. */
