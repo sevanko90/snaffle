@@ -4,7 +4,7 @@ import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
 import { DefaultSubmit, Icon, ItemRows, LookPicker, Logo, FolderChip, FolderSelect, Tile } from './components.tsx';
-import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './util.ts';
+import { formatBytes, formatDate, formatDateTime, hostname, richText, timeAgo } from './util.ts';
 
 type User = { id: number; username: string; role: string };
 
@@ -340,12 +340,22 @@ export function ItemPage(props: { user: User; item: Item; folders: Folder[]; arc
           </div>
           <div class="banded-body stack">
             <input name="title" value={item.title} class="title-input" aria-label="Title" required />
-            <label class="field">
-              {isClip ? 'Note' : 'Text'}
-              <textarea name="note" rows={isClip ? 3 : 14} placeholder={isClip ? 'Why you clipped this…' : ''}>
+            <div class="field note-field" data-editing={item.note ? undefined : ''}>
+              <div class="note-head">
+                <label for="item-note">{isClip ? 'Note' : 'Text'}</label>
+                {item.note && (
+                  <button type="button" class="quiet small note-edit">
+                    <Icon name="pencil" />
+                    Edit
+                  </button>
+                )}
+              </div>
+              {/* Reading view with working links; Edit (app.js) swaps in the textarea. */}
+              {item.note && <div class={`note-view${isClip ? '' : ' long'}`}>{richText(item.note)}</div>}
+              <textarea id="item-note" name="note" rows={isClip ? 3 : 14} placeholder={isClip ? 'Why you clipped this…' : ''}>
                 {item.note}
               </textarea>
-            </label>
+            </div>
             <div class="row wrap">
               <div class="field inline">
                 <span id="item-folder-label">Folder</span>

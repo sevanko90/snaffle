@@ -26,6 +26,8 @@ export function Layout({ title, user, nav, children }: Props) {
           <link rel="stylesheet" href={staticUrl('app.css')} />
           <script src={staticUrl('htmx.min.js')} defer></script>
           <script src={staticUrl('app.js')} defer></script>
+          {/* Without JavaScript the note's Edit button can't work, so show the textarea. */}
+          {raw('<noscript><style>.note-field textarea { display: block !important; } .note-edit { display: none !important; }</style></noscript>')}
         </head>
         <body>
           {user && <IconSprite />}
