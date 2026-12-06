@@ -26,6 +26,12 @@
   --hover: #efece4;
   --mark: #fde68a;
   --shadow: 0 10px 28px rgba(31, 35, 40, 0.16);
+  /* The floating selection bar: dark on a light page, light on a dark one. */
+  --bar-bg: #1f2328;
+  --bar-ink: #ffffff;
+  --bar-soft: rgba(255, 255, 255, 0.14);
+  --bar-soft-hover: rgba(255, 255, 255, 0.24);
+  --bar-danger: #ffb4ad;
   --radius-sm: 4px;
   --radius: 6px;
   --radius-lg: 12px;
@@ -58,6 +64,11 @@
     --hover: #2a2d32;
     --mark: #6b5a1a;
     --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    --bar-bg: #eceae4;
+    --bar-ink: #1f2328;
+    --bar-soft: rgba(0, 0, 0, 0.08);
+    --bar-soft-hover: rgba(0, 0, 0, 0.14);
+    --bar-danger: #b3261e;
   }
 }
 

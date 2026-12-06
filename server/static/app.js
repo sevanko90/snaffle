@@ -191,6 +191,10 @@ function enhanceFolderSelect(wrapper) {
   if (!select) return;
   wrapper.classList.add('enhanced');
   const label = select.getAttribute('aria-label') || 'Folder';
+  // A menu (data-folder-select="menu"): the button always says what it does ("Move to folder"),
+  // and choosing any folder fires change.
+  const menu = wrapper.dataset.folderSelect === 'menu';
+  if (menu) select.selectedIndex = -1;
   const listId = `ts-${Math.random().toString(36).slice(2, 9)}`;
 
   const button = document.createElement('button');
@@ -229,6 +233,13 @@ function enhanceFolderSelect(wrapper) {
 
   let active = -1;
   function render() {
+    if (menu) {
+      const text = document.createElement('span');
+      text.className = 'ts-label';
+      text.textContent = label;
+      button.replaceChildren(icon(wrapper.dataset.menuIcon || 'folder'), text);
+      return;
+    }
     const option = select.options[select.selectedIndex] ?? select.options[0];
     const current = document.createElement('span');
     current.className = 'ts-label';
@@ -256,7 +267,7 @@ function enhanceFolderSelect(wrapper) {
   function choose(i) {
     close();
     button.focus();
-    if (select.selectedIndex === i) return;
+    if (select.selectedIndex === i && !menu) return;
     select.selectedIndex = i;
     render();
     select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -393,3 +404,53 @@ document.addEventListener('click', (event) => {
 if (document.documentElement.hasAttribute('data-autoprint')) {
   window.addEventListener('load', () => setTimeout(() => window.print(), 100), { once: true });
 }
+
+// --- library: tick clips and notes, then move or delete them from the floating bar ------------
+
+function updateSelection() {
+  const bar = document.getElementById('bulk');
+  if (!bar) return;
+  const boxes = [...document.querySelectorAll('.item-check')];
+  const n = boxes.filter((b) => b.checked).length;
+  bar.hidden = n === 0;
+  bar.querySelector('.selection-count').textContent = `${n} selected`;
+  bar.querySelector('.bar-delete').dataset.confirm =
+    `Delete ${n === 1 ? 'this clip or note' : `these ${n} clips and notes`}? This can't be undone.`;
+  const all = document.querySelector('.select-page');
+  if (all) {
+    all.checked = n > 0 && n === boxes.length;
+    all.indeterminate = n > 0 && n < boxes.length;
+  }
+}
+document.addEventListener('change', (event) => {
+  const target = event.target;
+  if (target.classList?.contains('select-page')) {
+    document.querySelectorAll('.item-check').forEach((b) => (b.checked = target.checked));
+    updateSelection();
+  } else if (target.classList?.contains('item-check')) {
+    updateSelection();
+  } else if (target.closest?.('#bulk') && target.name === 'folder') {
+    // Chose a folder in "Move to folder": move straight away.
+    const bar = target.form;
+    bar.requestSubmit(bar.querySelector('.move-submit'));
+  }
+});
+document.addEventListener('click', (event) => {
+  if (!event.target.closest?.('[data-clear-selection]')) return;
+  document.querySelectorAll('.item-check').forEach((b) => (b.checked = false));
+  updateSelection();
+});
+// Come back to the same list (the search box changes the address without reloading).
+document.addEventListener('submit', (event) => {
+  if (event.target.id === 'bulk') event.target.querySelector('[name=back]').value = location.pathname + location.search;
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.querySelector('.item-check:checked') && !document.querySelector('.ts-list:not([hidden])')) {
+    document.querySelectorAll('.item-check').forEach((b) => (b.checked = false));
+    updateSelection();
+  }
+});
+document.addEventListener('htmx:afterSettle', updateSelection);
+// Back/forward can restore ticked boxes.
+window.addEventListener('pageshow', updateSelection);
+updateSelection();

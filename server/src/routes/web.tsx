@@ -28,11 +28,10 @@ import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
-import { ItemRow, ItemRows } from '../views/components.tsx';
-import { ClipDetails, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
+import { ClipDetails, ListCount, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
-import { form, isHtmx, parseId, parseFolderId } from './helpers.ts';
+import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
 import { runAs } from '../userdata.ts';
 
@@ -47,7 +46,7 @@ export const webRoutes = new Hono<Env>();
  */
 export const assetRoutes = new Hono<Env>();
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 
 // --- search / browse -------------------------------------------------------------------------
 
@@ -57,29 +56,44 @@ function listParams(query: Record<string, string>) {
   const folderParam = raw === 'none' ? 'none' : parseId(raw) ? String(parseId(raw)) : '';
   const folder: FolderFilter = folderParam === 'none' ? null : folderParam ? Number(folderParam) : undefined;
   const kind = (['clip', 'note'] as const).includes(query.kind as ItemKind) ? (query.kind as ItemKind) : undefined;
-  const offset = Math.max(0, Number(query.offset) || 0);
-  return { q, folderParam, folder, kind, offset };
+  const page = Math.max(1, Math.floor(Number(query.page)) || 1);
+  return { q, folderParam, folder, kind, page };
 }
 
-function moreUrl(p: ReturnType<typeof listParams>) {
-  const s = new URLSearchParams();
-  if (p.q) s.set('q', p.q);
-  if (p.folderParam) s.set('folder', p.folderParam);
-  if (p.kind) s.set('kind', p.kind);
-  s.set('offset', String(p.offset + PAGE_SIZE));
-  return `/items/more?${s}`;
+/** The library address for one page of the current list (same search, folder and type). */
+function pageHref(p: ReturnType<typeof listParams>) {
+  return (page: number) => {
+    const s = new URLSearchParams();
+    if (p.q) s.set('q', p.q);
+    if (p.folderParam) s.set('folder', p.folderParam);
+    if (p.kind) s.set('kind', p.kind);
+    if (page > 1) s.set('page', String(page));
+    const qs = s.toString();
+    return qs ? `/?${qs}` : '/';
+  };
 }
 
 webRoutes.get('/', (c) => {
   const p = listParams(c.req.query());
   const folders = listFolders();
-  const { items, hasMore } = searchItems({ query: p.q, folder: p.folder, kind: p.kind, limit: PAGE_SIZE });
-  const nextUrl = moreUrl(p);
+  const find = (page: number) =>
+    searchItems({ query: p.q, folder: p.folder, kind: p.kind, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE });
+  let result = find(p.page);
+  // Past the last page (after deleting, say): show the last one.
+  const lastPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  if (p.page > lastPage) {
+    p.page = lastPage;
+    result = find(p.page);
+  }
+  const list = { items: result.items, matching: result.total, page: p.page, pageSize: PAGE_SIZE, pageHref: pageHref(p) };
   // Folders matching the search get their own row above the results (not the current folder).
   const matchedFolders = matchFolders(p.q, folders).filter((t) => t.id !== p.folder);
   if (isHtmx(c))
     return c.html(
-      <Results folders={folders} matchedFolders={matchedFolders} items={items} hasMore={hasMore} nextUrl={nextUrl} query={p.q} />,
+      <>
+        <ListCount query={p.q} matching={list.matching} />
+        <Results matchedFolders={matchedFolders} query={p.q} {...list} />
+      </>,
     );
 
   const folderName = typeof p.folder === 'number' ? getFolder(p.folder)?.name : undefined;
@@ -95,17 +109,20 @@ webRoutes.get('/', (c) => {
       kind={p.kind ?? ''}
       heading={heading}
       matchedFolders={matchedFolders}
-      items={items}
-      hasMore={hasMore}
-      nextUrl={nextUrl}
+      {...list}
     />,
   );
 });
 
-webRoutes.get('/items/more', (c) => {
-  const p = listParams(c.req.query());
-  const { items, hasMore } = searchItems({ query: p.q, folder: p.folder, kind: p.kind, limit: PAGE_SIZE, offset: p.offset });
-  return c.html(<ItemRows items={items} folders={listFolders()} hasMore={hasMore} nextUrl={moreUrl(p)} />);
+/** The selection bar: move the ticked clips and notes to a folder, or delete them. */
+webRoutes.post('/items/bulk', async (c) => {
+  const body = await c.req.parseBody({ all: true });
+  const raw = body.ids;
+  const ids = (Array.isArray(raw) ? raw : [raw]).map((v) => (typeof v === 'string' ? parseId(v) : null)).filter((n): n is number => !!n);
+  const action = typeof body.action === 'string' ? body.action : '';
+  if (ids.length && action === 'delete') deleteItems(ids);
+  else if (ids.length && action === 'move') moveItems(ids, parseFolderId(typeof body.folder === 'string' ? body.folder : ''));
+  return c.redirect(safeNext(typeof body.back === 'string' ? body.back : '/'));
 });
 
 // --- items -----------------------------------------------------------------------------------
@@ -157,16 +174,6 @@ webRoutes.post('/items/:id', async (c) => {
   updateItem(item.id, { title: f.title ?? item.title, note: f.note ?? '' });
   moveItems([item.id], parseFolderId(f.folder));
   return c.redirect(`/items/${item.id}?saved=1`);
-});
-
-/** Move from a list row: returns the updated row. */
-webRoutes.post('/items/:id/move', async (c) => {
-  const id = parseId(c.req.param('id'));
-  if (!id || !getItem(id)) return c.notFound();
-  const f = await form(c);
-  moveItems([id], parseFolderId(f.folder));
-  const row = rowFor(id);
-  return c.html(row ? <ItemRow item={row} folders={listFolders()} /> : '');
 });
 
 webRoutes.post('/items/:id/delete', (c) => {
@@ -239,7 +246,6 @@ webRoutes.get('/u/:uid/items/:id/page', async (c) => {
   return c.html(withBase);
 });
 
-/** One item in list-row form, for re-rendering a row after a change. */
 // text/css: stylesheets the extension archives for web components in the saved page.
 const SAFE_TYPES = /^(text\/css|image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
 assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
@@ -265,31 +271,6 @@ assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
     return c.body(new Uint8Array(asset.content));
   });
 });
-
-/** One item in list-row form, for re-rendering a row after a change. */
-function folderFields(folderId: number | null) {
-  const folder = folderId ? getFolder(folderId) : undefined;
-  return { folder_name: folder?.name ?? null, folder_color: folder?.color ?? null, folder_icon: folder?.icon ?? null };
-}
-
-function rowFor(id: number) {
-  const item = getItem(id);
-  if (!item) return undefined;
-  return {
-    id: item.id,
-    kind: item.kind,
-    folder_id: item.folder_id,
-    ...folderFields(item.folder_id),
-    title: item.title,
-    url: item.url,
-    site_name: item.site_name,
-    excerpt: item.excerpt,
-    note: item.note.slice(0, 400),
-    icon_asset: item.icon_asset,
-    created_at: item.created_at,
-    snippet: null,
-  };
-}
 
 // --- notes -----------------------------------------------------------------------------------
 
