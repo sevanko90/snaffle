@@ -1,6 +1,6 @@
 import { Readability } from '@mozilla/readability';
 import { browser } from 'wxt/browser';
-import type { CapturedPage, FetchRequest, FetchResult, MissingAsset } from './messages';
+import type { CapturedPage, FetchRequest, FetchResult, MissingAsset, StoreCssRequest } from './messages';
 
 // Builds a self-contained snapshot of the current page: scripts removed, stylesheets inlined,
 // and every image, font and background replaced by a placeholder for a file the background
@@ -10,7 +10,32 @@ import type { CapturedPage, FetchRequest, FetchResult, MissingAsset } from './me
 const PARALLEL = 6;
 
 /** Things the capture script itself knows it couldn't archive. */
-type Budget = { missing: MissingAsset[] };
+type Budget = {
+  missing: MissingAsset[];
+  /** Images the page's CSS is showing right now (backgrounds, icons, masks): see shownCssImages. */
+  shown?: Set<string>;
+  /** Files the page has loaded (fonts among them), and whether that list may be cut short. */
+  loaded?: { urls: Set<string>; full: boolean };
+};
+
+/** The browser's list of files the page loaded. It stops at 250 entries unless the site asks for
+ * more, so at 250 or over, a font missing from it may still be in use. */
+function loadedFiles(): Budget['loaded'] {
+  const entries = performance.getEntriesByType('resource');
+  if (!entries.length) return undefined; // no list (unusual): keep every font, as before
+  return { urls: new Set(entries.map((e) => e.name)), full: entries.length >= 250 };
+}
+
+/** Which of a @font-face's files to keep: the ones the page loaded (sites list several formats
+ * and alphabets; the browser fetches only what it needs). None loaded: the font isn't in use,
+ * unless the list was cut short; then the first format a current browser would use. */
+function fontFilesToKeep(urls: string[], loaded: Budget['loaded']): string[] {
+  if (!loaded) return urls;
+  const used = urls.filter((url) => loaded.urls.has(url));
+  if (used.length || !loaded.full) return used;
+  const first = urls.find((url) => !/\.(eot|svg)([?#]|$)/i.test(url));
+  return first ? [first] : [];
+}
 
 // --- asset fetching (through the background worker, which isn't bound by page CORS) ----------
 
@@ -46,6 +71,12 @@ async function queue<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Keeps a stylesheet as an archived file; returns its placeholder, or null if it couldn't. */
+async function storeCss(css: string): Promise<string | null> {
+  const res = (await browser.runtime.sendMessage({ type: 'store-css', css } satisfies StoreCssRequest)) as FetchResult | undefined;
+  return res?.ok ? res.value : null;
+}
+
 // --- helpers ---------------------------------------------------------------------------------
 
 function absolute(url: string | null | undefined, base: string): string | null {
@@ -60,6 +91,7 @@ function absolute(url: string | null | undefined, base: string): string | null {
 }
 
 const CSS_URL = /url\(\s*(['"]?)([^'")]+?)\1\s*\)/g;
+const FONT_FACE = /@font-face\s*\{[^}]*\}/g;
 const CSS_IMPORT = /@import\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1\s*\)?([^;]*);/g;
 
 /** Inlines @import rules and url(...) references in a stylesheet. */
@@ -82,10 +114,20 @@ async function inlineCss(css: string, baseUrl: string, budget: Budget, depth = 0
     }
   }
 
+  // Fonts only if the page loaded them (see fontFilesToKeep); other images only if the page is
+  // showing them: stylesheets often name a whole icon library, of which a page uses a few.
+  const fonts = new Set<string>();
+  const keptFonts = new Set<string>();
+  for (const face of css.match(FONT_FACE) ?? []) {
+    const urls = [...face.matchAll(CSS_URL)].map((m) => absolute(m[2], baseUrl)).filter((u): u is string => !!u && /^https?:/i.test(u));
+    urls.forEach((u) => fonts.add(u));
+    fontFilesToKeep(urls, budget.loaded).forEach((u) => keptFonts.add(u));
+  }
   const refs = new Set<string>();
   for (const m of css.matchAll(CSS_URL)) {
     const href = absolute(m[2], baseUrl);
-    if (href && /^https?:/i.test(href)) refs.add(href);
+    if (!href || !/^https?:/i.test(href)) continue;
+    if (fonts.has(href) ? keptFonts.has(href) : !budget.shown || budget.shown.has(href)) refs.add(href);
   }
   const archived = new Map<string, string>();
   await Promise.all(
@@ -100,6 +142,32 @@ async function inlineCss(css: string, baseUrl: string, budget: Budget, depth = 0
     // Not archived: leave the original URL (the viewer won't load it; it's listed as missing).
     return `url("${archived.get(href) ?? href}")`;
   });
+}
+
+/** Images the page's CSS is showing on any element now (including web components and
+ * ::before/::after). The browser reports them as absolute addresses. */
+function shownCssImages(): Set<string> {
+  const shown = new Set<string>();
+  const props = ['background-image', 'mask-image', '-webkit-mask-image', 'list-style-image', 'border-image-source', 'content'];
+  const visit = (root: Document | ShadowRoot) => {
+    for (const el of Array.from(root.querySelectorAll('*'))) {
+      for (const pseudo of [null, '::before', '::after']) {
+        const style = getComputedStyle(el, pseudo);
+        for (const prop of props) {
+          const value = style.getPropertyValue(prop);
+          if (!value.includes('url(')) continue;
+          for (const m of value.matchAll(CSS_URL)) {
+            const href = absolute(m[2], document.baseURI);
+            if (href) shown.add(href);
+          }
+        }
+      }
+      const shadow = shadowRootOf(el);
+      if (shadow) visit(shadow);
+    }
+  };
+  visit(document);
+  return shown;
 }
 
 function cssFromRules(sheet: CSSStyleSheet): string | null {
@@ -123,6 +191,84 @@ function markLoaded(img: Element) {
   img.setAttribute('class', [...classes, 'lazyloaded'].join(' '));
 }
 
+// Web components keep their structure in a shadow root, outside the page's own markup. Each one
+// is saved as a <template shadowrootmode>, which browsers turn back into a shadow root when the
+// saved page loads. Only what's on the page now is saved: Snaffle never scrolls, so an endless
+// feed is saved as far as it had loaded. Components more than a few screens away aren't.
+//
+// Components share stylesheets set from script (often hundreds of KB each, used by hundreds of
+// components). Each one is archived once as a file the components link to: copying it into every
+// component made a scrolled news feed 30 MB of repeated CSS.
+const MAX_SHADOW_ROOTS = 1000;
+const MAX_SHADOW_DEPTH = 20;
+const NEAR_SCREENS = 3;
+
+/** How far an element is from what's on screen, in pixels (0: on screen). Hidden: very far. */
+function distanceFromScreen(el: Element): number {
+  const rect = el.getBoundingClientRect();
+  if (!rect.width && !rect.height) return 1e9;
+  if (rect.bottom < 0) return -rect.bottom;
+  if (rect.top > innerHeight) return rect.top - innerHeight;
+  return 0;
+}
+const SHADOW_MARK = 'data-snaffle-shadow';
+
+type ChromeDom = { dom?: { openOrClosedShadowRoot?: (el: Element) => ShadowRoot | null } };
+
+/** An element's shadow root, closed ones included where the browser lets extensions see them. */
+function shadowRootOf(el: Element): ShadowRoot | null {
+  // Only HTML elements can have shadow roots (Chrome's call throws for SVG and MathML ones).
+  if (!(el instanceof HTMLElement)) return null;
+  const chromeDom = (globalThis as { chrome?: ChromeDom }).chrome?.dom;
+  if (chromeDom?.openOrClosedShadowRoot) {
+    try {
+      return chromeDom.openOrClosedShadowRoot(el);
+    } catch {
+      return el.shadowRoot;
+    }
+  }
+  const firefox = (el as Element & { openOrClosedShadowRoot?: ShadowRoot | null }).openOrClosedShadowRoot;
+  return firefox ?? el.shadowRoot;
+}
+
+/** Where you were scrolled: an element near the top of the screen (not a fixed header), so the
+ * saved page can open there. Only once scrolled down; null at the top. */
+const SCROLL_MARK = 'snaffle-scrolled-here';
+function scrolledTo(): Element | null {
+  if (scrollY < innerHeight / 2) return null;
+  const stuck = (el: Element) => {
+    for (let e: Element | null = el; e; e = e.parentElement) {
+      if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
+    }
+    return false;
+  };
+  for (const y of [0.25, 0.4, 0.6].map((f) => innerHeight * f)) {
+    const el = document.elementsFromPoint(innerWidth / 2, y).find((e) => !e.id && !stuck(e) && e !== document.body && e !== document.documentElement);
+    if (el) return el;
+  }
+  return null;
+}
+
+/** "Where you were" for the saved page: a small pill at the top linking to the scroll mark. It's
+ * in its own shadow root so the site's CSS can't restyle it, and fades out as you scroll (in
+ * browsers with scroll-driven animations; elsewhere it stays). */
+function jumpLink(): HTMLElement {
+  const doc = document.implementation.createHTMLDocument('');
+  const host = doc.createElement('div');
+  host.setAttribute('id', 'snaffle-jump');
+  host.innerHTML = `<template shadowrootmode="open" ${SHADOW_MARK}><style>
+    a { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483647;
+      padding: 7px 14px; border-radius: 999px; background: #c99bc9; color: #241726; border: 1px solid rgb(0 0 0 / 0.25); text-decoration: none;
+      font: 500 13px/1.2 system-ui, -apple-system, sans-serif; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); }
+    a:hover { background: #dbb6db; }
+    @supports (animation-timeline: scroll()) {
+      a { animation: fade linear both; animation-timeline: scroll(root); animation-range: 0 240px; }
+      @keyframes fade { to { opacity: 0; visibility: hidden; } }
+    }
+  </style><a href="#${SCROLL_MARK}" target="_self">↓ Where you were when you clipped this</a></template>`;
+  return host;
+}
+
 async function snapshot(budget: Budget): Promise<string> {
   const base = document.baseURI;
   const originals = Array.from(document.documentElement.querySelectorAll('*'));
@@ -132,13 +278,26 @@ async function snapshot(budget: Budget): Promise<string> {
   const inert = document.implementation.createHTMLDocument('');
   const root = inert.importNode(document.documentElement, true) as HTMLElement;
   const copies = Array.from(root.querySelectorAll('*'));
+  const here = scrolledTo();
+  const marked = here ? copies[originals.indexOf(here)] : undefined;
+  marked?.setAttribute('id', SCROLL_MARK);
   const tasks: Promise<void>[] = [];
+  /** Images, archived after everything else in order of distance from the screen: if the clip
+   * runs out of room, it's the far-away ones that are left out. */
+  const imageJobs: { distance: number; run: () => Promise<void> }[] = [];
+  /** The saved shadow roots' contents: pass 2 cleans each one like the page itself. */
+  const shadows: DocumentFragment[] = [];
+  /** Each shared stylesheet, archived once: its placeholder, or its text if that failed. */
+  const sheetFiles = new Map<CSSStyleSheet, Promise<{ ref: string | null; css: string }>>();
+  /** The same, for large <style> elements repeated in components (keyed by their text). */
+  const styleFiles = new Map<string, Promise<{ ref: string | null; css: string }>>();
 
   // Pass 1: things only the live page knows (current image, form values, canvas pixels,
-  // stylesheet contents), paired up by position with the clone.
-  originals.forEach((orig, i) => {
+  // stylesheet contents, shadow roots), paired up by position with the clone.
+  const copyLive = (originals: Element[], copies: Element[], depth: number) => originals.forEach((orig, i) => {
     const copy = copies[i];
     if (!copy) return;
+    copyShadow(orig, copy, depth);
 
     if (orig instanceof HTMLImageElement) {
       const lazy = LAZY_SRC_ATTRS.map((name) => orig.getAttribute(name)).find((v) => v && v.trim());
@@ -154,11 +313,13 @@ async function snapshot(budget: Budget): Promise<string> {
       if (src) {
         copy.setAttribute('src', src);
         if (/^https?:/i.test(src)) {
-          tasks.push(
-            fetchAsset(src, 'asset', budget).then((ref) => {
-              if (ref) copy.setAttribute('src', ref);
-            }),
-          );
+          imageJobs.push({
+            distance: distanceFromScreen(orig),
+            run: () =>
+              fetchAsset(src, 'asset', budget).then((ref) => {
+                if (ref) copy.setAttribute('src', ref);
+              }),
+          });
         }
       }
     } else if (orig instanceof HTMLVideoElement || orig instanceof HTMLAudioElement) {
@@ -217,11 +378,30 @@ async function snapshot(budget: Budget): Promise<string> {
       const text = orig.textContent ?? '';
       // CSS-in-JS libraries insert rules with insertRule, leaving the element empty.
       const css = text.trim() ? text : orig.sheet ? cssFromRules(orig.sheet as CSSStyleSheet) ?? '' : '';
-      tasks.push(
-        inlineCss(css, base, budget).then((inlined) => {
-          copy.textContent = inlined;
-        }),
-      );
+      if (depth > 0 && css.length > 2048) {
+        // Components often carry the same large stylesheet in every copy: archive it once.
+        let file = styleFiles.get(css);
+        if (!file) {
+          file = inlineCss(css, base, budget).then(async (inlined) => ({ ref: await storeCss(inlined), css: inlined }));
+          styleFiles.set(css, file);
+        }
+        tasks.push(
+          file.then(({ ref, css: inlined }) => {
+            if (!ref) return void (copy.textContent = inlined);
+            const link = inert.createElement('link');
+            link.setAttribute('rel', 'stylesheet');
+            link.setAttribute('href', ref);
+            if (orig.media) link.setAttribute('media', orig.media);
+            copy.replaceWith(link);
+          }),
+        );
+      } else {
+        tasks.push(
+          inlineCss(css, base, budget).then((inlined) => {
+            copy.textContent = inlined;
+          }),
+        );
+      }
     }
 
     const style = copy.getAttribute('style');
@@ -230,12 +410,51 @@ async function snapshot(budget: Budget): Promise<string> {
     }
   });
 
+  function copyShadow(orig: Element, copy: Element, depth: number) {
+    const shadow = shadowRootOf(orig);
+    if (!shadow || depth >= MAX_SHADOW_DEPTH || shadows.length >= MAX_SHADOW_ROOTS) return;
+    const distance = distanceFromScreen(orig);
+    if (distance > NEAR_SCREENS * innerHeight && distance < 1e9) return;
+    const template = inert.createElement('template');
+    template.setAttribute('shadowrootmode', 'open');
+    template.setAttribute(SHADOW_MARK, '');
+    for (const child of Array.from(shadow.childNodes)) template.content.appendChild(inert.importNode(child, true));
+    // Styles a component sets from script (constructed stylesheets) become links to archived files.
+    for (const sheet of shadow.adoptedStyleSheets ?? []) {
+      const link = inert.createElement('link');
+      link.setAttribute('rel', 'stylesheet');
+      template.content.appendChild(link);
+      let file = sheetFiles.get(sheet);
+      if (!file) {
+        file = inlineCss(cssFromRules(sheet) ?? '', base, budget).then(async (css) => ({ ref: await storeCss(css), css }));
+        sheetFiles.set(sheet, file);
+      }
+      tasks.push(
+        file.then(({ ref, css }) => {
+          if (ref) return link.setAttribute('href', ref);
+          const style = inert.createElement('style'); // not archived (clip too big): copy it in
+          style.textContent = css;
+          link.replaceWith(style);
+        }),
+      );
+    }
+    copy.prepend(template);
+    shadows.push(template.content);
+    copyLive(Array.from(shadow.querySelectorAll('*')), Array.from(template.content.querySelectorAll('*')), depth + 1);
+  }
+
+  copyLive(originals, copies, 0);
+  // Stylesheets (with their fonts and backgrounds) first: the layout needs them. Then images,
+  // nearest the screen first (the fetch queue runs in the order asked).
   await Promise.all(tasks);
+  imageJobs.sort((a, b) => a.distance - b.distance);
+  await Promise.all(imageJobs.map((job) => job.run()));
 
   // Pass 2: strip anything active, and make remaining links absolute.
-  root
+  const clean = (tree: Element | DocumentFragment) => {
+  tree
     .querySelectorAll(
-      'script, noscript, iframe, frame, frameset, object, embed, applet, base, template, ' +
+      `script, noscript, iframe, frame, frameset, object, embed, applet, base, template:not([${SHADOW_MARK}]), ` +
         'link:not([rel~="stylesheet"]), meta[http-equiv], meta[charset]',
     )
     .forEach((el) => {
@@ -246,22 +465,16 @@ async function snapshot(budget: Budget): Promise<string> {
       }
       el.remove();
     });
-  root.querySelectorAll('picture source').forEach((el) => el.remove());
-  // Embedded frames are removed; note what they were.
-  document.querySelectorAll('iframe[src], embed[src], object[data]').forEach((el) => {
-    const url = el.getAttribute('src') ?? el.getAttribute('data') ?? '';
-    const abs = absolute(url, base);
-    if (abs && /^https?:/i.test(abs)) budget.missing.push({ url: abs, reason: 'embedded frame (e.g. video, map) not archived' });
-  });
+  tree.querySelectorAll('picture source').forEach((el) => el.remove());
 
   // Other browser extensions put their own images and links into pages. Those addresses only
   // work inside that browser, so they'd be broken in the saved copy: drop them.
   const EXTENSION_URL = /^\s*(chrome|moz|safari-web|ms-browser)-extension:/i;
-  for (const el of Array.from(root.querySelectorAll('img, video, audio, source, link'))) {
+  for (const el of Array.from(tree.querySelectorAll('img, video, audio, source, link'))) {
     if (['src', 'href', 'poster'].some((name) => EXTENSION_URL.test(el.getAttribute(name) ?? ''))) el.remove();
   }
 
-  for (const el of Array.from(root.querySelectorAll('*'))) {
+  for (const el of Array.from(tree.querySelectorAll('*'))) {
     for (const attr of Array.from(el.attributes)) {
       const name = attr.name.toLowerCase();
       if (name.startsWith('on')) el.removeAttribute(attr.name);
@@ -277,6 +490,16 @@ async function snapshot(budget: Budget): Promise<string> {
     }
   }
 
+  };
+  clean(root);
+  shadows.forEach(clean);
+  // Embedded frames are removed; note what they were.
+  document.querySelectorAll('iframe[src], embed[src], object[data]').forEach((el) => {
+    const url = el.getAttribute('src') ?? el.getAttribute('data') ?? '';
+    const abs = absolute(url, base);
+    if (abs && /^https?:/i.test(abs)) budget.missing.push({ url: abs, reason: 'embedded frame (e.g. video, map) not archived' });
+  });
+
   // Constructed stylesheets (used by some frameworks) aren't in the DOM at all.
   const adopted = document.adoptedStyleSheets ?? [];
   const head = root.querySelector('head') ?? root.insertBefore(inert.createElement('head'), root.firstChild);
@@ -287,6 +510,8 @@ async function snapshot(budget: Budget): Promise<string> {
     style.textContent = await inlineCss(css, base, budget);
     head.appendChild(style);
   }
+
+  if (marked) root.querySelector('body')?.append(jumpLink());
 
   const charset = inert.createElement('meta');
   charset.setAttribute('charset', 'utf-8');
@@ -316,7 +541,7 @@ function collapse(text: string) {
 }
 
 export async function capturePage(): Promise<CapturedPage> {
-  const budget: Budget = { missing: [] };
+  const budget: Budget = { missing: [], shown: shownCssImages(), loaded: loadedFiles() };
   const article = readable();
   const html = await snapshot(budget);
   const meta = (name: string) =>

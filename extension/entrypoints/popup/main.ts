@@ -2,7 +2,7 @@ import '../../assets/ui.css';
 import { icon, folderDropdown, tile } from '../../utils/folderSelect';
 import { browser } from 'wxt/browser';
 import { api, getActiveSlot, getSettings, listSlots, serverLabel, setActiveSlot, type Slot } from '../../utils/settings';
-import { POPUP_PORT, type ClipDecision, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
+import { POPUP_PORT, type ClipDecision, type ClipProgress, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const NEW_FOLDER = '__new__';
@@ -16,6 +16,7 @@ const clipButton = $<HTMLButtonElement>('clip');
 const status = $<HTMLParagraphElement>('status');
 
 function showStatus(text: string, kind: 'info' | 'ok' | 'error', link?: string) {
+  $('progress').hidden = true;
   status.hidden = false;
   status.className = `status ${kind}`;
   status.textContent = text;
@@ -83,7 +84,11 @@ async function init() {
     return;
   }
   // Lets the background know this popup is open (to ask about large files) and when it closes.
-  browser.runtime.connect({ name: `${POPUP_PORT}${tab.id}` });
+  const port = browser.runtime.connect({ name: `${POPUP_PORT}${tab.id}` });
+  port.onMessage.addListener((message: unknown) => {
+    const p = message as ClipProgress;
+    if (p?.type === 'progress' && clipButton.disabled) showProgress(p);
+  });
   form.hidden = false;
   const dropdown = folderDropdown(folderSelect);
   title.value = tab.title ?? '';
@@ -131,7 +136,7 @@ async function init() {
       return;
     }
     clipButton.disabled = true;
-    showStatus('Saving page… (if you close this, files over 5 MB are left out; the icon shows ✓ when done)', 'info');
+    showProgress({ type: 'progress', phase: 'reading', done: 0, total: 0, bytes: 0 });
     const request: ClipRequest = {
       type: 'clip',
       tabId: tab.id!,
@@ -144,7 +149,7 @@ async function init() {
     if (result.ok === 'choose') {
       form.hidden = true;
       const include = await chooseLarge(result.large);
-      showStatus('Saving page…', 'info');
+      showProgress({ type: 'progress', phase: 'uploading', done: 0, total: 0, bytes: 0 });
       const decision: ClipDecision = { type: 'clip-decide', tabId: tab.id!, include };
       result = (await browser.runtime.sendMessage(decision)) as ClipResult;
     }
@@ -159,6 +164,25 @@ async function init() {
       clipButton.disabled = false;
     }
   });
+}
+
+/** The progress bar: a moving bar while reading and uploading, a filling one for files. */
+function showProgress(p: ClipProgress) {
+  status.hidden = true;
+  const box = $('progress');
+  box.hidden = false;
+  const bar = box.querySelector('progress')!;
+  const mb = p.bytes >= 100 * 1024 ? ` · ${(p.bytes / 1024 / 1024).toFixed(1)} MB` : '';
+  let text: string;
+  if (p.phase === 'files' && p.total) {
+    text = `Saving files: ${p.done} of ${p.total}${mb}`;
+    bar.max = p.total;
+    bar.value = p.done;
+  } else {
+    text = p.phase === 'uploading' ? `Uploading${mb}…` : 'Reading the page…';
+    bar.removeAttribute('value'); // no value: the browser shows a moving "busy" bar
+  }
+  box.querySelector('.progress-text')!.textContent = text;
 }
 
 /** The name of the configured Snaffle server this page is on, if it's one of them. */

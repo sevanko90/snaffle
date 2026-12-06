@@ -181,7 +181,8 @@ webRoutes.get('/u/:uid/items/:id/page', (c) => {
 });
 
 /** One item in list-row form, for re-rendering a row after a change. */
-const SAFE_TYPES = /^(image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
+// text/css: stylesheets the extension archives for web components in the saved page.
+const SAFE_TYPES = /^(text\/css|image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
 assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
   // The owner is part of the address: these requests carry no cookie to say who's asking.
   const owner = getUser(parseId(c.req.param('uid')) ?? 0);

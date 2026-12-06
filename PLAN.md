@@ -165,8 +165,11 @@ page per item.
   uploaded with the clip as separate files. Files over 5 MB (usually full-resolution photos)
   are set aside: the popup lists them with a thumbnail and size, unticked, and only ticked ones
   are kept (if the site reports the size up front, they aren't even downloaded unless ticked).
-  Closing the popup leaves them out. Hard limits: 50 MB per file, 200 MB per clip; anything
-  left out is reported on the clip with the reason.
+  Closing the popup leaves them out. Clips are for what's on screen plus a little either side:
+  stylesheets and fonts are archived first, then images nearest the screen first, up to 10 MB
+  per clip (large files you tick come on top; 50 MB per file at most). Web components are saved
+  as declarative shadow DOM (shared component styles archived once), except those more than 3
+  screens away. Anything left out is reported on the clip with the reason.
 - **Options**: server URL, sign in, sign out.
 
 ## Hosting

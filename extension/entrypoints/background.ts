@@ -8,7 +8,9 @@ import {
   type ClipDecision,
   type ClipRequest,
   type ClipResult,
+  type ClipProgress,
   type FetchRequest,
+  type StoreCssRequest,
   type FetchResult,
   type LargeFile,
   type MissingAsset,
@@ -18,7 +20,10 @@ const MB = 1024 * 1024;
 /** Files above this are set aside, and the popup asks whether to include them. */
 const LARGE_BYTES = 5 * MB;
 const MAX_ASSET_BYTES = 50 * MB; // hard limit for one file, even when chosen
-const MAX_CLIP_BYTES = 200 * MB; // all files of one clip
+// All files archived automatically for one clip (large files you choose come on top). Clips are
+// for what's on screen: the capture asks for images nearest the screen first, so past this it's
+// the far-away ones that are left out.
+const MAX_CLIP_BYTES = 10 * MB;
 
 type Large = LargeFile & { blob?: Blob };
 
@@ -30,6 +35,9 @@ type Session = {
   missing: MissingAsset[];
   bytes: number;
   nextRef: number;
+  /** Files asked for so far, and finished (archived or not), for the popup's progress bar. */
+  asked: number;
+  done: number;
   /** The server this clip goes to, fixed when it starts (dev builds can switch servers). */
   slot: Slot;
 };
@@ -38,19 +46,47 @@ const sessions = new Map<number, Session>();
 /** Captured clips waiting for the user to choose which large files to include. */
 type Pending = { req: ClipRequest; page: CapturedPage; session: Session };
 const pending = new Map<number, Pending>();
-/** Tabs whose popup is open (it holds a port), so it can be asked about large files. */
-const openPopups = new Set<number>();
+/** Tabs whose popup is open: its port, to ask about large files and show progress. */
+const openPopups = new Map<number, Browser.runtime.Port>();
+const lastProgress = new Map<number, number>();
+
+/** Tells the popup (if open) how the clip is getting on; file counts at most ~6 times a second. */
+function progress(tabId: number, phase: ClipProgress['phase'], session: Session, force = false) {
+  const port = openPopups.get(tabId);
+  if (!port) return;
+  const now = Date.now();
+  if (!force && now - (lastProgress.get(tabId) ?? 0) < 150) return;
+  lastProgress.set(tabId, now);
+  const message: ClipProgress = { type: 'progress', phase, done: session.done, total: session.asked, bytes: session.bytes };
+  try {
+    port.postMessage(message);
+  } catch {
+    /* popup just closed */
+  }
+}
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
-    const msg = message as FetchRequest | ClipRequest | ClipDecision;
+    const msg = message as FetchRequest | StoreCssRequest | ClipRequest | ClipDecision;
+    if (msg?.type === 'store-css') {
+      const session = sender.tab?.id !== undefined ? sessions.get(sender.tab.id) : undefined;
+      sendResponse(session ? storeCss(msg.css, session) : ({ ok: false, error: 'no clip in progress' } satisfies FetchResult));
+      return undefined;
+    }
     if (msg?.type === 'fetch-asset') {
       const session = sender.tab?.id !== undefined ? sessions.get(sender.tab.id) : undefined;
       if (!session) {
         sendResponse({ ok: false, error: 'no clip in progress' } satisfies FetchResult);
         return undefined;
       }
-      fetchAsset(msg, session).then(sendResponse);
+      const tabId = sender.tab!.id!;
+      session.asked++;
+      progress(tabId, 'files', session);
+      fetchAsset(msg, session).then((result) => {
+        session.done++;
+        progress(tabId, 'files', session, session.done === session.asked);
+        sendResponse(result);
+      });
       return true; // async response
     }
     if (msg?.type === 'clip') {
@@ -75,7 +111,7 @@ export default defineBackground(() => {
   browser.runtime.onConnect.addListener((port) => {
     if (!port.name.startsWith(POPUP_PORT)) return;
     const tabId = Number(port.name.slice(POPUP_PORT.length));
-    openPopups.add(tabId);
+    openPopups.set(tabId, port);
     port.onDisconnect.addListener(() => {
       openPopups.delete(tabId);
       const p = pending.get(tabId);
@@ -97,6 +133,8 @@ async function fetchAsset({ url, as }: FetchRequest, session: Session): Promise<
   if (!/^https?:/i.test(url)) return { ok: false, error: 'unsupported scheme' };
   const known = session.refByUrl.get(url);
   if (as === 'asset' && known) return { ok: true, value: `snaffle-asset:${known}` };
+  // Full: don't download what can't be kept (stylesheets still are; they're needed and small).
+  if (as === 'asset' && session.bytes >= MAX_CLIP_BYTES) return fail(`clip over ${MAX_CLIP_BYTES / MB} MB in total`);
   try {
     const res = await fetch(url, { credentials: 'include', cache: 'force-cache' });
     if (!res.ok) return fail(`the site returned HTTP ${res.status}`);
@@ -131,6 +169,16 @@ async function fetchAsset({ url, as }: FetchRequest, session: Session): Promise<
   }
 }
 
+function storeCss(css: string, session: Session): FetchResult {
+  const blob = new Blob([css], { type: 'text/css' });
+  if (session.bytes + blob.size > MAX_CLIP_BYTES) return { ok: false, error: 'clip too large' };
+  const ref = String(session.nextRef++);
+  session.bytes += blob.size;
+  // A distinct address for each: the server keeps one file per address in a clip.
+  session.files.push({ ref, url: `snaffle:component-styles-${ref}.css`, mime: 'text/css', blob });
+  return { ok: true, value: `snaffle-asset:${ref}` };
+}
+
 function guessType(url: string): string {
   const ext = new URL(url).pathname.split('.').pop()?.toLowerCase();
   const types: Record<string, string> = {
@@ -159,8 +207,9 @@ async function failed(tabId: number, err: unknown): Promise<ClipResult> {
 async function clip(req: ClipRequest): Promise<ClipResult> {
   await badge(req.tabId, '…', '#6b6f76');
   pending.delete(req.tabId);
-  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, slot: await getActiveSlot() };
+  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, asked: 0, done: 0, slot: await getActiveSlot() };
   sessions.set(req.tabId, session);
+  progress(req.tabId, 'reading', session, true);
   let page: CapturedPage;
   try {
     page = await capture(req.tabId);
@@ -233,6 +282,7 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
     form.append('meta', JSON.stringify(meta));
     form.append('html', new Blob([html], { type: 'text/html' }), 'page.html');
     for (const f of session.files) form.append(`asset:${f.ref}`, f.blob, `asset-${f.ref}`);
+    progress(req.tabId, 'uploading', session, true);
     const saved = await upload(form, session.slot);
     const lastFolderId = req.newFolder ? String(await folderIdFor(req.newFolder, session.slot)) : req.folderId;
     await saveSettings({ lastFolderId }, session.slot);

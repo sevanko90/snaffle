@@ -37,6 +37,8 @@ export type ClipDecision = { type: 'clip-decide'; tabId: number; include: string
 
 /** Name prefix of the port the popup holds open; if it closes mid-choice, large files are skipped. */
 export const POPUP_PORT = 'snaffle-popup:';
+/** Background -> popup (over its port): how the clip is getting on. */
+export type ClipProgress = { type: 'progress'; phase: 'reading' | 'files' | 'uploading'; done: number; total: number; bytes: number };
 
 /**
  * Content script -> background: fetch a file the page itself may not be allowed to (CORS).
@@ -45,6 +47,9 @@ export const POPUP_PORT = 'snaffle-popup:';
  */
 export type FetchRequest = { type: 'fetch-asset'; url: string; as: 'text' | 'asset' };
 export type FetchResult = { ok: true; value: string } | { ok: false; error: string };
+/** Content script -> background: keep a stylesheet the capture made (styles web components set
+ * from script) as an archived file. Replies like FetchRequest with a placeholder. */
+export type StoreCssRequest = { type: 'store-css'; css: string };
 
 /** Background -> content script: capture the page. Reply from the content script. */
 export type CaptureReply = { ok: true; page: CapturedPage } | { ok: false; error: string };
