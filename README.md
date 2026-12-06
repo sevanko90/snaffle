@@ -128,7 +128,8 @@ shared folder such as `/volume1/docker/snaffle:/data`. It starts as root only to
 folder usable, then runs as the folder's owner (or as `node` if root owns it), never as root,
 so files on a share belong to you. To choose the user yourself, set `PUID` and `PGID` (your
 DSM user's ids: `id` over SSH, often `1026` and `100`). Keep `/data` on the NAS's own disks,
-not a network mount. Needs Server 0.2.10 or later.
+not a network mount. If the server can't write to the folder, the log's first lines say what
+it found and what to change. Needs Server 0.2.11 or later.
 
 ### Backup, restore, and moving hosts
 
