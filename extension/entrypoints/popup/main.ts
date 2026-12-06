@@ -73,6 +73,9 @@ async function init() {
     const brand = $<HTMLAnchorElement>('brand');
     brand.href = settings.serverUrl;
     brand.title = `Open ${new URL(settings.serverUrl).host}`;
+    const arrow = icon('external', 14);
+    arrow.classList.add('open-site');
+    brand.append(arrow);
   }
   if (!settings.serverUrl || !settings.token) {
     return needsSignIn((await listSlots()).length > 1 ? 'Sign in to this server first.' : undefined);
