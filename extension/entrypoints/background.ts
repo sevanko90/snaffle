@@ -144,6 +144,12 @@ async function fetchAsset({ url, as, quiet }: FetchRequest, session: Session): P
       if (declared > MAX_ASSET_BYTES) return fail(`larger than ${MAX_ASSET_BYTES / MB} MB`);
       return { ok: true, value: await res.text() };
     }
+    // Size known up front and it won't fit: don't download it. (Large files are asked about
+    // below instead; they come on top of the budget.)
+    if (declared && declared <= LARGE_BYTES && session.bytes + declared > MAX_CLIP_BYTES) {
+      await res.body?.cancel().catch(() => {});
+      return fail(`clip over ${MAX_CLIP_BYTES / MB} MB in total`);
+    }
     const ref = String(session.nextRef++);
     session.refByUrl.set(url, ref);
     if (declared > LARGE_BYTES) {
