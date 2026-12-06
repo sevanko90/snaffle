@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle website: sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6b3a6e}a:hover{color:#532b56}
+</style>
+</helmet>
+<div style="min-height: 760px; background: #f7f5f0; color: #1f2328; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; justify-content: center; align-items: flex-start; padding: 96px 24px 48px; box-sizing: border-box">
+<div style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px; text-align: center">
+<p style="margin: 0; font-weight: 700; font-size: 22px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 8px; background: {{accent}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</p>
+<p style="margin: 0; font-size: 15px; color: #5c6066">Keep what you read.</p>
+</div>
+<form style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-size: 20px; font-weight: 650">Sign in</h1>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">Username
+<input autocomplete="username" style="height: 42px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; padding: 0 12px; font: 400 16px system-ui, sans-serif">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">Password
+<input type="password" autocomplete="current-password" style="height: 42px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; padding: 0 12px; font: 400 16px system-ui, sans-serif">
+</label>
+<button type="button" style="height: 44px; border-radius: 8px; border: 1px solid {{accent}}; background: {{accent}}; color: #ffffff; font: 600 16px system-ui, sans-serif; cursor: pointer">Sign in</button>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #5c6066"><span style="flex: 1; height: 1px; background: #e3dfd6"></span>or<span style="flex: 1; height: 1px; background: #e3dfd6"></span></div>
+<button type="button" style="height: 44px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; font: 500 16px system-ui, sans-serif; cursor: pointer">Sign in with a passkey</button>
+</form>
+<p style="margin: 0; text-align: center; font-size: 14px; color: #5c6066">No account? Ask the person who runs this server for an invite.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>
