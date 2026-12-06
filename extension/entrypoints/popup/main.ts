@@ -102,7 +102,16 @@ async function init() {
   const dropdown = folderDropdown(folderSelect);
   title.value = tab.title ?? '';
   $('url').textContent = new URL(tab.url).hostname.replace(/^www\./, '');
+  // The cursor starts in the note (the title is almost always the page's own). Browsers focus
+  // a field of their own once the popup has opened, which can be after this: take it back then,
+  // unless you've already moved to another field.
   note.focus();
+  const takeFocus = () => {
+    if (document.activeElement === document.body || document.activeElement === title) note.focus();
+  };
+  requestAnimationFrame(takeFocus);
+  window.addEventListener('focus', takeFocus, { once: true });
+  title.addEventListener('pointerdown', () => window.removeEventListener('focus', takeFocus), { once: true });
 
   try {
     // Servers before 0.2 don't send a colour or icon: those folders show as grey folders.

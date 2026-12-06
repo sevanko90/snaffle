@@ -53,3 +53,17 @@ test('clipping a page again starts in the folder of its latest clip', async ({ c
   await expect(fresh.locator('#folder')).toHaveValue('');
   await fresh.close();
 });
+
+test('the popup starts with the cursor in the note, the title filled in', async ({ extContext, extensionId }) => {
+  const popup = await popupFor(extContext, extensionId, `${SITE}/shop.html?focus=${Math.random().toString(36).slice(2, 6)}`);
+  await expect(popup.locator('#clip-form')).toBeVisible();
+  await expect(popup.locator('#title')).toHaveValue('A page');
+  // After the folders and earlier clips have loaded too.
+  await expect(popup.locator('#folder')).toBeAttached();
+  await popup.waitForTimeout(300);
+  await expect(popup.locator('#note')).toBeFocused();
+  // Typing goes into the note.
+  await popup.keyboard.type('Why this one');
+  await expect(popup.locator('#note')).toHaveValue('Why this one');
+  await popup.close();
+});
