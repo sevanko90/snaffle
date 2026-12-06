@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>An endless feed</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; background: #f3f3f3; }
+  main { max-width: 600px; margin: 0 auto; padding: 12px; }
+  .post { background: #fff; border-radius: 8px; padding: 14px; margin: 0 0 12px; min-height: 120px; }
+</style></head>
+<body>
+  <main id="feed"></main>
+  <div id="sentinel" style="height: 1px"></div>
+<script>
+  // Loads 10 more posts whenever the bottom comes into view, as feeds do. ?window=15 keeps only
+  // the 15 posts nearest the screen in the page, as "virtualised" feeds (X, Facebook) do.
+  const keep = Number(new URLSearchParams(location.search).get('window')) || 0;
+  const feed = document.getElementById('feed');
+  let next = 1;
+  function more() {
+    for (let i = 0; i < 10; i++, next++) {
+      const post = document.createElement('article');
+      post.className = 'post';
+      post.dataset.post = String(next);
+      post.innerHTML = `<h3>Post ${next}</h3><p>Something someone said, number ${next}.</p>`;
+      feed.append(post);
+    }
+    if (keep) {
+      const posts = [...feed.children];
+      posts.slice(0, Math.max(0, posts.length - keep)).forEach((p) => p.remove());
+    }
+  }
+  more();
+  // Near the bottom: load more (on scroll, as most feeds do).
+  addEventListener('scroll', () => {
+    if (innerHeight + scrollY >= document.body.scrollHeight - 200) more();
+  });
+</script>
+</body></html>

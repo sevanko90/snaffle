@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lazy-loaded images</title>
+<style>
+  img { width: 80px; height: 80px; display: block; margin: 8px; }
+  /* As sites using lazysizes do: hidden until the script marks it loaded. */
+  .lazyload { opacity: 0; }
+</style></head>
+<body>
+  <h1>Lazy-loaded images</h1>
+  <!-- data-src with a placeholder (blank GIF) in src: the real address hasn't been used yet. -->
+  <img id="placeholder" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="http://127.0.0.1:4401/gen/lazy-red.png?color=d02020">
+  <!-- lazysizes: class lazyload, the script would swap it to lazyloaded. -->
+  <img id="lazysizes" alt="" class="lazyload photo" data-src="http://127.0.0.1:4401/gen/lazy-green.png?color=20a040">
+  <!-- Already loaded normally: kept as it is. -->
+  <img id="plain" alt="" src="http://127.0.0.1:4401/gen/plain-blue.png?color=2040d0">
+</body></html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Web components</title>
+<style>body { font: 16px system-ui, sans-serif; margin: 20px; } .spacer { height: 6000px; }</style></head>
+<body>
+  <h1>Web components</h1>
+  <open-card id="open">Open card</open-card>
+  <closed-card id="closed">Closed card</closed-card>
+  <div id="shared">
+    <shared-chip></shared-chip><shared-chip></shared-chip><shared-chip></shared-chip><shared-chip></shared-chip>
+  </div>
+  <div id="styled">
+    <big-style></big-style><big-style></big-style><big-style></big-style>
+    <other-big-style id="other-big"></other-big-style>
+  </div>
+  <nest-box id="nested" depth="25"></nest-box>
+  <svg-host id="svg-host"></svg-host>
+  <div class="spacer"></div>
+  <open-card id="far">Far away card</open-card>
+<script>
+  // Open shadow root.
+  customElements.define('open-card', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:#1f4f80}</style><p class="inside">Open shadow: <slot></slot></p>'; }
+  });
+  // Closed shadow root: only an extension can read it.
+  customElements.define('closed-card', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'closed' }).innerHTML = '<p class="inside">Closed shadow: <slot></slot></p>'; }
+  });
+  // One constructed stylesheet shared by every chip.
+  const chipSheet = new CSSStyleSheet();
+  chipSheet.replaceSync('.chip { display:inline-block; padding:4px 10px; border-radius:999px; background:#efe4f0; color:#532b56; }');
+  customElements.define('shared-chip', class extends HTMLElement {
+    constructor() { super(); const s = this.attachShadow({ mode: 'open' }); s.adoptedStyleSheets = [chipSheet]; s.innerHTML = '<span class="chip">chip</span>'; }
+  });
+  // The same large <style> (over 2 KB) in every instance.
+  const bigCss = '.big { color: #2c6124; }\n' + Array.from({ length: 120 }, (_, i) => `.rule-${i} { margin: ${i}px; padding: ${i}px; }`).join('\n');
+  customElements.define('big-style', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${bigCss}</style><span class="big">big style</span>`; }
+  });
+  // A different large <style>: its own archived file, with its own address.
+  const otherCss = '.other { color: #53378a; }\n' + Array.from({ length: 120 }, (_, i) => `.other-${i} { margin: ${i}px; }`).join('\n');
+  customElements.define('other-big-style', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = `<style>${otherCss}</style><span class="other">other big style</span>`; }
+  });
+  // Components inside components, deeper than the capture follows (20).
+  customElements.define('nest-box', class extends HTMLElement {
+    connectedCallback() {
+      const d = Number(this.getAttribute('depth'));
+      const s = this.attachShadow({ mode: 'open' });
+      s.innerHTML = `<span class="level" data-level="${d}">level ${d}</span>` + (d > 0 ? `<nest-box depth="${d - 1}"></nest-box>` : '');
+    }
+  });
+  // A shadow root with SVG inside it (SVG elements can't have shadow roots; must not break the lookup).
+  customElements.define('svg-host', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<svg width="20" height="20"><circle cx="10" cy="10" r="8" fill="#96302a"/></svg><span class="after-svg">after svg</span>'; }
+  });
+</script>
+</body></html>

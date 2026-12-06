@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A shop page</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 0; color: #222; }
+  .hero { display: flex; gap: 24px; padding: 24px; }
+  .photo { width: 360px; height: 260px; background: url("http://127.0.0.1:4401/gen/product.png?color=c8a060&size=60") center / cover; border-radius: 8px; }
+  .price { font-size: 28px; font-weight: 700; }
+</style></head>
+<body>
+  <shop-menu>
+    <a slot="item" href="/men">Men</a><a slot="item" href="/women">Women</a><a slot="item" href="/sale">Sale</a>
+  </shop-menu>
+  <section class="hero">
+    <div class="photo" role="img" aria-label="Walking boots"></div>
+    <div><h1>Walking boots</h1><p class="price">£139.00</p><p>Wide fitting, waterproof.</p></div>
+  </section>
+<script>
+  // A menu built from components: a bar (shadow root, slotted links) with a mega-menu component
+  // inside it, open, as if hovered when clipped.
+  const barSheet = new CSSStyleSheet();
+  barSheet.replaceSync(`:host { display: block; background: #1f2328; color: #fff; }
+    nav { display: flex; gap: 20px; padding: 12px 24px; align-items: center; }
+    ::slotted(a) { color: #fff; text-decoration: none; font-weight: 600; }
+    .logo { font-weight: 800; letter-spacing: .08em; margin-right: 12px; }`);
+  customElements.define('shop-menu', class extends HTMLElement {
+    constructor() {
+      super();
+      const s = this.attachShadow({ mode: 'open' });
+      s.adoptedStyleSheets = [barSheet];
+      s.innerHTML = '<nav><span class="logo">BOOTSHOP</span><slot name="item"></slot><mega-menu open></mega-menu></nav>';
+    }
+  });
+  customElements.define('mega-menu', class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = `<style>
+        :host { position: relative; margin-left: auto; }
+        .panel { position: absolute; right: 0; top: 28px; width: 260px; background: #fff; color: #222; border-radius: 8px;
+          box-shadow: 0 8px 24px rgb(0 0 0 / .2); padding: 12px; display: none; }
+        :host([open]) .panel { display: block; }
+        .panel a { display: block; padding: 6px 4px; color: #6b3a6e; }
+      </style><span>More ▾</span><div class="panel"><a href="/boots">Boots</a><a href="/socks">Socks</a><a href="/laces">Laces</a></div>`;
+    }
+  });
+</script>
+</body></html>

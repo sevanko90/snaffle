@@ -8,3 +8,5 @@ extension/.wxt/
 *.db-wal
 safari/build/
 safari/Snaffle/
+e2e/report/
+e2e/results/

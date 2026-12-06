@@ -5,7 +5,8 @@
   "type": "module",
   "workspaces": [
     "server",
-    "extension"
+    "extension",
+    "e2e"
   ],
   "scripts": {
     "dev": "npm run dev -w server",
@@ -14,7 +15,8 @@
     "ext:dev": "npm run dev -w extension",
     "ext:build": "npm run build -w extension",
     "user:create": "npm run user:create -w server --",
-    "user:password": "npm run user:password -w server --"
+    "user:password": "npm run user:password -w server --",
+    "regression": "npm run build -w extension && npm test -w e2e --"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

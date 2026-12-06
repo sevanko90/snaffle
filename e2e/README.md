@@ -1,0 +1,55 @@
+# Page capture regression suite
+
+Checks that clipping keeps working the way the fixes in Extension 0.3.3 and later made it work.
+Each test opens a fixture page, clips it with the real extension, and checks the saved copy that
+the website serves back.
+
+## Run it
+
+```sh
+scripts/dev.sh regression                      # macOS / Linux
+.\scripts\dev.ps1 regression                   # Windows
+scripts/dev.sh regression tests/fonts.spec.ts  # one file
+scripts/dev.sh regression --update-snapshots   # after a deliberate change to how pages look
+```
+
+It runs in its own container (`e2e` in `docker-compose.yml`, image `.devcontainer/e2e.Dockerfile`)
+with headless Chromium. It builds the extension first. The first run builds the image, which
+takes a few minutes.
+
+A report of the last run is in `e2e/report/index.html`. Failed tests leave screenshots and
+traces in `e2e/results/`.
+
+## How it works
+
+- **Server:** global setup starts a throwaway Snaffle server on port 8799, with its own data
+  folder (deleted afterwards), a test account and an API token. Your dev server and its data
+  aren't touched.
+- **Pages:** fixture pages in `fixtures/` are served on `http://localhost:4400` (the site) and
+  `http://127.0.0.1:4401` (its "CDN": another origin, with CORS headers). Images and fonts are made
+  on the fly under `/gen/` (see `support/fixture-server.ts`), so the repo holds no binary files.
+  The server also counts downloads (`/__requests?path=...`), to check what the extension fetched.
+- **Clipping:** Chromium loads the built extension (`extension/.output/chrome-mv3`). The `clip`
+  fixture (`support/snaffle.ts`) opens a page, sends the same "clip" message the popup sends, then
+  opens the saved copy as the website serves it (sandboxed, scripts off).
+- **Screenshots:** a few tests compare the saved copy with a stored picture in
+  `tests/__screenshots__/`. Those are made in the container, so they match its fonts.
+
+## What's covered
+
+| Test file | Behaviour | Since |
+|---|---|---|
+| `images.spec.ts` | Lazy-loaded images (`data-src`, lazysizes); `onerror` handlers can't swap archived images; other extensions' addresses removed; only CSS images the page shows; the 10 MB budget (nearest images first, rest listed as missing, nothing downloaded that won't fit) | 0.3.3–0.3.4, 0.3.8 |
+| `fonts.spec.ts` | Only loaded font files kept; one usable format when the loaded-files list is full; archived fonts load in the saved page (CORS) | 0.3.4–0.3.5, Server 0.2.3 |
+| `components.spec.ts` | Open and closed shadow roots; shared and repeated styles stored once, each with its own address; depth limit; far-off components; SVG in shadow roots | 0.3.4–0.3.5 |
+| `scroll.spec.ts` | "Where you were": only when scrolled, links to a block that exists, stays on the page | 0.3.5–0.3.6 |
+| `pages.spec.ts` | Endless feeds (kept, or dropped as you scroll); a shop page with a component-built menu; the clip page's scaled preview | 0.3.5 |
+| `popup.spec.ts` | No clipping offered on your own Snaffle server | 0.3.x |
+
+## Adding a case
+
+1. Add a page to `fixtures/` that reproduces the behaviour with as little as possible. Use the
+   CDN origin for files a real site would load from elsewhere.
+2. Add a test that clips it and checks the saved copy (`saved.page` for the rendered copy,
+   `saved.html` for the stored markup, `saved.missing()` for what couldn't be archived).
+3. Check it fails without the fix it protects, and passes with it.
