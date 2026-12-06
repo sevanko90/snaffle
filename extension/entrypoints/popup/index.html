@@ -21,10 +21,12 @@
     </section>
 
     <form id="clip-form" class="stack" hidden>
+      <p id="already" class="already" hidden></p>
       <div class="title-block">
-        <input id="title" aria-label="Title" class="title" />
         <p id="url" class="meta"></p>
+        <input id="title" aria-label="Title" class="title" />
       </div>
+      <textarea id="note" rows="4" aria-label="Note" placeholder="Why you're clipping this (optional)"></textarea>
       <div class="field">
         <span id="folder-label">Folder</span>
         <div class="folder-select">
@@ -34,11 +36,6 @@
         </div>
       </div>
       <input id="new-folder" placeholder="New folder name" aria-label="New folder name" hidden />
-      <label class="field">
-        Note
-        <textarea id="note" rows="4" placeholder="Why you're clipping this (optional)"></textarea>
-      </label>
-      <p id="already" class="already" hidden></p>
       <button id="clip" type="submit" class="primary">Clip page</button>
       <p class="meta hint">⌘/Ctrl + Enter to clip</p>
     </form>
