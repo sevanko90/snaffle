@@ -547,6 +547,24 @@ function readable() {
   return null;
 }
 
+const BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figcaption, dt, dd, td, th';
+
+/** The article's text with a line break between paragraphs, headings and list items (Readability's
+ * textContent runs them together, so exports and previews read as one block). */
+function articleText(content: string): string | null {
+  const body = new DOMParser().parseFromString(content, 'text/html').body; // inert: nothing loads or runs
+  const lines: string[] = [];
+  for (const el of Array.from(body.querySelectorAll(BLOCKS))) {
+    if (el.querySelector(BLOCKS)) continue; // the innermost blocks hold the text
+    const line = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    if (line) lines.push(line);
+  }
+  const text = lines.join('\n');
+  // Text outside those blocks would be lost: then use all of it, unbroken.
+  const all = (body.textContent ?? '').replace(/\s+/g, '').length;
+  return all && text.replace(/\s+/g, '').length >= all * 0.8 ? text : null;
+}
+
 function collapse(text: string) {
   return text.replace(/[ \t\f\v ]+/g, ' ').replace(/\s*\n\s*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -604,7 +622,7 @@ export async function capturePage(): Promise<CapturedPage> {
     byline: article?.byline || meta('author'),
     excerpt: article?.excerpt || meta('description') || meta('og:description'),
     // Readability's text when it found an article; otherwise everything visible on the page.
-    text: collapse(article?.textContent || document.body?.innerText || ''),
+    text: collapse((article?.content && articleText(article.content)) || article?.textContent || document.body?.innerText || ''),
     html,
     missing: budget.missing,
     icon,

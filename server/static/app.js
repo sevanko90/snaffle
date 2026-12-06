@@ -385,3 +385,11 @@ function enhance(root) {
 enhance(document);
 // Rows and results that htmx swaps in.
 document.addEventListener('htmx:load', (event) => enhance(event.detail.elt));
+
+// --- export: the print page opens the print dialog (where "Save as PDF" is) ------------------
+document.addEventListener('click', (event) => {
+  if (event.target.closest?.('[data-print]')) window.print();
+});
+if (document.documentElement.hasAttribute('data-autoprint')) {
+  window.addEventListener('load', () => setTimeout(() => window.print(), 100), { once: true });
+}

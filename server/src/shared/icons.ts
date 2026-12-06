@@ -32,6 +32,7 @@ export const UI_ICONS = {
   "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\"/>",
   "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>",
   "check": "<path d=\"M20 6 9 17l-5-5\"/>",
+  "download": "<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>",
   "external": "<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>",
   "plus": "<path d=\"M12 5v14M5 12h14\"/>",
   "trash": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\"/>",

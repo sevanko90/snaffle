@@ -18,6 +18,7 @@ export const STATIC: Record<string, { body: string; type: string; hash: string }
     'app.css': { body: read('app.css'), type: CSS },
     'app.js': { body: read('app.js'), type: JS },
     'snaffle.css': { body: read('snaffle.css'), type: CSS },
+    'print.css': { body: read('print.css'), type: CSS },
     'icon.svg': { body: read('icon.svg'), type: 'image/svg+xml' },
     'htmx.min.js': { body: fs.readFileSync(require.resolve('htmx.org/dist/htmx.min.js'), 'utf8'), type: JS },
   }).map(([name, f]) => [name, { ...f, hash: createHash('sha256').update(f.body).digest('hex').slice(0, 10) }]),
