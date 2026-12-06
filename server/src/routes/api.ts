@@ -136,6 +136,7 @@ apiRoutes.post(
       assets,
       missing,
       icon: str(meta.icon, 64) || null,
+      hero: str(meta.hero, 64) || null, // from Extension 0.3.10
     });
     return c.json({ id, url: `${config.origin}/items/${id}` }, 201);
   },

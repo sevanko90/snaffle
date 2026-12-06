@@ -12,6 +12,8 @@ export type CapturedPage = {
   missing: MissingAsset[];
   /** The site's icon, archived: a "snaffle-asset:<ref>" placeholder, or null if there's none. */
   icon: string | null;
+  /** The page's main picture (product photo, lead image): its address as archived, or null. */
+  hero: string | null;
 };
 
 export type MissingAsset = { url: string; reason: string };

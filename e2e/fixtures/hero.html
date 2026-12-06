@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A product page</title>
+<!-- ?big=1: the product photo is large (over 100 KB once archived), so the library gets a small copy. -->
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; }
+  header { display: flex; align-items: center; gap: 20px; padding: 10px 20px; border-bottom: 1px solid #ddd; }
+  header img { width: 160px; height: 40px; }
+  main { padding: 20px; }
+  .banner { display: block; width: 100%; max-width: 1000px; height: 250px; object-fit: cover; }
+  .product { display: flex; gap: 24px; margin-top: 20px; }
+  .product img { width: 320px; height: 320px; }
+  .far { margin-top: 4000px; width: 600px; height: 600px; }
+</style></head>
+<body>
+  <header><img id="logo" alt="Shop" src="http://127.0.0.1:4401/gen/hero-logo.png?color=2040d0&size=400"><span>Shop</span></header>
+  <main>
+    <img id="banner" class="banner" alt="" src="http://127.0.0.1:4401/gen/hero-promo-banner.png?color=20a040&size=1000">
+    <div class="product">
+      <img id="photo" alt="Basin mixer" src="">
+      <div><h1>Basin mixer</h1><p>£71.95</p></div>
+    </div>
+    <img id="far" class="far" alt="" src="http://127.0.0.1:4401/gen/hero-far.png?color=d0a020&size=900">
+  </main>
+<script>
+  const big = new URLSearchParams(location.search).has('big');
+  document.getElementById('photo').src = big
+    ? 'http://127.0.0.1:4401/gen/hero-photo-big.png?kb=1500'
+    : 'http://127.0.0.1:4401/gen/hero-photo.png?color=d02020&size=400';
+</script>
+</body></html>

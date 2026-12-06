@@ -109,6 +109,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE items ADD COLUMN icon_asset TEXT;
   `,
+  // 5: the clip's main picture (an asset, often a small copy made for the library). Null for notes,
+  // older clips and pages without one.
+  `
+  ALTER TABLE items ADD COLUMN hero_asset TEXT;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

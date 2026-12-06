@@ -23,6 +23,8 @@ export type Item = {
   missing: string | null;
   /** Archived site icon (an asset id), or null. */
   icon_asset: string | null;
+  /** The main picture for the library (an asset id), or null. */
+  hero_asset: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -31,7 +33,7 @@ export type MissingAsset = { url: string; reason: string };
 
 export type ItemSummary = Pick<
   Item,
-  'id' | 'kind' | 'folder_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'icon_asset' | 'created_at'
+  'id' | 'kind' | 'folder_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'icon_asset' | 'hero_asset' | 'created_at'
 > & {
   folder_name: string | null;
   folder_color: string | null;
@@ -100,7 +102,7 @@ const WORDS = (col: string) => {
 };
 
 const SUMMARY_COLUMNS = `i.id, i.kind, i.folder_id, t.name AS folder_name, t.color AS folder_color, t.icon AS folder_icon, i.title, i.url, i.site_name,
-  i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.created_at,
+  i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.hero_asset, i.created_at,
   ${WORDS('i.note')} AS note_words`;
 
 export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMore: boolean; total: number } {
@@ -162,6 +164,8 @@ export type NewClip = {
   missing?: MissingAsset[];
   /** The site's icon: a "snaffle-asset:<ref>" placeholder for one of the assets. */
   icon?: string | null;
+  /** The main picture: a "snaffle-asset:<ref>" placeholder for one of the assets. */
+  hero?: string | null;
 };
 
 /** Placeholders the extension writes into the snapshot for each archived file. */
@@ -188,14 +192,17 @@ export function createClip(clip: NewClip): number {
   const iconRef = clip.icon?.match(/^snaffle-asset:([A-Za-z0-9_-]{1,32})$/)?.[1];
   const iconFile = iconRef ? clip.assets?.find((a) => a.ref === iconRef) : undefined;
   const iconAsset = iconFile && /^image\//.test(iconFile.mime) ? (byRef.get(iconFile.ref)?.id ?? null) : null;
+  const heroRef = clip.hero?.match(/^snaffle-asset:([A-Za-z0-9_-]{1,32})$/)?.[1];
+  const heroFile = heroRef ? clip.assets?.find((a) => a.ref === heroRef) : undefined;
+  const heroAsset = heroFile && /^image\//.test(heroFile.mime) ? (byRef.get(heroFile.ref)?.id ?? null) : null;
 
   const page = html ? savePage(html) : null;
   try {
     return tx(() => {
       const { lastInsertRowid } = udb()
         .prepare(
-          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset)
-           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset, hero_asset)
+           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           clip.folderId ?? null,
@@ -211,6 +218,7 @@ export function createClip(clip: NewClip): number {
           page?.bytes ?? null,
           clip.missing?.length ? JSON.stringify(clip.missing.slice(0, 500)) : null,
           iconAsset,
+          heroAsset,
         );
       const id = Number(lastInsertRowid);
       const link = udb().prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');

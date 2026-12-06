@@ -217,6 +217,7 @@ export function ItemRow({ item }: { item: ItemSummary }) {
           ) : null}
         </div>
         {preview}
+        {item.hero_asset && <img class="item-hero" src={`/items/${item.id}/hero`} alt="" width={64} height={64} loading="lazy" />}
       </div>
       <div class="item-folder">
         {item.folder_id && item.folder_name ? (

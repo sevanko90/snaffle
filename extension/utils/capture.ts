@@ -256,6 +256,55 @@ function neededFit(img: HTMLImageElement): number {
   return fit < longest * 0.8 ? fit : 0;
 }
 
+// --- the main picture ---------------------------------------------------------------------------
+// For the library: the product photo or lead image. Large, near the top, in the page's content;
+// a carousel's shown slide and the page's own og:image count for more. Logos, banners, icons and
+// anything in the site's header, navigation or footer don't count.
+
+/** Images the snapshot archives, with the address each is archived under. */
+const heroCandidates: { img: HTMLImageElement; src: string }[] = [];
+
+function stem(url: string): string {
+  try {
+    return (new URL(url, location.href).pathname.split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function pickHero(): string | null {
+  const og = document.querySelector<HTMLMetaElement>('meta[property="og:image"], meta[name="og:image"]')?.content;
+  const ogStem = og ? stem(og) : '';
+  let best: string | null = null;
+  let bestScore = 0;
+  for (const { img, src } of heroCandidates) {
+    if (/\.svg(\?|#|$)/i.test(src) || img.naturalWidth < 200 || img.naturalHeight < 150) continue;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    if (ratio > 2.6 || ratio < 0.4) continue; // banners and strips
+    const hint = `${img.alt} ${img.className} ${img.id} ${src}`.toLowerCase();
+    if (/logo|banner|promo|sprite|icon|avatar|badge|advert/.test(hint)) continue;
+    // The site's own header, navigation and footer; but an article's header (with its heading
+    // and lead photo, as news sites do) counts.
+    const chrome = img.closest('header, nav, footer, aside, [role=banner], [role=navigation], [role=contentinfo]');
+    const articleHeader = chrome?.tagName === 'HEADER' && (!!chrome.closest('main, article, [role=main]') || !!chrome.querySelector('h1'));
+    if (chrome && !articleHeader) continue;
+    const rect = img.getBoundingClientRect();
+    if (outOfView(img, rect) || rect.width < 120 || rect.height < 90) continue;
+    const top = rect.top + scrollY;
+    if (top > innerHeight * 2.5) continue; // well down the page
+    let score = Math.min(rect.width * rect.height, 700 * 700);
+    if (top > innerHeight) score *= 0.6;
+    if (img.closest('main, article, [role=main]')) score *= 1.3;
+    let el: Element | null = img;
+    while (el && !shownSlides.has(el)) el = el.parentElement;
+    if (el) score *= 2;
+    const s = stem(src);
+    if (ogStem && s && (s === ogStem || s.includes(ogStem) || ogStem.includes(s))) score *= 3;
+    if (score > bestScore) [best, bestScore] = [src, score];
+  }
+  return best;
+}
+
 /** Notes how big an image needs to be; an address used several times gets the largest. */
 function noteFit(url: string, fit: number) {
   const known = imageFit.get(url);
@@ -442,6 +491,7 @@ async function snapshot(budget: Budget): Promise<string> {
         if (/^https?:/i.test(src)) {
           // Size known only once loaded (and for what's loaded: a pending lazy image is kept as it is).
           noteFit(src, pending ? 0 : neededFit(orig));
+          if (!pending) heroCandidates.push({ img: orig, src });
           imageJobs.push({
             distance: distanceFromScreen(orig),
             run: () =>
@@ -729,6 +779,7 @@ async function siteIcon(): Promise<string | null> {
 export async function capturePage(): Promise<CapturedPage> {
   const budget: Budget = { missing: [], shown: shownCssImages(), loaded: loadedFiles() };
   const article = readable();
+  heroCandidates.length = 0;
   const [html, icon] = await Promise.all([snapshot(budget), siteIcon().catch(() => null)]);
   const meta = (name: string) =>
     document.querySelector<HTMLMetaElement>(`meta[property="${name}"], meta[name="${name}"]`)?.content?.trim() || null;
@@ -744,5 +795,6 @@ export async function capturePage(): Promise<CapturedPage> {
     html,
     missing: budget.missing,
     icon,
+    hero: pickHero(),
   };
 }
