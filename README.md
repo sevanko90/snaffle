@@ -120,6 +120,16 @@ Then:
    it gives you. Set `PUBLIC_URL` to the same `https://` address. HTTPS certificates are the
    platform's job. Do this before adding passkeys: they're tied to the hostname.
 
+### NAS (Synology Container Manager and similar)
+
+Paste [`deploy/compose.yaml`](deploy/compose.yaml) into a new project, with your settings in
+its environment or `.env`. The server works with whatever `/data` is: a Docker volume, or a
+shared folder such as `/volume1/docker/snaffle:/data`. It starts as root only to make that
+folder usable, then runs as the folder's owner (or as `node` if root owns it), never as root,
+so files on a share belong to you. To choose the user yourself, set `PUID` and `PGID` (your
+DSM user's ids: `id` over SSH, often `1026` and `100`). Keep `/data` on the NAS's own disks,
+not a network mount. Needs Server 0.2.10 or later.
+
 ### Backup, restore, and moving hosts
 
 - **Admin → Download backup** saves the whole server as one `.tar.gz`: snapshots of every
