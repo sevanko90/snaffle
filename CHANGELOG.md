@@ -2,6 +2,47 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Extension 0.3.12 (6 December 2026)
+Tag `extension-v0.3.12`.
+
+Much smaller clips of sites you clip often, and 360° product viewers saved properly.
+
+### Changes
+- **Stylesheets stored once.** A page's large stylesheets are kept as files instead of being copied into the saved page, word for word as the site sent them, in the same order. With Server 0.2.9, the same stylesheet is stored once for your whole library, so the second and later clips of a site take far less space. With an older server, stylesheets that use fonts or images stay in the page as before.
+- **360° viewers and other drawings** (canvases) are saved as a picture at the size and shape shown on the page, shrunk and stored as WebP or JPEG like other photos. They were saved at their drawing size, which could squash them, as a PNG inside the page (1.8 MB on a TAG Heuer page, now about 150 KB). A viewer can now be the clip's main picture.
+
+### Fixes
+- Other extensions' stylesheets linked into a page are left out of the saved copy.
+
+### Needs
+Server 0.2.3 or later. Server 0.2.9 for stylesheets stored once.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.11...extension-v0.3.12
+
+## Server 0.2.9 (6 December 2026)
+Tag `server-v0.2.9`.
+
+Stylesheets stored once for the whole library. Goes with **Extension 0.3.12** (but works with 0.3.3 and later).
+
+### Changes
+- **Stylesheets stored once.** Extension 0.3.12 sends a page's large stylesheets as files instead of copying them into every saved page. The server now fills in their fonts and images, so the same stylesheet (a shop's own CSS, a CMS's copy of Bootstrap) is one stored file however many clips use it. Every TAG Heuer clip after the first saves about 2.4 MB.
+- The extension can now ask which version the server is, and what it supports.
+
+### Fixes
+- Fonts and images named inside web components' shared stylesheets now load in the saved copy.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.9` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Sliplane: redeploy the service.
+
+Existing clips keep their stylesheets inside the page; clip a page again to get the saving.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.8...server-v0.2.9
+
 ## Extension 0.3.11 (6 December 2026)
 Tag `extension-v0.3.11`.
 
