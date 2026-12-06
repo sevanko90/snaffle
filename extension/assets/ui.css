@@ -48,6 +48,8 @@ body.options h1 .logo { width: 32px; height: 32px; border-radius: 7px; }
 .server-card { display: flex; flex-direction: column; gap: 12px; }
 .card-head { display: flex; align-items: center; gap: 10px; }
 .slot-name { font-size: 17px; font-weight: 650; }
+.field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.server-open { font-weight: 500; font-size: 13px; }
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .dashed { align-self: flex-start; border-style: dashed; box-shadow: none; }
 .dashed:hover { transform: none; box-shadow: none; border-color: var(--accent); }

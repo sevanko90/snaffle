@@ -22,15 +22,14 @@
           <button type="button" class="remove danger small" hidden>Remove</button>
         </div>
         <div class="signed-in stack" hidden>
-          <p class="meta">Signed in as <strong class="current-user"></strong>.</p>
+          <p class="meta">Signed in as <strong class="current-user"></strong> at <a class="open-site" target="_blank" rel="noopener"></a>.</p>
           <div class="row">
-            <a class="open-site button" target="_blank">Open website</a>
             <button type="button" class="sign-out">Sign out</button>
           </div>
         </div>
         <form class="sign-in stack" hidden>
           <label class="field">
-            Server address
+            <span class="field-head">Server address <a class="server-open" target="_blank" rel="noopener" hidden>Open ↗</a></span>
             <input name="server" placeholder="https://clips.example.com" required />
           </label>
           <div class="two-col">

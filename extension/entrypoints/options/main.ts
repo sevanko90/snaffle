@@ -60,13 +60,28 @@ function card(slot: Slot, index: number) {
     form.hidden = signedIn;
     if (signedIn) {
       el('current-user').textContent = s.username;
-      el<HTMLAnchorElement>('open-site').href = s.serverUrl;
+      const site = el<HTMLAnchorElement>('open-site');
+      site.href = s.serverUrl;
+      site.textContent = `${new URL(s.serverUrl).host} ↗`;
     } else {
       // Development builds suggest a local server for any server after the first.
       input('server').value = s.serverUrl || (DEV_BUILD && index > 0 ? LOCAL_DEFAULT_URL : '');
       input('device').value ||= guessDevice();
+      updateOpenLink();
     }
   }
+
+  // "Open ↗" beside the address, so you can check it's the right server before signing in.
+  function updateOpenLink() {
+    const link = el<HTMLAnchorElement>('server-open');
+    try {
+      link.href = normaliseServerUrl(input('server').value);
+      link.hidden = !input('server').value.trim();
+    } catch {
+      link.hidden = true;
+    }
+  }
+  input('server').addEventListener('input', updateOpenLink);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
