@@ -183,7 +183,17 @@ export function createClip(clip: NewClip): number {
   // Store archived files first (deduplicated), then point the snapshot at them. Pages are
   // served from /items/<id>/page, so "asset/<id>" resolves to /items/<id>/asset/<id>.
   const byRef = new Map<string, { id: string; url: string }>();
-  for (const a of clip.assets ?? []) byRef.set(a.ref, { id: saveAsset(a.content, a.mime), url: a.url });
+  const isCss = (a: { mime: string }) => /^text\/css\b/i.test(a.mime);
+  for (const a of clip.assets ?? []) if (!isCss(a)) byRef.set(a.ref, { id: saveAsset(a.content, a.mime), url: a.url });
+  // Stylesheets last: their fonts and images are placeholders too. A stylesheet is served from
+  // .../asset/<id>, so the bare id of each file reaches it. Those ids come from the files'
+  // contents, so the same stylesheet with the same files is the same file in every clip, and
+  // stored once (a CMS's copy of Bootstrap, every page of one shop).
+  for (const a of clip.assets ?? []) {
+    if (!isCss(a)) continue;
+    const css = a.content.toString('utf8').replace(PLACEHOLDER, (_m, ref: string) => byRef.get(ref)?.id ?? 'about:blank');
+    byRef.set(a.ref, { id: saveAsset(Buffer.from(css, 'utf8'), a.mime), url: a.url });
+  }
   const html = clip.html ? clip.html.replace(PLACEHOLDER, (_m, ref: string) => {
     const asset = byRef.get(ref);
     return asset ? `asset/${asset.id}` : 'about:blank';
