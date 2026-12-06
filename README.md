@@ -33,149 +33,19 @@ server with your own domain.
   it with a domain and HTTPS first).
 - **Update:** `docker compose pull && docker compose up -d`.
 
-```
-server/      Node 26 + Hono website and API, encrypted SQLite with FTS5 search
-extension/   WXT browser extension (Chrome/Edge; Firefox build available)
-deploy/      production compose file
-```
+### Safari
 
-## Development environment
-
-Everything runs inside Docker; you don't need Node on your machine. Both ways below use the
-same `docker-compose.yml`.
-
-- **VS Code Dev Container**: install the Dev Containers extension, open this folder, click
-  **Reopen in Container**. Terminals in VS Code then run inside the container.
-- **Plain Docker**: `docker compose up` (first run builds the image and runs `npm install`).
-
-The container stays running, so commands are fast. Run them from a VS Code container terminal,
-or from your Mac with `docker compose exec app <command>` (that reuses the running container;
-avoid `docker compose run`, which starts a new one each time).
-
-### First run
-
-```bash
-cp .env.example .env              # optional: change the port
-docker compose up                 # installs dependencies, starts the server on :8787
-```
-
-The log prints a one-time **setup code**. Open http://localhost:8787, which goes to the setup
-page, enter the code and choose your username and password; this first account is the admin.
-Passkeys work on `localhost` too (Settings → Add a passkey). To try a second user, create an
-invite on the Admin page and open the link in a private window.
-
-### Shortcut scripts
-
-`scripts/dev.sh` (macOS, Linux) and `scripts\dev.ps1` (Windows PowerShell) save typing
-`docker compose exec app …`:
-
-| Command | What it does |
-|---|---|
-| `scripts/dev.sh` | start the container if needed, then the extension dev server, with both logs in one terminal. Ctrl+C stops the extension dev server; the website keeps running |
-| `scripts/dev.sh logs` | follow the server log |
-| `scripts/dev.sh stop` | stop the container |
-| `scripts/dev.sh npm run typecheck` | run any command in the container |
-
-On Windows use `.\scripts\dev.ps1` the same way. If PowerShell refuses to run it, allow local
-scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-### The extension
-
-For development, run the extension dev server, which rebuilds and reloads the extension
-whenever you save:
-
-```bash
-docker compose exec app npm run ext:dev
-```
-
-Then in Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** →
-choose `extension/.output/chrome-mv3-dev` (it shows as "Snaffle (dev)"). Open the extension's
-options, enter `http://localhost:8787` and your login. Keep `ext:dev` running while you work;
-reload the web page you're clipping after content-script changes. The dev server listens on
-port 3000 (`WXT_DEV_PORT`), published by docker-compose.yml.
-
-For a normal build instead (no dev server), run `npm run ext:build` and load
-`extension/.output/chrome-mv3`; after changes, rebuild and click the reload icon on the card.
-
-**Hot reload on Windows:** file-change events often don't reach the container when the code is
-on the Windows drive. If saves aren't picked up, set `CHOKIDAR_USEPOLLING=true` in `.env` and
-run `docker compose up -d`. This switches both the server and the extension dev server to
-polling. Keeping the code inside WSL (`\\wsl$\...`) avoids the problem and is faster.
-
-### Safari (on a Mac with Xcode)
-
-**Using a release:** download `snaffle-X.Y.Z-safari.dmg` from the releases page, open it, drag
-Snaffle to Applications, and open it once (that registers the extension). Then in Safari:
+Download `snaffle-X.Y.Z-safari.dmg` from the
+[latest release](https://github.com/sevanko90/snaffle/releases/latest), open it, drag Snaffle
+to Applications, and open it once (that registers the extension). Then in Safari:
 Settings → Extensions → enable Snaffle and allow it on all websites. Releases are signed with
 Developer ID and notarised by Apple, so nothing else is needed. To update, install the new
 version over the old one.
 
-**Building it yourself:** Safari installs extensions inside a small Mac app, so this runs on the
-Mac itself:
+## Developing
 
-```bash
-scripts/safari.sh
-```
-
-It builds the Safari version in the container, converts it to an Xcode project, compiles
-**Snaffle Dev** (`SnaffleDev.app`, its own bundle id), and opens it once so Safari registers the
-extension. Being a separate extension, it sits beside an installed release: create a Safari
-profile for development (Settings → Profiles) and enable Snaffle Dev only there, with the
-release enabled in your normal profile. `SNAFFLE_VARIANT=release` builds "Snaffle" itself. The
-dev app is signed "to run locally", so Safari also needs: Settings → Advanced → "Show features for web
-developers", then Develop menu → "Allow Unsigned Extensions" (Safari turns this off each time it
-quits).
-
-With an Apple Developer account, `SNAFFLE_SIGN=development SNAFFLE_TEAM_ID=<team id>` signs it
-with your Apple Development certificate instead, and `SNAFFLE_SIGN=developer-id` with your
-Developer ID one; `scripts/safari-dmg.sh` then packs, signs and (with an App Store Connect API
-key) notarises a disk image. CI does this for `extension-v*` tags when the repository has these
-secrets: `MACOS_CERT_P12` (the Developer ID Application certificate, base64), `MACOS_CERT_PASSWORD`,
-`APPLE_TEAM_ID`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. Without them it builds an
-unsigned app.
-
-### Continuous builds and releases
-
-`.github/workflows/build.yml` runs on every push: it type-checks, builds the server and its
-Docker image, zips the Chrome, Edge and Firefox extensions, and builds the Safari app on a macOS
-runner (unsigned, except for signed releases: see Safari above). Builds are downloadable from each run's page.
-
-The extension and the server have **separate version numbers**, so either can be released on
-its own:
-
-| To release | Bump | Then push a tag | Result |
-|---|---|---|---|
-| The extension | `version` in `extension/package.json` | `git tag extension-v0.2.0 && git push origin extension-v0.2.0` | A GitHub release "Extension 0.2.0" with the zips and the Safari disk image. It's always the "latest release" the README links to |
-| The server | `version` in `server/package.json` | `git tag server-v0.2.0 && git push origin server-v0.2.0` | The image `ghcr.io/sevanko90/snaffle` tagged `0.2.0`, `0.2` and `latest` (Intel and ARM), plus a "Server 0.2.0" release note |
-
-The workflow refuses a tag that doesn't match the version in `package.json`. Keep the API
-backwards compatible, since people update the extension and their server at different times.
-
-### Useful commands (inside the container)
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | server with auto-reload (the container's default command) |
-| `npm run typecheck` | type-check server and extension |
-| `npm run ext:dev` | extension dev server with hot reload (load `extension/.output/chrome-mv3-dev`) |
-| `npm run ext:build` | build the extension |
-| `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv3` |
-| `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/` |
-| `npm run user:password` | reset a forgotten password (any user; others can also get a reset link from the admin) |
-| `npm run generate-key -w server` | print a new random `ENCRYPTION_KEY` |
-
-The development database lives in the `snaffle-data` Docker volume (not in this folder: SQLite
-locking is unreliable through Docker Desktop's file sharing). Inspect it with
-`docker compose exec app sh` then `ls /data`.
-
-### Database changes
-
-Migrations live in `server/src/db.ts` (accounts) and `server/src/userdata.ts` (each user's
-data). Never edit a released one; append a new one. Changes must be **additive and
-non-breaking**: a newer database has to keep working with the previous release, so people can
-roll back. Add tables, or columns with defaults; don't rename, drop or repurpose anything. A change
-that can't follow this needs clear written guidance (release notes and the Upgrading section) on
-how to handle it before it ships.
+To work on Snaffle itself (the development container, the extension dev server, building for
+Safari, tests and releases), see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Deploying
 
@@ -285,6 +155,8 @@ output (`docker compose logs`, or your host's log view) and to `logs/snaffle.log
 volume, so the history survives redeploys. It keeps the newest 1 MB plus 3 older files. Admins can
 view and download it under **Admin → Server log**. It never contains keys, passwords, tokens or
 anyone's clips; the one-time setup code is printed to the container output only.
+
+### Going live
 
 - Set `PUBLIC_URL` to the address you'll use, e.g. `PUBLIC_URL=https://clips.example.com`.
 - Put it behind HTTPS (a reverse proxy such as Caddy, or your host's built-in one). Passkeys require
