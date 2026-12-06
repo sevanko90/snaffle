@@ -112,6 +112,27 @@ function cssFromRules(sheet: CSSStyleSheet): string | null {
 
 // --- the snapshot ----------------------------------------------------------------------------
 
+// Lazy-loading scripts keep an image's real address in an attribute until it scrolls into view,
+// and the site's CSS often hides it (and shows a spinner) until then. The snapshot has no
+// scripts, so images you hadn't scrolled to would stay hidden: archive the real image and mark
+// it loaded, the way the script would have.
+const LAZY_SRC_ATTRS = ['data-src', 'data-lazy-src', 'data-original', 'data-lazy', 'data-url', 'data-echo'];
+const LAZY_CLASS = /(^|\s)(lazyload|lazyloading|lazy|lazy-load|b-lazy|js-lazy)(\s|$)/;
+
+function markLoaded(img: Element) {
+  const classes = (img.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
+  const kept = classes.filter((c) => !/^(lazyload|lazyloading|lazy-loading|is-loading)$/.test(c));
+  // lazysizes' "done" class, plus the names other common libraries use.
+  img.setAttribute('class', [...new Set([...kept, 'lazyloaded', 'loaded', 'is-loaded', 'b-loaded'])].join(' '));
+  for (const name of LAZY_SRC_ATTRS) img.removeAttribute(name);
+  img.removeAttribute('data-srcset');
+  // Some sites hide lazy images inline until loaded.
+  const style = img.getAttribute('style') ?? '';
+  if (/opacity\s*:\s*0(\D|$)|visibility\s*:\s*hidden/i.test(style)) {
+    img.setAttribute('style', `${style};opacity:1;visibility:visible`);
+  }
+}
+
 async function snapshot(budget: Budget): Promise<string> {
   const base = document.baseURI;
   const originals = Array.from(document.documentElement.querySelectorAll('*'));
@@ -126,11 +147,16 @@ async function snapshot(budget: Budget): Promise<string> {
     if (!copy) return;
 
     if (orig instanceof HTMLImageElement) {
-      const lazy = orig.getAttribute('data-src') || orig.getAttribute('data-lazy-src') || orig.getAttribute('data-original');
-      const src = orig.currentSrc || orig.src || absolute(lazy, base);
+      const lazy = LAZY_SRC_ATTRS.map((name) => orig.getAttribute(name)).find((v) => v && v.trim());
+      const shown = orig.currentSrc || orig.src;
+      // Not loaded yet: what's shown is a placeholder (a spinner image or a data: blank), so
+      // take the real address the lazy-loading script was waiting to use.
+      const pending = !!lazy && (!shown || shown.startsWith('data:') || LAZY_CLASS.test(orig.getAttribute('class') ?? ''));
+      const src = pending ? absolute(lazy, base) : shown || absolute(lazy ?? null, base);
       copy.removeAttribute('srcset');
       copy.removeAttribute('sizes');
       copy.removeAttribute('loading');
+      if (lazy || LAZY_CLASS.test(copy.getAttribute('class') ?? '')) markLoaded(copy);
       if (src) {
         copy.setAttribute('src', src);
         if (/^https?:/i.test(src)) {
