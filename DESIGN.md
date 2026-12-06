@@ -32,8 +32,9 @@ canvas is where it is previewed and changed.
 - **Icons** come from `icons.ts`, always beside a text label, in the current text colour (folder
   tiles aside). Icon-only buttons need an `aria-label`.
 - **Spacing and shape:** gaps of 4, 6, 8, 10, 14, 20 px; radii `--radius-sm` (4), `--radius`
-  (8), `--radius-lg` (12), pills 999px. Fields and buttons are `--control-h` tall: 40 px, 36 px in
-  the extension popup (set on `body.popup`). Popup 380 px wide with 16 px padding.
+  (6, fields and buttons), `--radius-lg` (12), pills 999px. Fields and buttons are `--control-h` tall: 40 px, 36 px in
+  the extension popup (set on `body.popup`). Popup 380 px wide, 12 px padding and
+  12 px between controls. Field and button borders `--control-line`; card borders `--line`.
 - **Accessible as built:** real `button`, `a href`, `label` + `input`. Text at least 4.5:1 against
   its background in both light and dark. Focus ring: 2 px accent, 2 px offset (set globally).
 - **Words:** plain and short. It's a *folder* (not tag or theme), a *clip* or a *note*.

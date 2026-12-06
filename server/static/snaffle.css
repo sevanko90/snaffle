@@ -12,7 +12,7 @@
   --ink-soft: #3d4147;      /* previews, body copy under a title */
   --muted: #5c6066;
   --line: #e3dfd6;          /* card and divider lines */
-  --control-line: #cfcabe;  /* field and secondary button borders */
+  --control-line: #d9d4c8;  /* field and secondary button borders */
   --accent: #6b3a6e;
   --accent-strong: #532b56;
   --accent-ink: #ffffff;
@@ -27,7 +27,7 @@
   --mark: #fde68a;
   --shadow: 0 10px 28px rgba(31, 35, 40, 0.16);
   --radius-sm: 4px;
-  --radius: 8px;
+  --radius: 6px;
   --radius-lg: 12px;
   --control-h: 40px;        /* fields and buttons; the extension popup uses 36px */
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -44,7 +44,7 @@
     --ink-soft: #c9c7c2;
     --muted: #a3a7ae;
     --line: #33373d;
-    --control-line: #454a51;
+    --control-line: #3b3f45;
     --accent: #cf9fd2;
     --accent-strong: #e2c3e4;
     --accent-ink: #1f0f21;
@@ -87,7 +87,7 @@ button, .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: var(--control-h); padding: 0 16px; white-space: nowrap; text-decoration: none;
   color: var(--ink); background: var(--surface);
-  border: 1px solid var(--control-line); border-radius: 10px;
+  border: 1px solid var(--control-line); border-radius: var(--radius);
   box-shadow: 0 3px 0 var(--control-line);
   transition: transform 0.08s, box-shadow 0.08s;
 }
@@ -186,13 +186,13 @@ a.folder-chip:hover { border-color: var(--accent); color: var(--ink); }
 .folder-select { position: relative; min-width: 0; }
 .folder-select > select { width: 100%; }
 .folder-select.enhanced > select { display: none; }
-.ts-button { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 10px 0 8px; font-weight: 400;
+.ts-button { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 10px 0 6px; font-weight: 400;
   border-radius: var(--radius); box-shadow: none; text-align: left; }
 .ts-button:hover, .ts-button:active { transform: none; box-shadow: none; border-color: var(--accent); }
 .ts-button[aria-expanded=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ts-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ts-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; min-width: 220px; max-height: 300px; overflow: auto;
-  margin: 0; padding: 4px; list-style: none; border-radius: 10px; border: 1px solid var(--control-line);
+  margin: 0; padding: 4px; list-style: none; border-radius: 8px; border: 1px solid var(--control-line);
   background: var(--surface); box-shadow: var(--shadow); }
 .ts-option { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; border-radius: 6px; cursor: pointer; }
 .ts-option[aria-selected=true] { background: var(--hover); }
