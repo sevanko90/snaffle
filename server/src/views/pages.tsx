@@ -255,17 +255,17 @@ export function HomePage(props: HomeProps) {
       <div class="home">
         <aside class="sidebar">
           <nav class="folders-nav" aria-label="Folders">
-            <a href={link('')} class={props.folderParam === '' ? 'active' : ''}>
+            <a href={link('')} class={props.folderParam === '' ? 'active' : ''} title="Everything">
               <span class="tile" aria-hidden="true"><Icon name="library" /></span>
               <span class="name">Everything</span> <span class="count">{props.total}</span>
             </a>
-            <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''}>
+            <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''} title="No folder">
               <span class="tile" aria-hidden="true"><Icon name="inbox" /></span>
               <span class="name">No folder</span> <span class="count">{props.unfiled}</span>
             </a>
             <h2>Folders</h2>
             {props.folders.map((t) => (
-              <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description || undefined}>
+              <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
                 <Tile folder={t} />
                 <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
               </a>
@@ -278,8 +278,15 @@ export function HomePage(props: HomeProps) {
         </aside>
         <section class="content">
           <div class="page-head">
-            <h1>{props.heading}</h1>
-            <ListCount query={props.query} matching={props.matching} />
+            <div>
+              <h1>{props.heading}</h1>
+              <ListCount query={props.query} matching={props.matching} />
+            </div>
+            {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
+            <button type="button" class="small quiet pane-toggle" aria-pressed="false" hidden>
+              <Icon name="panel-right" />
+              Reading pane
+            </button>
           </div>
           <form
             class="search"
@@ -311,6 +318,10 @@ export function HomePage(props: HomeProps) {
           <Results {...props} />
           <SelectionBar folders={props.folders} back={props.pageHref(props.page)} />
         </section>
+        {/* The reading pane: a clip opens here (hx-boost keeps its links and forms in the pane). */}
+        <aside id="pane" class="reading-pane" aria-label="Reading pane" hx-boost="true" hx-target="#pane" hx-swap="innerHTML scroll:top" hx-push-url="false">
+          <PaneEmpty />
+        </aside>
       </div>
     </Layout>
   );
@@ -318,15 +329,31 @@ export function HomePage(props: HomeProps) {
 
 // --- item detail -----------------------------------------------------------------------------
 
-export function ItemPage(props: {
+export function PaneEmpty() {
+  return <p class="pane-empty">Choose a clip or note to read it here.</p>;
+}
+
+type ClipViewProps = {
   user: User;
   item: Item;
   folders: Folder[];
   archived: { count: number; bytes: number };
   view?: string;
   message?: string;
-}) {
-  const { user, item, folders, archived, message } = props;
+};
+
+export function ItemPage(props: ClipViewProps) {
+  return (
+    <Layout title={props.item.title} user={props.user} nav="library">
+      <ClipView {...props} />
+    </Layout>
+  );
+}
+
+/** A clip or note: the clip page, and the library's reading pane (`pane`: previous, next and close
+ * instead of the back link). */
+export function ClipView(props: ClipViewProps & { pane?: boolean }) {
+  const { user, item, folders, archived, message, pane } = props;
   const isClip = item.kind === 'clip';
   const pageUrl = `/u/${user.id}/items/${item.id}/page`;
   const folder = item.folder_id ? folders.find((t) => t.id === item.folder_id) : undefined;
@@ -343,13 +370,27 @@ export function ItemPage(props: {
   const view = hasPage && (props.view !== 'text' || !hasText) ? 'page' : hasText ? 'text' : null;
   const noun = isClip ? 'clip' : 'note';
   return (
-    <Layout title={item.title} user={user} nav="library">
-      <article class="item-page">
+      <article class="item-page" data-item={String(item.id)}>
         <div class="clip-toolbar">
-          <a class="back" href={folder ? `/?folder=${folder.id}` : '/'}>
-            <Icon name="chevron-left" />
-            {folder ? (<><Tile folder={folder} size="sm" />{folder.name}</>) : 'Library'}
-          </a>
+          {pane ? (
+            <>
+              <button type="button" class="small quiet icon-only" data-pane-step="-1" aria-label="Previous" title="Previous">
+                <Icon name="chevron-up" />
+              </button>
+              <button type="button" class="small quiet icon-only" data-pane-step="1" aria-label="Next" title="Next">
+                <Icon name="chevron-down" />
+              </button>
+              <a class="button small quiet" href={`/items/${item.id}`} target="_top" data-pane-open>
+                <Icon name="maximize" size={14} />
+                Open as page
+              </a>
+            </>
+          ) : (
+            <a class="back" href={folder ? `/?folder=${folder.id}` : '/'}>
+              <Icon name="chevron-left" />
+              {folder ? (<><Tile folder={folder} size="sm" />{folder.name}</>) : 'Library'}
+            </a>
+          )}
           <span class="spacer"></span>
           <a class="button small" href={`/items/${item.id}/print`} target="_blank">
             <Icon name="download" />
@@ -365,6 +406,11 @@ export function ItemPage(props: {
             <Icon name="trash" />
             Delete
           </button>
+          {pane && (
+            <button type="button" class="small quiet icon-only" data-pane-close aria-label="Close" title="Close">
+              <Icon name="x" />
+            </button>
+          )}
         </div>
         <Flash message={message} />
         <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form">
@@ -497,7 +543,6 @@ export function ItemPage(props: {
           </section>
         )}
       </article>
-    </Layout>
   );
 }
 

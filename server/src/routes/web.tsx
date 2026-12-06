@@ -28,7 +28,7 @@ import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
-import { ClipDetails, ListCount, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
+import { ClipDetails, ClipView, PaneEmpty, ListCount, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
@@ -156,16 +156,17 @@ webRoutes.get('/items/:id/icon', (c) => {
 webRoutes.get('/items/:id', (c) => {
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   if (!item) return c.notFound();
-  return c.html(
-    <ItemPage
-      user={c.var.user}
-      item={item}
-      folders={listFolders()}
-      archived={itemAssetStats(item.id)}
-      view={c.req.query('view')}
-      message={c.req.query('saved') ? 'Saved.' : undefined}
-    />,
-  );
+  const props = {
+    user: c.var.user,
+    item,
+    folders: listFolders(),
+    archived: itemAssetStats(item.id),
+    view: c.req.query('view'),
+    message: c.req.query('saved') ? 'Saved.' : undefined,
+  };
+  // The library's reading pane asks for the clip alone (also after a save, which redirects here).
+  if (c.req.header('HX-Target') === 'pane') return c.html(<ClipView {...props} pane />);
+  return c.html(<ItemPage {...props} />);
 });
 
 webRoutes.post('/items/:id', async (c) => {
@@ -184,6 +185,7 @@ webRoutes.post('/items/:id/delete', (c) => {
   if (!id) return c.notFound();
   const folderId = getItem(id)?.folder_id;
   deleteItems([id]);
+  if (c.req.header('HX-Target') === 'pane') return c.html(<PaneEmpty />);
   if (isHtmx(c)) return c.html('');
   return c.redirect(folderId ? `/?folder=${folderId}` : '/');
 });
