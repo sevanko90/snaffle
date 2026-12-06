@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Image sizes</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 20px; }
+  img { display: block; margin: 8px 0; }
+  .carousel { width: 400px; height: 300px; overflow: hidden; }
+  .track { display: flex; }
+  .track img { width: 400px; height: 300px; object-fit: cover; flex: none; margin: 0; }
+</style></head>
+<body>
+  <h1>Images bigger than they're shown</h1>
+  <!-- About 1000 px square, shown at 200 px: kept at 400 px (twice the size shown). -->
+  <img id="big" alt="" style="width: 200px; height: 200px" src="http://127.0.0.1:4401/gen/sizes-big.png?kb=3000">
+  <!-- About 320 px square, shown at 320 px: kept as it is. -->
+  <img id="natural" alt="" style="width: 320px; height: 320px" src="http://127.0.0.1:4401/gen/sizes-natural.png?kb=300">
+  <!-- A carousel: the first slide is shown (kept at 800 px), the others are cut off (small copies). -->
+  <div class="carousel"><div class="track">
+    <img id="slide-1" alt="" src="http://127.0.0.1:4401/gen/sizes-slide-1.png?kb=3000">
+    <img id="slide-2" alt="" src="http://127.0.0.1:4401/gen/sizes-slide-2.png?kb=3000">
+    <img id="slide-3" alt="" src="http://127.0.0.1:4401/gen/sizes-slide-3.png?kb=3000">
+  </div></div>
+  <!-- Hidden (a closed tab or menu): a small copy. -->
+  <div style="display: none"><img id="hidden" alt="" src="http://127.0.0.1:4401/gen/sizes-hidden.png?kb=3000"></div>
+</body></html>

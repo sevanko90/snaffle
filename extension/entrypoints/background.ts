@@ -125,7 +125,7 @@ export default defineBackground(() => {
 
 // --- asset fetch for the capture script -------------------------------------------------------
 
-async function fetchAsset({ url, as, quiet }: FetchRequest, session: Session): Promise<FetchResult> {
+async function fetchAsset({ url, as, quiet, fit }: FetchRequest, session: Session): Promise<FetchResult> {
   const fail = (reason: string): FetchResult => {
     if (!quiet) session.missing.push({ url, reason });
     return { ok: false, error: reason };
@@ -146,21 +146,27 @@ async function fetchAsset({ url, as, quiet }: FetchRequest, session: Session): P
     }
     // Size known up front and it won't fit: don't download it. (Large files are asked about
     // below instead; they come on top of the budget.)
-    if (declared && declared <= LARGE_BYTES && session.bytes + declared > MAX_CLIP_BYTES) {
+    // (An image to be shrunk may fit once it is: those are downloaded.)
+    if (!fit && declared && declared <= LARGE_BYTES && session.bytes + declared > MAX_CLIP_BYTES) {
       await res.body?.cancel().catch(() => {});
       return fail(`clip over ${MAX_CLIP_BYTES / MB} MB in total`);
     }
     const ref = String(session.nextRef++);
     session.refByUrl.set(url, ref);
-    if (declared > LARGE_BYTES) {
+    if (declared > LARGE_BYTES && !(fit && declared <= MAX_ASSET_BYTES)) {
       // Size known up front: don't download unless the user asks for it.
       await res.body?.cancel().catch(() => {});
       session.large.push({ ref, url, mime, bytes: declared });
       return { ok: true, value: `snaffle-asset:${ref}` };
     }
-    const blob = await res.blob();
+    let blob = await res.blob();
+    let type = mime;
+    if (fit) {
+      const smaller = await shrinkImage(blob, mime, fit);
+      if (smaller) [blob, type] = [smaller, smaller.type];
+    }
     if (blob.size > LARGE_BYTES) {
-      session.large.push({ ref, url, mime, bytes: blob.size, blob: blob.size <= MAX_ASSET_BYTES ? blob : undefined });
+      session.large.push({ ref, url, mime: type, bytes: blob.size, blob: blob.size <= MAX_ASSET_BYTES ? blob : undefined });
       return { ok: true, value: `snaffle-asset:${ref}` };
     }
     if (session.bytes + blob.size > MAX_CLIP_BYTES) {
@@ -168,10 +174,58 @@ async function fetchAsset({ url, as, quiet }: FetchRequest, session: Session): P
       return fail(`clip over ${MAX_CLIP_BYTES / MB} MB in total`);
     }
     session.bytes += blob.size;
-    session.files.push({ ref, url, mime, blob });
+    session.files.push({ ref, url, mime: type, blob });
     return { ok: true, value: `snaffle-asset:${ref}` };
   } catch (err) {
     return fail(`couldn't download (${errorText(err)})`);
+  }
+}
+
+// --- shrinking images (see "image sizes" in utils/capture.ts) ------------------------------------
+
+const SHRINKABLE = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const QUALITY = 0.82;
+
+/** Animated PNG or WebP: shrinking would keep only the first frame. */
+async function animated(blob: Blob, mime: string): Promise<boolean> {
+  const head = new Uint8Array(await blob.slice(0, 64 * 1024).arrayBuffer());
+  const has = (tag: string) => {
+    const t = Array.from(tag, (ch) => ch.charCodeAt(0));
+    for (let i = 0; i + t.length <= head.length; i++) if (t.every((b, j) => head[i + j] === b)) return true;
+    return false;
+  };
+  if (mime === 'image/png') return has('acTL');
+  if (mime === 'image/webp') return has('ANIM');
+  return mime === 'image/avif' && has('avis'); // an image sequence
+}
+
+/**
+ * The image at most `fit` pixels on its longest side, or null to keep the original (already small
+ * enough, animated, not a photo format, or the browser can't do it). Photos stay JPEG; others
+ * become WebP, which keeps transparency. Kept only if clearly smaller.
+ */
+async function shrinkImage(blob: Blob, mime: string, fit: number): Promise<Blob | null> {
+  if (!SHRINKABLE.has(mime) || typeof OffscreenCanvas === 'undefined') return null;
+  try {
+    if (await animated(blob, mime)) return null;
+    const bitmap = await createImageBitmap(blob);
+    const longest = Math.max(bitmap.width, bitmap.height);
+    if (longest <= fit) return bitmap.close(), null;
+    const scale = fit / longest;
+    const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return bitmap.close(), null;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const want = mime === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+    const out = await canvas.convertToBlob({ type: want, quality: QUALITY });
+    // Browsers that can't write WebP give PNG instead: fine (lossless, still smaller dimensions).
+    if (out.type !== want && out.type !== 'image/png') return null;
+    if (out.size > blob.size * 0.9) return null;
+    return out;
+  } catch {
+    return null; // couldn't decode it here: keep the original
   }
 }
 

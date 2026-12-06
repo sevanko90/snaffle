@@ -53,6 +53,9 @@ export type FetchRequest = {
   as: 'text' | 'asset';
   /** Don't list a failure as a missing part (the site icon: the page itself doesn't show it). */
   quiet?: boolean;
+  /** An image larger than the page needs: shrink it so its longest side is this many pixels
+   * (if that makes the file smaller). */
+  fit?: number;
 };
 export type FetchResult = { ok: true; value: string } | { ok: false; error: string };
 /** Content script -> background: keep a stylesheet the capture made (styles web components set

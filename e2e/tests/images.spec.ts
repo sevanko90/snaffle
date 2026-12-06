@@ -85,3 +85,28 @@ test('a clip keeps to its size budget: images nearest the screen first, the rest
   const kept = await saved.page.locator('img').evaluateAll((imgs: HTMLImageElement[]) => imgs.filter((i) => /\/asset\//.test(i.src)).length);
   expect(kept * 1.5).toBeLessThanOrEqual(10.5);
 });
+
+test('images are kept at the size they were shown at, not the size the site sent', async ({ clip }) => {
+  const saved = await clip('/images/sizes.html', {
+    before: (page) => page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)),
+  });
+  const width = (id: string) =>
+    saved.page.locator(`#${id}`).evaluate(async (img: HTMLImageElement) => {
+      await img.decode().catch(() => {});
+      return img.naturalWidth;
+    });
+  for (const id of ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden']) {
+    await expect(saved.page.locator(`#${id}`), id).toHaveAttribute('src', ARCHIVED);
+  }
+  // Shown at 200 px: 400 px (twice over, for sharp screens).
+  expect(await width('big')).toBe(400);
+  // Already the size shown: untouched.
+  expect(await width('natural')).toBe(320);
+  // The carousel's shown slide at twice its size; the slides it hides, and hidden images, small.
+  expect(await width('slide-1')).toBe(800);
+  expect(await width('slide-2')).toBe(480);
+  expect(await width('slide-3')).toBe(480);
+  expect(await width('hidden')).toBe(480);
+  // Smaller files: the 3 MB originals don't fill the clip.
+  expect(await saved.missing()).toEqual([]);
+});
