@@ -144,6 +144,10 @@ Deleting a folder moves its items to "No folder"; it never deletes clips.
 List rows have inline "move to folder" and delete controls (htmx), so organising doesn't need a
 page per item.
 
+Notes are stored as plain text. Where they're shown (detail page, list and search previews),
+`http(s)://` and `www.` addresses become links that open in a new tab; everything else is
+escaped. The detail page shows the note this way until Edit swaps in the textarea.
+
 ## API (extension)
 
 | Method | Path | Purpose |

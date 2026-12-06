@@ -2,7 +2,7 @@ import { raw } from 'hono/html';
 import type { Folder } from '../store/folders.ts';
 import { DEFAULT_ICON, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS } from '../shared/icons.ts';
 import type { ItemSummary } from '../store/items.ts';
-import { formatDate, highlighted, hostname } from './util.ts';
+import { formatDate, hostname, richText } from './util.ts';
 
 /** Every icon as an SVG symbol, so app.js can draw them (<svg><use href="#i-name"/></svg>). */
 export function IconSprite() {
@@ -119,7 +119,14 @@ export function LookPicker({ color, icon, idPrefix }: { color: string; icon: str
 
 export function ItemRow({ item, folders }: { item: ItemSummary; folders: Folder[] }) {
   const host = hostname(item.url);
-  const preview = item.snippet ? highlighted(item.snippet) : item.note || item.excerpt || '';
+  // Summaries carry the first 400 characters of the note.
+  const preview = item.snippet
+    ? richText(item.snippet)
+    : item.note
+      ? richText(item.note, { truncated: item.note.length >= 400 })
+      : item.excerpt
+        ? richText(item.excerpt)
+        : '';
   return (
     <li class="item" id={`item-${item.id}`}>
       <div class="item-main">

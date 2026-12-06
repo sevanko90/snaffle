@@ -116,6 +116,13 @@ form.inline { display: inline; }
 .item-meta > a:not(.folder-chip) { color: var(--muted); }
 .item-preview { margin: 0; font-size: 0.94rem; color: var(--ink-soft); overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Note on a clip or note page: reading view with links until Edit is pressed. */
+.note-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.note-head .note-edit { font-weight: 500; color: var(--muted); }
+.note-view { font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; padding: 9px 11px;
+  border: 1px solid transparent; border-radius: var(--radius); color: var(--ink); }
+.note-view.long { min-height: 8em; }
+.note-field:not([data-editing]) textarea, .note-field[data-editing] .note-view, .note-field[data-editing] .note-edit { display: none; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
 /* Move and delete stay out of the way until the row is hovered or focused. */
 .item-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; width: 190px; opacity: 0; transition: opacity 0.1s; }

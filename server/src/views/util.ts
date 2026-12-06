@@ -5,11 +5,71 @@ export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 }
 
-/** Renders an FTS snippet: escapes everything, then turns the match markers into <mark>. */
-export function highlighted(snippet: string) {
-  const html = escapeHtml(snippet)
-    .split(HIGHLIGHT_START).join('<mark>')
-    .split(HIGHLIGHT_END).join('</mark>');
+// Web addresses in plain text: http(s):// or a bare www. (not after a letter, dot, slash or @).
+// Stops at whitespace, quotes, angle brackets, the search markers and the snippet ellipsis.
+const URL_RE = /(?<![\w.\/@-])(?:https?:\/\/|www\.)[^\s<>"'\u0001\u0002\u2026]+/gi;
+const TRAILING = /[.,;:!?'"*_]+$/;
+
+/** Web addresses in `text` as [start, end, href]. Trailing punctuation stays out of the link. */
+export function findLinks(text: string, truncated = false): [number, number, string][] {
+  const links: [number, number, string][] = [];
+  for (const m of text.matchAll(URL_RE)) {
+    let url = m[0];
+    // Drop trailing punctuation, and closing brackets that have no opening one in the address.
+    for (;;) {
+      const before = url;
+      url = url.replace(TRAILING, '');
+      for (const [open, close] of ['()', '[]', '{}']) {
+        if (url.endsWith(close) && url.split(open).length < url.split(close).length) url = url.slice(0, -1);
+      }
+      if (url === before) break;
+    }
+    const start = m.index!;
+    const end = start + url.length;
+    // A cut-off address (the text was shortened, or a search snippet ends in "…") would link to
+    // the wrong place.
+    if (truncated && end === text.length) continue;
+    if (text[end] === '\u2026') continue;
+    if (/^(https?:\/\/|www\.)$/i.test(url)) continue;
+    const href = /^www\./i.test(url) ? `https://${url}` : url;
+    links.push([start, end, href]);
+  }
+  return links;
+}
+
+/**
+ * Plain text as HTML: escapes everything, turns web addresses into links (new tab) and, in a
+ * search snippet, the FTS match markers into <mark>. `truncated` means the text was cut short, so
+ * an address at the very end is left as text.
+ */
+export function richText(input: string, { truncated = false } = {}) {
+  // Note where the markers sit, then work on the text without them so addresses are whole.
+  const marks: number[] = [];
+  let text = '';
+  for (const ch of input) {
+    if (ch === HIGHLIGHT_START || ch === HIGHLIGHT_END) marks.push(text.length);
+    else text += ch;
+  }
+  const links = findLinks(text, truncated);
+  // Every place something opens or closes; the text between two of them is one run.
+  const cuts = [...new Set([0, text.length, ...marks, ...links.flatMap(([s, e]) => [s, e])])].sort((a, b) => a - b);
+  let html = '';
+  let link = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [from, to] = [cuts[i], cuts[i + 1]];
+    const current = links[link];
+    if (current && from === current[0]) {
+      html += `<a href="${escapeHtml(current[2])}" target="_blank" rel="noopener noreferrer">`;
+    }
+    // Inside a match when an odd number of markers come at or before this run.
+    const marked = marks.filter((m) => m <= from).length % 2 === 1;
+    const run = escapeHtml(text.slice(from, to));
+    html += marked ? `<mark>${run}</mark>` : run;
+    if (current && to === current[1]) {
+      html += '</a>';
+      link++;
+    }
+  }
   return raw(html);
 }
 
