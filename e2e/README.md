@@ -46,6 +46,7 @@ traces in `e2e/results/`.
 | `pages.spec.ts` | Endless feeds (kept, or dropped as you scroll); a shop page with a component-built menu; the clip page's scaled preview | 0.3.5 |
 | `popup.spec.ts` | No clipping offered on your own Snaffle server | 0.3.x |
 | `hero.spec.ts` | The main picture for the library: the product photo, not a logo, banner or image far down; an article's lead photo; a small copy when large. A canvas (360° viewer) kept as a stored, shrunk picture at the size and shape shown, and able to be the main picture (0.3.12) | 0.3.10 |
+| `site.spec.ts` | The website over plain HTTP at a network address, not localhost (a NAS at `http://nas:8787`): form posts carry the real `Origin` and sign-in answers, not "Forbidden" | Server 0.2.12 |
 | `stylesheets.spec.ts` | Large stylesheets kept as files (text unchanged, order and `media` kept), their fonts and images loading from inside the file; the same stylesheet in two clips is one stored file (needs Server 0.2.9) | 0.3.12 |
 | `timing.spec.ts` | **Time limit:** the page answers the background's "capture" message within `CAPTURE_ACK_MS` (2 s), however long its files take; the page itself follows in a separate message. Browsers drop answers held open too long (Safari: "no reply from the page"), so never make that answer wait for downloads | 0.3.11 |
 
