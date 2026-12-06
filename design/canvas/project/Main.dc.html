@@ -60,7 +60,7 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <h2 style="margin: 0; font-size: 20px; font-weight: 650">Type · extension</h2>
 <p style="margin: 0; font-size: 13px; color: #5c6066">system-ui stack · base {{base}}px · line height 1.45</p>
 <div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #e3dfd6; padding-top: 14px">
-<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">title {{s.title}}</span><span style="font-size: {{s.title}}px; font-weight: 650">The truth about masking</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">title {{s.title}}</span><span style="font-size: {{s.title}}px; font-weight: 600">The truth about masking</span></div>
 <div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">body {{s.body}}</span><span style="font-size: {{s.body}}px">Why you're clipping this</span></div>
 <div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">label {{s.label}}</span><span style="font-size: {{s.label}}px; font-weight: 600">Folder</span></div>
 <div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">meta {{s.meta}}</span><span style="font-size: {{s.meta}}px; color: #5c6066">example.com · 12 files archived</span></div>
@@ -88,14 +88,14 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <div style="display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 20px; font-weight: 650">Radius</h2>
 <div style="display: flex; gap: 16px">
-<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #cfcabe; border-radius: 4px"></div><span style="font-size: 12px; color: #5c6066">sm 4 · chips</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #cfcabe; border-radius: 8px"></div><span style="font-size: 12px; color: #5c6066">md 8 · controls</span></div>
-<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #cfcabe; border-radius: 12px"></div><span style="font-size: 12px; color: #5c6066">lg 12 · cards</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #d9d4c8; border-radius: 4px"></div><span style="font-size: 12px; color: #5c6066">sm 4 · chips</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #d9d4c8; border-radius: 6px"></div><span style="font-size: 12px; color: #5c6066">md 6 · controls</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px"></div><span style="font-size: 12px; color: #5c6066">lg 12 · cards</span></div>
 </div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 20px; font-weight: 650">Sizes</h2>
-<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #1f2328">Controls 36px tall (popup) and 40px (website). Popup 380px wide, 16px padding. Focus ring 2px accent, 2px offset. Borders 1px line.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #1f2328">Controls 36px tall (popup) and 40px (website). Popup 380px wide, 12px padding, 12px between controls. Focus: 2px accent border on fields, 2px accent ring on buttons. Card borders 1px line; control borders 1px #d9d4c8 (dark #3b3f45).</p>
 </div>
 </div>
 
@@ -105,21 +105,19 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 
 <div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
 <p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Buttons</p>
-<button type="button" style="height: 38px; border-radius: 8px; border: 1px solid {{accent}}; background: {{accent}}; color: #ffffff; font: 600 {{base}}px system-ui, sans-serif; cursor: pointer">Clip page</button>
-<button type="button" style="height: 38px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Sign out</button>
-<button type="button" style="height: 38px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #b3261e; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Remove server</button>
+<button type="button" style="height: 36px; border-radius: 6px; border: 1px solid {{accent}}; background: {{accent}}; color: #ffffff; font: 600 {{base}}px system-ui, sans-serif; cursor: pointer">Clip page</button>
+<button type="button" style="height: 36px; border-radius: 6px; border: 1px solid #d9d4c8; background: #ffffff; color: #1f2328; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Sign out</button>
+<button type="button" style="height: 36px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #b3261e; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Remove server</button>
 <p style="margin: 0; font-size: 13px; color: #5c6066">Primary · secondary · quiet danger. One primary per view.</p>
 </div>
 
 <div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
 <p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Fields</p>
 <div style="display: flex; flex-direction: column; gap: 6px; font-size: {{s.label}}px; font-weight: 600; color: #1f2328">Folder
-<dc-import name="FolderSelect" selected="{{ 2 }}" dark="{{ false }}" start-open="{{ false }}" hint-size="100%,40px"></dc-import>
+<dc-import name="FolderSelect" selected="{{ 2 }}" dark="{{ false }}" start-open="{{ false }}" hint-size="100%,36px"></dc-import>
 </div>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: {{s.label}}px; font-weight: 600; color: #1f2328">Note
-<textarea rows="3" placeholder="Why you're clipping this (optional)" style="border-radius: 8px; border: 2px solid {{accent}}; background: #ffffff; color: #1f2328; padding: 8px 10px; font: 400 {{base}}px/1.45 system-ui, sans-serif; resize: vertical"></textarea>
-</label>
-<p style="margin: 0; font-size: 13px; color: #5c6066">Labels sit above, ink colour, semibold. Focused field: 2px accent border.</p>
+<textarea aria-label="Note" rows="3" placeholder="Why you're clipping this (optional)" style="border-radius: 6px; border: 2px solid {{accent}}; background: #ffffff; color: #1f2328; padding: 8px 10px; font: 400 {{base}}px/1.45 system-ui, sans-serif; resize: vertical"></textarea>
+<p style="margin: 0; font-size: 13px; color: #5c6066">Labels sit above, ink colour, semibold, unless a placeholder says it all (the note). Focused field: 2px accent border (shown on the note).</p>
 </div>
 
 <div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
@@ -128,8 +126,8 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #f8e3e1; color: #8c1d17; font-size: 14px">clips.example.com didn't accept this browser's sign-in.</p>
 <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #fbf1d9; color: #6b4a07; font-size: 14px">2 files are over 5 MB. Choose which to keep.</p>
 <div style="display: flex; gap: 8px; flex-wrap: wrap">
-<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #cfcabe; background: #f7f5f0"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #e8e0f5; color: #53378a; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" /></svg></span>Neurodiversity</span>
-<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #cfcabe; background: #f7f5f0"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #e9e6df; color: #4a4e54; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></span>New folder</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #d9d4c8; background: #f7f5f0"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #e8e0f5; color: #53378a; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" /></svg></span>Neurodiversity</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #d9d4c8; background: #f7f5f0"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #e9e6df; color: #4a4e54; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></span>New folder</span>
 <span style="font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #efe4f0; color: #532b56">Live server</span>
 </div>
 </div>
@@ -147,7 +145,7 @@ const base = this.props.base ?? 15;
 return {
 base,
 accent: this.props.accent ?? '#6b3a6e',
-s: { title: base + 2, body: base, label: base - 1, meta: base - 2 },
+s: { title: base, body: base, label: base - 1, meta: base - 2 },
 light: [
 { name: 'bg', hex: '#f7f5f0' }, { name: 'surface', hex: '#ffffff' }, { name: 'ink', hex: '#1f2328' }, { name: 'muted', hex: '#5c6066' },
 { name: 'line', hex: '#e3dfd6' }, { name: 'accent', hex: '#6b3a6e' }, { name: 'accent-ink', hex: '#ffffff' }, { name: 'danger', hex: '#b3261e' }

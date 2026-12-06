@@ -21,16 +21,17 @@ input, textarea, select { width: 100%; }
 .progress .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted, #8a8a93); }
 
 /* --- popup --- */
-body.popup { width: 380px; padding: 16px; --control-h: 36px; }
-.popup-head { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+body.popup { width: 380px; padding: 12px; --control-h: 36px; }
+body.popup .stack { gap: 12px; }
+.popup-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .popup-head .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em; }
 .server-name { font-size: 13px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .server-switch select { width: auto; max-width: 210px; height: 30px; border-radius: 6px; padding: 0 8px; font-size: 13px; font-weight: 500; }
 .title-block { display: flex; flex-direction: column; gap: 4px; }
-.title { font-weight: 700; }
+.title { font-weight: 600; }
 /* "Already clipped on …": a band across the top, under the header, seen before filling in the form */
-.already { margin: -14px -16px 0; padding: 9px 16px; background: var(--band); border-bottom: 1px solid var(--line);
+.already { margin: -12px -12px 0; padding: 8px 12px; background: var(--band); border-bottom: 1px solid var(--line);
   font-size: 13px; line-height: 1.6; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .already > svg { color: var(--accent); }
 .already .where { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
