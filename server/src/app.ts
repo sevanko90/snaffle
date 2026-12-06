@@ -68,7 +68,12 @@ export function createApp() {
       frameSrc: ["'self'"],
       frameAncestors: ["'self'"],
     },
-      crossOriginEmbedderPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    // Not "no-referrer" (the default): with it, browsers send "Origin: null" on form posts, and
+    // over plain HTTP to anything but localhost (a NAS at http://nas:8787) there's no
+    // Sec-Fetch-Site either, so the form check below refused every form: setup, sign-in.
+    // "same-origin" still sends nothing to other sites.
+    referrerPolicy: 'same-origin',
   });
   // Saved pages and their archived files set their own, stricter sandbox policy instead.
   site.use((c, next) => (/^\/u\/\d+\/items\/\d+\/(page|asset\/[0-9a-f]{64})$/.test(c.req.path) ? next() : headers(c, next)));
