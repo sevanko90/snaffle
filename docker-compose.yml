@@ -45,8 +45,9 @@ services:
       # HTTPS deployment. To try the real first-run flow (key created during setup), start with
       # an empty key: ENCRYPTION_KEY= docker compose up
       - ENCRYPTION_KEY=${ENCRYPTION_KEY-dev-only-insecure-key-do-not-use-in-production}
-      # Set to true in .env if hot reload doesn't fire (common on Windows/WSL2). Applies to
-      # both the server (tsx watch) and the extension dev server (WXT).
+      # Set to true in .env if the extension dev server's (WXT) hot reload doesn't fire (common
+      # on Windows/WSL2). The server's watcher always polls (see server/package.json "dev"):
+      # file events from the host are sometimes missed.
       - CHOKIDAR_USEPOLLING=${CHOKIDAR_USEPOLLING:-false}
       - CHOKIDAR_INTERVAL=${CHOKIDAR_INTERVAL:-100}
 
