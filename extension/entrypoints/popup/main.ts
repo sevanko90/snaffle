@@ -136,6 +136,7 @@ async function init() {
       return;
     }
     clipButton.disabled = true;
+    $('already').hidden = true; // the progress display takes over from here
     showProgress({ type: 'progress', phase: 'reading', done: 0, total: 0, bytes: 0 });
     const request: ClipRequest = {
       type: 'clip',
@@ -162,6 +163,7 @@ async function init() {
       showStatus(result.error, 'error');
       form.hidden = false;
       clipButton.disabled = false;
+      $('already').hidden = !$('already').hasChildNodes();
     }
   });
 }
@@ -212,18 +214,21 @@ async function showEarlierClips(url: string) {
   if (!latest) return;
   const date = new Date(latest.createdAt * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const box = $('already');
-  box.replaceChildren(found.count > 1 ? `Clipped ${found.count} times, last on ${date}` : `Already clipped on ${date}`);
+  const text = document.createElement('span');
+  text.textContent = found.count > 1 ? `Clipped ${found.count} times, last on ${date}` : `Already clipped on ${date}`;
+  box.replaceChildren(icon('check', 14), text);
   if (latest.folder) {
     const where = document.createElement('span');
     where.className = 'where';
     where.append(tile(latest.folder.color, latest.folder.icon), latest.folder.name);
-    box.append(' in ', where);
+    text.append(' in');
+    box.append(where);
   }
   const open = document.createElement('a');
   open.href = latest.url;
   open.target = '_blank';
   open.textContent = 'Open';
-  box.append(' · ', open);
+  box.append(open);
   box.hidden = false;
   clipButton.textContent = 'Clip again';
 }

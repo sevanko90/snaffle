@@ -1,7 +1,8 @@
 /* Extension layout. Colours, buttons, fields and folder tiles come from the shared design system. */
 @import '../../server/static/snaffle.css';
 
-:root { font-size: 15px; line-height: 1.45; }
+/* On body, not :root: Chrome gives extension pages body { font-size: 75% }, which would shrink everything. */
+:root, body.popup, body.options { font-size: 15px; line-height: 1.45; }
 h1, h2, p { margin: 0; }
 input, textarea, select { width: 100%; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
@@ -10,7 +11,7 @@ input, textarea, select { width: 100%; }
 .meta { font-size: 13px; color: var(--muted); }
 .hint { text-align: center; }
 .field { font-size: 14px; }
-.field > input, .field > textarea, .field > select { font-size: 15px; }
+.field > input, .field > textarea, .field > select, .field > .folder-select { font-size: 15px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px; }
 .logo { width: 20px; height: 20px; border-radius: 4px; }
 .status { margin-top: 14px; }
@@ -20,21 +21,22 @@ input, textarea, select { width: 100%; }
 .progress .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted, #8a8a93); }
 
 /* --- popup --- */
-body.popup { width: 380px; padding: 16px; }
+body.popup { width: 380px; padding: 16px; --control-h: 36px; }
 .popup-head { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 .popup-head .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em; }
 .server-name { font-size: 13px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .server-switch select { width: auto; max-width: 210px; height: 30px; border-radius: 6px; padding: 0 8px; font-size: 13px; font-weight: 500; }
 .title-block { display: flex; flex-direction: column; gap: 4px; }
-.title { height: 38px; font-weight: 650; font-size: 16px; }
-#clip { height: 40px; }
-/* "Already clipped on …" above the Clip button */
-.already { font-size: 13px; color: var(--ink-soft); background: var(--band); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 8px 10px; line-height: 1.6; }
-.already .where { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; vertical-align: middle; }
+.title { font-weight: 700; }
+/* "Already clipped on …": a band across the top, under the header, seen before filling in the form */
+.already { margin: -14px -16px 0; padding: 9px 16px; background: var(--band); border-bottom: 1px solid var(--line);
+  font-size: 13px; line-height: 1.6; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.already > svg { color: var(--accent); }
+.already .where { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
 .already .tile { width: 18px; height: 18px; border-radius: 5px; }
 .already .tile svg { width: 12px; height: 12px; }
+.already a { margin-left: auto; font-weight: 600; }
 
 /* Large-file choice */
 .large-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
