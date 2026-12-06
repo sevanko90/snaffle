@@ -3,7 +3,7 @@ import type { Folder, FolderWithCount } from '../store/folders.ts';
 import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
-import { DefaultSubmit, Icon, ItemRows, LookPicker, Logo, FolderChip, FolderSelect, SiteIcon, Tile } from './components.tsx';
+import { DefaultSubmit, Icon, ItemList, LookPicker, Pager, SelectionBar, Logo, FolderChip, FolderSelect, SiteIcon, Tile } from './components.tsx';
 import { formatBytes, formatDate, formatDateTime, hostname, richText, timeAgo } from './util.ts';
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
@@ -159,11 +159,16 @@ export type HomeProps = {
   /** Folders whose name or description matches the search; shown above the results. */
   matchedFolders: FolderWithCount[];
   items: ItemSummary[];
-  hasMore: boolean;
-  nextUrl: string;
+  /** How many match (all pages), this page (from 1), and the address of another page. */
+  matching: number;
+  page: number;
+  pageSize: number;
+  pageHref: (page: number) => string;
 };
 
-export function Results(props: Pick<HomeProps, 'folders' | 'matchedFolders' | 'items' | 'hasMore' | 'nextUrl' | 'query'>) {
+export function Results(
+  props: Pick<HomeProps, 'matchedFolders' | 'items' | 'query' | 'matching' | 'page' | 'pageSize' | 'pageHref'>,
+) {
   const matched = props.matchedFolders;
   return (
     <div id="results">
@@ -187,22 +192,31 @@ export function Results(props: Pick<HomeProps, 'folders' | 'matchedFolders' | 'i
             : 'Nothing here yet. Clip a page with the extension, or write a note.'}
         </p>
       ) : (
-        <ul class="items">
-          <ItemRows items={props.items} folders={props.folders} hasMore={props.hasMore} nextUrl={props.nextUrl} />
-        </ul>
+        <>
+          <ItemList items={props.items} />
+          <Pager page={props.page} pageSize={props.pageSize} total={props.matching} href={props.pageHref} />
+        </>
       )}
     </div>
   );
 }
 
-function countLabel(props: HomeProps) {
-  const n =
-    props.folderParam === ''
-      ? props.total
-      : props.folderParam === 'none'
-        ? props.unfiled
-        : (props.folders.find((t) => String(t.id) === props.folderParam)?.item_count ?? 0);
+function countLabel(props: Pick<HomeProps, 'query' | 'matching'>) {
+  if (props.query) {
+    const m = props.matching;
+    return `${m} ${m === 1 ? 'result' : 'results'} for “${props.query}”`;
+  }
+  const n = props.matching;
   return `${n} ${n === 1 ? 'clip or note' : 'clips and notes'}`;
+}
+
+/** The count under the heading; live search replaces it along with the results. */
+export function ListCount(props: Pick<HomeProps, 'query' | 'matching'>) {
+  return (
+    <p class="muted" id="list-count">
+      {countLabel(props)}
+    </p>
+  );
 }
 
 /** The new-folder form: a name with a preview tile, then colour and icon. */
@@ -265,7 +279,7 @@ export function HomePage(props: HomeProps) {
         <section class="content">
           <div class="page-head">
             <h1>{props.heading}</h1>
-            <p class="muted">{countLabel(props)}</p>
+            <ListCount query={props.query} matching={props.matching} />
           </div>
           <form
             class="search"
@@ -274,6 +288,7 @@ export function HomePage(props: HomeProps) {
             hx-get="/"
             hx-target="#results"
             hx-select="#results"
+            hx-select-oob="#list-count"
             hx-swap="outerHTML"
             hx-push-url="true"
             hx-trigger="input delay:250ms, submit"
@@ -294,6 +309,7 @@ export function HomePage(props: HomeProps) {
             {props.folderParam && <input type="hidden" name="folder" value={props.folderParam} />}
           </form>
           <Results {...props} />
+          <SelectionBar folders={props.folders} back={props.pageHref(props.page)} />
         </section>
       </div>
     </Layout>

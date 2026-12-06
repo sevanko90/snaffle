@@ -62,7 +62,8 @@ the design never shows something the app no longer has.
 | `Main.dc.html` | The design system: tokens, type, buttons, fields, tiles, icons |
 | `Popup.dc.html` | Extension popup: light, dark, while clipping |
 | `Options.dc.html` | Extension settings: servers |
-| `WebLibrary.dc.html` | Website library and search |
+| `WebLibrary.dc.html` | Website library: sidebar, folders, new folder popover (its list is older; see below) |
+| `LibraryOptionD.dc.html` | Website library list and search results: rows, pages, selection bar, phone |
 | `WebClip.dc.html` | Website: a saved clip |
 | `WebSignIn.dc.html` | Website: sign in |
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |

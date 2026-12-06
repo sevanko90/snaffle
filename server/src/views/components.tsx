@@ -1,4 +1,5 @@
 import { raw } from 'hono/html';
+import type { Child } from 'hono/jsx';
 import type { Folder } from '../store/folders.ts';
 import { DEFAULT_ICON, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS } from '../shared/icons.ts';
 import type { ItemSummary } from '../store/items.ts';
@@ -125,78 +126,223 @@ export function LookPicker({ color, icon, idPrefix }: { color: string; icon: str
   );
 }
 
-export function ItemRow({ item, folders }: { item: ItemSummary; folders: Folder[] }) {
+/**
+ * What a row shows of a note: its first two lines (line breaks kept), as much as fits in about
+ * two lines of the list, and roughly how many words are left out.
+ */
+const LINE = 85; // characters in a line of the list, roughly
+function notePreview(note: string, words: number): { text: string; more: number } {
+  const lines = note.replace(/\r/g, '').split(/\n+/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out: string[] = [];
+  let used = 0;
+  let cut = false;
+  for (const line of lines) {
+    if (out.length === 2) break;
+    const room = 2 * LINE - used;
+    if (room < 12) break;
+    if (line.length > room) {
+      out.push(line.slice(0, room).replace(/\s+\S*$/, '') + '…');
+      cut = true;
+      break;
+    }
+    out.push(line);
+    used += Math.max(line.length, LINE);
+  }
+  const text = out.join('\n');
+  const shown = text.split(/\s+/).filter(Boolean).length;
+  const left = cut || out.length < lines.length ? Math.max(1, words - shown) : 0;
+  return { text, more: left };
+}
+
+/**
+ * One clip or note in the library: a tick box (for the selection bar), the title with its site
+ * icon, the site (or "Note you wrote") underneath, then the search match or the user's note.
+ * Folder and date sit in their own columns.
+ */
+export function ItemRow({ item }: { item: ItemSummary }) {
   const host = hostname(item.url);
-  // Summaries carry the first 400 characters of the note.
-  const preview = item.snippet
-    ? richText(item.snippet)
-    : item.note
-      ? richText(item.note, { truncated: item.note.length >= 400 })
-      : item.excerpt
-        ? richText(item.excerpt)
-        : '';
+  const isNote = item.kind === 'note';
+  const title = item.title || 'Untitled';
+  let preview: Child = null;
+  if (item.snippet) {
+    preview = (
+      <p class="item-preview">
+        <span class="text">{richText(item.snippet)}</span>
+      </p>
+    );
+  } else if (item.note) {
+    const { text, more } = notePreview(item.note, item.note_words);
+    preview = (
+      <p class={isNote ? 'item-preview' : 'item-preview item-note'}>
+        {!isNote && (
+          <span class="note-mark" title="Your note">
+            <Icon name="pencil" size={13} />
+          </span>
+        )}
+        <span class="text">{richText(text, { truncated: more > 0 })}</span>
+        {more > 0 && (
+          <a class="more-words" href={`/items/${item.id}`}>
+            +{more} more {more === 1 ? 'word' : 'words'}
+          </a>
+        )}
+      </p>
+    );
+  } else if (item.excerpt) {
+    // No note: the start of the clip.
+    preview = (
+      <p class="item-preview item-excerpt">
+        <span class="text">{richText(item.excerpt)}</span>
+      </p>
+    );
+  }
   return (
     <li class="item" id={`item-${item.id}`}>
+      <input type="checkbox" class="item-check" name="ids" value={String(item.id)} form="bulk" aria-label={`Select “${title}”`} />
       <div class="item-main">
-        <a class="item-title" href={`/items/${item.id}`}>
-          {item.title || 'Untitled'}
-        </a>
-        <div class="item-meta">
-          {host ? (
-            <a class="site-link" href={item.url!} target="_blank" rel="noopener noreferrer">
-              <SiteIcon item={item} host={host} />
+        <div class="item-head">
+          {isNote ? (
+            <span class="site-icon note-icon" aria-hidden="true">
+              <Icon name="note" size={12} />
+            </span>
+          ) : (
+            <SiteIcon item={item} host={host} />
+          )}
+          <a class="item-title" href={`/items/${item.id}`} title={title}>
+            {title}
+          </a>
+        </div>
+        <div class="item-site">
+          {isNote ? (
+            'Note you wrote'
+          ) : host ? (
+            <a href={item.url!} target="_blank" rel="noopener noreferrer">
               {host}
             </a>
-          ) : (
-            <span>{item.kind === 'note' ? 'Note' : ''}</span>
-          )}
-          <span aria-hidden="true">·</span>
-          <span>{formatDate(item.created_at)}</span>
-          {item.folder_id && item.folder_name && (
-            <FolderChip folder={{ id: item.folder_id, name: item.folder_name, color: item.folder_color, icon: item.folder_icon }} />
-          )}
+          ) : null}
         </div>
-        {preview && <p class="item-preview">{preview}</p>}
+        {preview}
       </div>
-      <div class="item-actions">
-        <FolderSelect
-          folders={folders}
-          selected={item.folder_id}
-          label="Move to folder"
-          attrs={{
-            'hx-post': `/items/${item.id}/move`,
-            'hx-trigger': 'change',
-            'hx-target': `#item-${item.id}`,
-            'hx-swap': 'outerHTML',
-          }}
-        />
-        <button
-          type="button"
-          class="danger small"
-          hx-post={`/items/${item.id}/delete`}
-          hx-confirm={`Delete "${item.title || 'this item'}"? This can't be undone.`}
-          hx-target={`#item-${item.id}`}
-          hx-swap="outerHTML"
-        >
-          Delete
-        </button>
+      <div class="item-folder">
+        {item.folder_id && item.folder_name ? (
+          <FolderChip folder={{ id: item.folder_id, name: item.folder_name, color: item.folder_color, icon: item.folder_icon }} />
+        ) : (
+          <span class="muted">No folder</span>
+        )}
       </div>
+      <time class="item-date" datetime={new Date(item.created_at * 1000).toISOString()}>
+        {formatDate(item.created_at)}
+      </time>
     </li>
   );
 }
 
-/** Rows plus a "Load more" row that replaces itself with the next page. */
-export function ItemRows(props: { items: ItemSummary[]; folders: Folder[]; hasMore: boolean; nextUrl: string }) {
+/** The list: column headings (with a box that ticks the whole page), then the rows. */
+export function ItemList({ items }: { items: ItemSummary[] }) {
   return (
-    <>
-      {props.items.map((item) => <ItemRow item={item} folders={props.folders} />)}
-      {props.hasMore && (
-        <li class="more">
-          <button type="button" hx-get={props.nextUrl} hx-target="closest li" hx-swap="outerHTML">
-            Load more
-          </button>
-        </li>
+    <div class="item-list">
+      <div class="items-head">
+        <input type="checkbox" class="select-page" aria-label="Select everything on this page" />
+        <span>Title</span>
+        <span class="col-folder">Folder</span>
+        <span class="col-date">Saved</span>
+      </div>
+      <ul class="items">
+        {items.map((item) => (
+          <ItemRow item={item} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Which page numbers to show: the first, the last, and two either side of the current one. */
+function pageNumbers(page: number, pages: number): (number | null)[] {
+  const out: (number | null)[] = [];
+  for (let p = 1; p <= pages; p++) {
+    if (p === 1 || p === pages || Math.abs(p - page) <= 2) out.push(p);
+    else if (out[out.length - 1] !== null) out.push(null);
+  }
+  return out;
+}
+
+/** "Showing 21–40 of 248 · page 2 of 13", with Previous, page numbers and Next. */
+export function Pager(props: { page: number; pageSize: number; total: number; href: (page: number) => string }) {
+  const pages = Math.max(1, Math.ceil(props.total / props.pageSize));
+  const { page } = props;
+  const first = (page - 1) * props.pageSize + 1;
+  const last = Math.min(props.total, page * props.pageSize);
+  return (
+    <nav class="pager" aria-label="Pages">
+      <span class="pager-count">
+        Showing <strong>{first}–{last}</strong> of {props.total}
+        {pages > 1 && <> · page {page} of {pages}</>}
+      </span>
+      {pages > 1 && (
+        <span class="pager-links">
+          {page > 1 ? (
+            <a class="pager-step" href={props.href(page - 1)} rel="prev">
+              <Icon name="chevron-left" />
+              <span>Previous</span>
+            </a>
+          ) : (
+            <span class="pager-step" aria-disabled="true">
+              <Icon name="chevron-left" />
+              <span>Previous</span>
+            </span>
+          )}
+          {pageNumbers(page, pages).map((p) =>
+            p === null ? (
+              <span class="pager-gap">…</span>
+            ) : p === page ? (
+              <span class="pager-num current" aria-current="page">{p}</span>
+            ) : (
+              <a class="pager-num" href={props.href(p)}>{p}</a>
+            ),
+          )}
+          <span class="pager-mobile">Page <strong>{page}</strong> of {pages}</span>
+          {page < pages ? (
+            <a class="pager-step" href={props.href(page + 1)} rel="next">
+              <span>Next</span>
+              <Icon name="chevron-right" />
+            </a>
+          ) : (
+            <span class="pager-step" aria-disabled="true">
+              <span>Next</span>
+              <Icon name="chevron-right" />
+            </span>
+          )}
+        </span>
       )}
-    </>
+    </nav>
+  );
+}
+
+/**
+ * The bar that floats at the bottom of the library while clips are ticked: move them to a folder
+ * or delete them. The tick boxes belong to its form (form="bulk"); app.js shows and hides it.
+ */
+export function SelectionBar({ folders, back }: { folders: Folder[]; back: string }) {
+  return (
+    <form id="bulk" class="selection-bar" method="post" action="/items/bulk" hidden>
+      <input type="hidden" name="back" value={back} />
+      <strong class="selection-count" aria-live="polite">0 selected</strong>
+      <span class="divider" aria-hidden="true"></span>
+      <div class="folder-select" data-folder-select="menu" data-menu-icon="folder-input">
+        <select name="folder" aria-label="Move to folder">
+          <option value="" data-icon="inbox" data-color="">No folder</option>
+          {folders.map((t) => (
+            <option value={String(t.id)} data-icon={t.icon} data-color={t.color}>{t.name}</option>
+          ))}
+        </select>
+      </div>
+      <button type="submit" name="action" value="move" class="move-submit">Move</button>
+      <button type="submit" name="action" value="delete" class="bar-delete" data-confirm="Delete the selected clips and notes? This can't be undone.">
+        <Icon name="trash" size={15} />
+        Delete
+      </button>
+      <button type="button" class="bar-clear" aria-label="Clear selection" data-clear-selection>
+        <Icon name="x" />
+      </button>
+    </form>
   );
 }

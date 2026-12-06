@@ -38,6 +38,8 @@ export type ItemSummary = Pick<
   folder_icon: string | null;
   /** Search snippet with matches wrapped in \u0001 ... \u0002 (escape, then highlight). */
   snippet: string | null;
+  /** Roughly how many words the whole note has (the summary carries only its start). */
+  note_words: number;
 };
 
 /** `undefined` = all items, `null` = items in no folder, number = one folder. */
@@ -89,38 +91,46 @@ function kindClause(kind: ItemKind | undefined, params: (string | number)[]) {
   return ' AND i.kind = ?';
 }
 
-const SUMMARY_COLUMNS = `i.id, i.kind, i.folder_id, t.name AS folder_name, t.color AS folder_color, t.icon AS folder_icon, i.title, i.url, i.site_name,
-  i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.created_at`;
+/** Roughly how many words a text column holds (spaces, after turning line breaks into spaces and
+ * collapsing runs of them). Only used to say how much of a note a list row leaves out. */
+const WORDS = (col: string) => {
+  let x = `replace(replace(replace(trim(${col}), char(13), ' '), char(10), ' '), char(9), ' ')`;
+  for (let i = 0; i < 3; i++) x = `replace(${x}, '  ', ' ')`;
+  return `CASE WHEN trim(coalesce(${col}, '')) = '' THEN 0 ELSE length(${x}) - length(replace(${x}, ' ', '')) + 1 END`;
+};
 
-export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMore: boolean } {
+const SUMMARY_COLUMNS = `i.id, i.kind, i.folder_id, t.name AS folder_name, t.color AS folder_color, t.icon AS folder_icon, i.title, i.url, i.site_name,
+  i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.created_at,
+  ${WORDS('i.note')} AS note_words`;
+
+export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMore: boolean; total: number } {
   const limit = Math.min(opts.limit ?? 50, 200);
   const offset = opts.offset ?? 0;
   const params: (string | number)[] = [];
   const fts = opts.query ? toFtsQuery(opts.query) : null;
 
-  let sql: string;
+  // The same rows are counted (for "Showing 21–40 of 248") and listed.
+  let from: string;
+  let order: string;
   if (fts) {
     params.push(fts);
-    sql = `SELECT ${SUMMARY_COLUMNS},
-             snippet(items_fts, -1, char(1), char(2), '…', 24) AS snippet
-           FROM items_fts f
+    from = `FROM items_fts f
            JOIN items i ON i.id = f.rowid
            LEFT JOIN folders t ON t.id = i.folder_id
            WHERE items_fts MATCH ?`;
-    sql += folderClause(opts.folder, params) + kindClause(opts.kind, params);
-    sql += ' ORDER BY bm25(items_fts, 10.0, 5.0, 2.0, 1.0)';
+    order = ' ORDER BY bm25(items_fts, 10.0, 5.0, 2.0, 1.0)';
   } else {
-    sql = `SELECT ${SUMMARY_COLUMNS}, NULL AS snippet
-           FROM items i LEFT JOIN folders t ON t.id = i.folder_id
+    from = `FROM items i LEFT JOIN folders t ON t.id = i.folder_id
            WHERE 1 = 1`;
-    sql += folderClause(opts.folder, params) + kindClause(opts.kind, params);
-    sql += ' ORDER BY i.created_at DESC, i.id DESC';
+    order = ' ORDER BY i.created_at DESC, i.id DESC';
   }
-  sql += ' LIMIT ? OFFSET ?';
-  params.push(limit + 1, offset);
+  from += folderClause(opts.folder, params) + kindClause(opts.kind, params);
+  const snippet = fts ? "snippet(items_fts, -1, char(1), char(2), '…', 24)" : 'NULL';
+  const sql = `SELECT ${SUMMARY_COLUMNS}, ${snippet} AS snippet ${from}${order} LIMIT ? OFFSET ?`;
 
-  const rows = udb().prepare(sql).all(...params) as ItemSummary[];
-  return { items: rows.slice(0, limit), hasMore: rows.length > limit };
+  const total = (udb().prepare(`SELECT count(*) AS n ${from}`).get(...params) as { n: number }).n;
+  const rows = udb().prepare(sql).all(...params, limit + 1, offset) as ItemSummary[];
+  return { items: rows.slice(0, limit), hasMore: rows.length > limit, total };
 }
 
 export function countUnfiled(): number {
