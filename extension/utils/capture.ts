@@ -551,10 +551,49 @@ function collapse(text: string) {
   return text.replace(/[ \t\f\v ]+/g, ' ').replace(/\s*\n\s*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// --- the site's icon ---------------------------------------------------------------------------
+
+/** The page's icons, best first: SVG, then the size nearest 32-64px, then any other, then the
+ * Apple touch icon (large), then /favicon.ico. */
+function iconCandidates(): string[] {
+  const scored: { url: string; score: number }[] = [];
+  for (const link of Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel][href]'))) {
+    const rel = link.rel.toLowerCase().split(/\s+/);
+    const touch = rel.some((r) => r.startsWith('apple-touch-icon'));
+    if (!rel.includes('icon') && !touch) continue;
+    const url = absolute(link.getAttribute('href'), document.baseURI);
+    if (!url || !/^https?:/i.test(url)) continue;
+    const sizes = (link.getAttribute('sizes') ?? '').toLowerCase();
+    const size = Math.max(0, ...[...sizes.matchAll(/(\d+)x\d+/g)].map((m) => Number(m[1])));
+    let score: number;
+    if (touch) score = 4;
+    else if (link.type === 'image/svg+xml' || /\.svg([?#]|$)/i.test(url) || sizes === 'any') score = 0;
+    else if (size >= 32 && size <= 64) score = 1 + (size - 32) / 100;
+    else if (!size) score = 2.5; // usually a 16-32px .ico or .png
+    else if (size > 64) score = 2 + size / 1000;
+    else score = 3 + (32 - size) / 100;
+    scored.push({ url, score });
+  }
+  const urls = scored.sort((a, b) => a.score - b.score).map((c) => c.url);
+  urls.push(new URL('/favicon.ico', location.origin).href);
+  return [...new Set(urls)];
+}
+
+/** Archives the site's icon. Returns its placeholder, or null if none could be fetched. */
+async function siteIcon(): Promise<string | null> {
+  for (const url of iconCandidates().slice(0, 3)) {
+    const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as: 'asset', quiet: true } satisfies FetchRequest)) as
+      | FetchResult
+      | undefined;
+    if (res?.ok) return res.value;
+  }
+  return null;
+}
+
 export async function capturePage(): Promise<CapturedPage> {
   const budget: Budget = { missing: [], shown: shownCssImages(), loaded: loadedFiles() };
   const article = readable();
-  const html = await snapshot(budget);
+  const [html, icon] = await Promise.all([snapshot(budget), siteIcon().catch(() => null)]);
   const meta = (name: string) =>
     document.querySelector<HTMLMetaElement>(`meta[property="${name}"], meta[name="${name}"]`)?.content?.trim() || null;
 
@@ -568,5 +607,6 @@ export async function capturePage(): Promise<CapturedPage> {
     text: collapse(article?.textContent || document.body?.innerText || ''),
     html,
     missing: budget.missing,
+    icon,
   };
 }

@@ -105,6 +105,10 @@ const MIGRATIONS: string[] = [
   UPDATE items SET folder_id = theme_id;
   CREATE INDEX items_folder ON items(folder_id, created_at DESC);
   `,
+  // 4: the site's icon, archived with the clip (one of its assets). Null for notes and older clips.
+  `
+  ALTER TABLE items ADD COLUMN icon_asset TEXT;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

@@ -64,7 +64,7 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <li style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
 <a href="#" style="font-size: 17px; font-weight: 650; color: #1f2328; text-decoration: none">{{it.title}}</a>
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: #5c6066">
-<span>{{it.host}}</span><span aria-hidden="true">·</span><span>{{it.date}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><sc-if value="{{it.web}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border-radius: 4px; background: {{it.iconBg}}; color: {{it.iconFg}}; display: inline-flex; align-items: center; justify-content: center; font: 700 10px/1 system-ui, sans-serif">{{it.letter}}</span></sc-if>{{it.host}}</span><span aria-hidden="true">·</span><span>{{it.date}}</span>
 <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #d9d4c8; background: #f7f5f0; color: #1f2328"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #f6e6c8; color: #7a4f0a; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487" /><path d="M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132" /><path d="M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42" /><path d="M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14" /><path d="M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676" /></svg></span>{{it.folder}}</span>
 </div>
 <p style="margin: 0; font-size: 15px; color: #3d4147">{{it.note}}</p>
@@ -84,10 +84,10 @@ picker: this.state?.picker ?? true,
 openPicker: () => this.setState({ picker: true }),
 closePicker: () => this.setState({ picker: false }),
 items: [
-{ title: 'A beginner’s guide to sourdough starter', host: 'kingarthurbaking.com', date: 'Today', folder: 'Bread and baking', note: 'Feeding schedule that finally worked. Try the 1:5:5 ratio in winter.' },
-{ title: 'Why your sourdough is dense, and how to fix it', host: 'theperfectloaf.com', date: '3 Dec', folder: 'Bread and baking', note: 'Bulk ferment until 50% rise, not double.' },
-{ title: 'Oven spring: the science of the first ten minutes', host: 'seriouseats.com', date: '28 Nov', folder: 'Bread and baking', note: '' },
-{ title: 'Note: starter feeding log', host: 'Note', date: '21 Nov', folder: 'Bread and baking', note: 'Week 1: sluggish. Week 2: moved it to the airing cupboard, doubled in 6 hours.' }
+{ title: 'A beginner’s guide to sourdough starter', host: 'kingarthurbaking.com', web: true, letter: 'K', iconBg: '#b5121b', iconFg: '#ffffff', date: 'Today', folder: 'Bread and baking', note: 'Feeding schedule that finally worked. Try the 1:5:5 ratio in winter.' },
+{ title: 'Why your sourdough is dense, and how to fix it', host: 'theperfectloaf.com', web: true, letter: 'T', iconBg: '#2d2d2d', iconFg: '#ffffff', date: '3 Dec', folder: 'Bread and baking', note: 'Bulk ferment until 50% rise, not double.' },
+{ title: 'Oven spring: the science of the first ten minutes', host: 'seriouseats.com', web: true, letter: 'S', iconBg: '#efece4', iconFg: '#5c6066', date: '28 Nov', folder: 'Bread and baking', note: '' },
+{ title: 'Note: starter feeding log', host: 'Note', web: false, date: '21 Nov', folder: 'Bread and baking', note: 'Week 1: sluggish. Week 2: moved it to the airing cupboard, doubled in 6 hours.' }
 ]
 };
 }

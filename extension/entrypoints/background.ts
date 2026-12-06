@@ -125,9 +125,9 @@ export default defineBackground(() => {
 
 // --- asset fetch for the capture script -------------------------------------------------------
 
-async function fetchAsset({ url, as }: FetchRequest, session: Session): Promise<FetchResult> {
+async function fetchAsset({ url, as, quiet }: FetchRequest, session: Session): Promise<FetchResult> {
   const fail = (reason: string): FetchResult => {
-    session.missing.push({ url, reason });
+    if (!quiet) session.missing.push({ url, reason });
     return { ok: false, error: reason };
   };
   if (!/^https?:/i.test(url)) return { ok: false, error: 'unsupported scheme' };
@@ -276,6 +276,8 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
       excerpt: page.excerpt,
       text: page.text,
       missing,
+      // Servers before 0.2.5 ignore this. Left out if the icon was a large file that was skipped.
+      icon: page.icon && !skipped.has(page.icon.slice('snaffle-asset:'.length)) ? page.icon : null,
       assets: session.files.map(({ ref, url, mime }) => ({ ref, url, mime })),
     };
     const form = new FormData();

@@ -135,6 +135,7 @@ apiRoutes.post(
       html,
       assets,
       missing,
+      icon: str(meta.icon, 64) || null,
     });
     return c.json({ id, url: `${config.origin}/items/${id}` }, 201);
   },
