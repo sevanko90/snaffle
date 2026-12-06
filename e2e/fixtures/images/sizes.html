@@ -13,24 +13,32 @@
   <img id="big" alt="" style="width: 200px; height: 200px" src="http://127.0.0.1:4401/gen/sizes-big.png?kb=3000">
   <!-- About 320 px square, shown at 320 px: kept as it is. -->
   <img id="natural" alt="" style="width: 320px; height: 320px" src="http://127.0.0.1:4401/gen/sizes-natural.png?kb=300">
-  <!-- A carousel: the first slide is shown (kept at 800 px), the others are cut off (small copies). -->
+  <!-- A carousel: the first slide is shown (kept at 800 px); the others can't be seen in the saved copy
+       (no scripts to move it), so they get an empty stand-in of the same size. -->
   <div class="carousel"><div class="track">
     <img id="slide-1" alt="" src="http://127.0.0.1:4401/gen/sizes-slide-1.png?kb=3000">
     <img id="slide-2" alt="" src="http://127.0.0.1:4401/gen/sizes-slide-2.png?kb=3000">
     <img id="slide-3" alt="" src="http://127.0.0.1:4401/gen/sizes-slide-3.png?kb=3000">
   </div></div>
-  <!-- Hidden (a closed tab or menu): a small copy. -->
+  <!-- Hidden (a closed tab or menu): a stand-in. -->
   <div style="display: none"><img id="hidden" alt="" src="http://127.0.0.1:4401/gen/sizes-hidden.png?kb=3000"></div>
 
-  <!-- A closed lightbox: laid out full screen with the photo at full size, but invisible. Small copies. -->
+  <!-- A closed lightbox and pop-up: laid out, but invisible. Stand-ins. -->
   <div style="position: fixed; inset: 0; visibility: hidden"><img id="lightbox" alt="" style="width: 1000px" src="http://127.0.0.1:4401/gen/sizes-lightbox.png?kb=3000"></div>
   <div style="position: fixed; inset: 0; opacity: 0; pointer-events: none"><img id="popup" alt="" style="width: 1000px" src="http://127.0.0.1:4401/gen/sizes-popup.png?kb=3000"></div>
 
   <!-- Not loaded when clipped: sized by their box on the page instead. -->
-  <!-- A hidden pop-up's picture, lazy, so never loaded: a small copy. -->
+  <!-- A hidden pop-up's picture, lazy, so never loaded: a stand-in. -->
   <div style="display: none"><img id="hidden-lazy" loading="lazy" alt="" src="http://127.0.0.1:4401/gen/sizes-hidden-lazy.png?kb=3000"></div>
   <!-- Waiting for a lazy-loading script, shown at 250 px: 500 px. -->
   <img id="pending" class="lazyload" alt="" style="width: 250px; height: 250px" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="http://127.0.0.1:4401/gen/sizes-pending.png?kb=3000">
   <!-- Far down the page, lazy, shown at 300 px: 600 px. -->
   <img id="far-lazy" loading="lazy" alt="" style="width: 300px; height: 300px; margin-top: 6000px" src="http://127.0.0.1:4401/gen/sizes-far-lazy.png?kb=3000">
+  <!-- A row that scrolls sideways: its third image is out of sight, but the saved copy can scroll
+       the row, so it's kept (a small copy). -->
+  <div style="overflow-x: auto; width: 300px; display: flex; gap: 10px">
+    <img id="row-1" alt="" style="width: 250px; height: 250px; flex: none; margin: 0" src="http://127.0.0.1:4401/gen/sizes-row-1.png?kb=3000">
+    <img id="row-2" alt="" style="width: 250px; height: 250px; flex: none; margin: 0" src="http://127.0.0.1:4401/gen/sizes-row-2.png?kb=3000">
+    <img id="row-3" alt="" style="width: 250px; height: 250px; flex: none; margin: 0" src="http://127.0.0.1:4401/gen/sizes-row-3.png?kb=3000">
+  </div>
 </body></html>

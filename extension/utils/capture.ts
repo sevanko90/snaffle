@@ -50,8 +50,9 @@ function fetchAsset(url: string, as: 'text' | 'asset', _budget: Budget): Promise
   if (!p) {
     p = queue(async () => {
       const fit = as === 'asset' ? imageFit.get(url) || undefined : undefined;
+      const matte = as === 'asset' ? imageMatte.get(url) || undefined : undefined;
       // Failures are recorded by the background worker, which knows the reason.
-      const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as, fit } satisfies FetchRequest)) as
+      const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as, fit, matte } satisfies FetchRequest)) as
         | FetchResult
         | undefined;
       return res?.ok ? res.value : null;
@@ -227,12 +228,19 @@ const SHARP = 2;
 const HIDDEN_FIT = 480;
 const MIN_FIT = 320;
 
+/** An image kept invisible only until it loads (lazy-loading scripts fade images in): its own
+ * opacity 0 doesn't mean hidden. The saved copy shows it (see markLoaded). */
+function fadesIn(img: Element): boolean {
+  if (!(img instanceof HTMLImageElement)) return false;
+  return LAZY_CLASS.test(img.getAttribute('class') ?? '') || !img.complete || !img.naturalWidth;
+}
+
 /** Hidden in the page or cut off by a box around it, unless it's in a carousel's shown slide. */
 function outOfView(img: Element, rect: DOMRect): boolean {
   if (!rect.width || !rect.height) return true;
   // Laid out but invisible: a closed lightbox or pop-up (visibility is inherited; opacity isn't).
   if (getComputedStyle(img).visibility === 'hidden') return true;
-  for (let el: Element | null = img; el && el !== document.body; el = el.parentElement) {
+  for (let el: Element | null = fadesIn(img) ? img.parentElement : img; el && el !== document.body; el = el.parentElement) {
     if (getComputedStyle(el).opacity === '0') return true;
   }
   for (let el = img.parentElement; el && el !== document.body; el = el.parentElement) {
@@ -243,6 +251,41 @@ function outOfView(img: Element, rect: DOMRect): boolean {
     if (rect.right <= box.left || rect.left >= box.right || rect.bottom <= box.top || rect.top >= box.bottom) return true;
   }
   return false;
+}
+
+/**
+ * Never seen in the saved copy: hidden (closed menus, pop-ups, lightboxes, a carousel's other
+ * slides) or cut off by a box that can't be scrolled. The saved copy runs no scripts, so nothing
+ * can reveal these: they get a placeholder instead of a file. Images cut off by a box that
+ * scrolls (a row of products) are kept: you can scroll it in the saved copy.
+ */
+function neverShown(img: Element): boolean {
+  const rect = img.getBoundingClientRect();
+  if (!rect.width || !rect.height) return true;
+  if (getComputedStyle(img).visibility === 'hidden') return true;
+  for (let el: Element | null = fadesIn(img) ? img.parentElement : img; el && el !== document.body; el = el.parentElement) {
+    if (getComputedStyle(el).opacity === '0') return true;
+  }
+  for (let el = img.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (shownSlides.has(el)) return false;
+    const style = getComputedStyle(el);
+    if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+    const box = el.getBoundingClientRect();
+    const outside = rect.right <= box.left || rect.left >= box.right || rect.bottom <= box.top || rect.top >= box.bottom;
+    if (!outside) continue;
+    const scrolls = (v: string) => v === 'auto' || v === 'scroll';
+    return !(scrolls(style.overflowX) || scrolls(style.overflowY));
+  }
+  return false;
+}
+
+/** What a never-shown image becomes: an empty picture of the same size (so the page lays out
+ * exactly as before), written into the page rather than kept as a file. */
+function placeholder(img: HTMLImageElement): string {
+  const rect = img.getBoundingClientRect();
+  const w = img.naturalWidth || Math.round(rect.width) || Number(img.getAttribute('width')) || 1;
+  const h = img.naturalHeight || Math.round(rect.height) || Number(img.getAttribute('height')) || 1;
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'/%3E`;
 }
 
 /** The longest side (pixels) an image needs, or 0 to keep it as it is (not much bigger than needed). */
@@ -292,8 +335,10 @@ function pickHero(): string | null {
     if (/\.svg(\?|#|$)/i.test(src) || img.naturalWidth < 200 || img.naturalHeight < 150) continue;
     const ratio = img.naturalWidth / img.naturalHeight;
     if (ratio > 2.6 || ratio < 0.4) continue; // banners and strips
-    const hint = `${img.alt} ${img.className} ${img.id} ${src}`.toLowerCase();
-    if (/logo|banner|promo|sprite|icon|avatar|badge|advert/.test(hint)) continue;
+    // Names that say what the image is for. Not the description (alt), which describes what it
+    // shows: a product range can be called "Icons" (LEGO); there only "logo" counts.
+    const hint = `${img.className} ${img.id} ${src}`.toLowerCase();
+    if (/logo|banner|promo|sprite|icon|avatar|badge|advert/.test(hint) || /\blogo\b/i.test(img.alt)) continue;
     // The site's own header, navigation and footer; but an article's header (with its heading
     // and lead photo, as news sites do) counts.
     const chrome = img.closest('header, nav, footer, aside, [role=banner], [role=navigation], [role=contentinfo]');
@@ -314,6 +359,30 @@ function pickHero(): string | null {
     if (score > bestScore) [best, bestScore] = [src, score];
   }
   return best;
+}
+
+/** For each image address: the plain colour behind it wherever it's used, or null if that's not
+ * one plain colour (a picture or gradient behind it, or different colours in different places). */
+const imageMatte = new Map<string, string | null>();
+
+/** The plain, opaque colour behind an image on the page, or null if it isn't one. */
+function plainBackdrop(img: Element): string | null {
+  for (let el: Element | null = img; el; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (style.backgroundImage !== 'none') return null;
+    const colour = style.backgroundColor.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+    if (!colour) return null;
+    const alpha = colour[4] === undefined ? 1 : Number(colour[4]);
+    if (alpha === 1) return `rgb(${colour[1]}, ${colour[2]}, ${colour[3]})`;
+    if (alpha > 0) return null; // see-through colour: what shows depends on what's under it
+  }
+  // Nothing painted: the browser's own page colour.
+  return /dark/.test(getComputedStyle(document.documentElement).colorScheme) ? null : 'rgb(255, 255, 255)';
+}
+
+function noteMatte(url: string, matte: string | null) {
+  if (!imageMatte.has(url)) imageMatte.set(url, matte);
+  else if (imageMatte.get(url) !== matte) imageMatte.set(url, null);
 }
 
 /** Notes how big an image needs to be; an address used several times gets the largest. */
@@ -464,6 +533,8 @@ async function snapshot(budget: Budget): Promise<string> {
   /** Images, archived after everything else in order of distance from the screen: if the clip
    * runs out of room, it's the far-away ones that are left out. */
   const imageJobs: { distance: number; run: () => Promise<void> }[] = [];
+  /** Image addresses shown somewhere on the page (archived even where another use is hidden). */
+  const shownImages = new Set<string>();
   /** The saved shadow roots' contents: pass 2 cleans each one like the page itself. */
   const shadows: DocumentFragment[] = [];
   /** Each shared stylesheet, archived once: its placeholder, or its text if that failed. */
@@ -501,14 +572,28 @@ async function snapshot(budget: Budget): Promise<string> {
         copy.setAttribute('src', src);
         if (/^https?:/i.test(src)) {
           // A pending lazy image goes by its box too (neededFit), like any image not loaded yet.
-          noteFit(src, neededFit(orig));
-          if (!pending) heroCandidates.push({ img: orig, src });
+          const hidden = neverShown(orig);
+          const stand = hidden ? placeholder(orig) : '';
+          if (!hidden) {
+            shownImages.add(src);
+            noteFit(src, neededFit(orig));
+            noteMatte(src, plainBackdrop(orig));
+            if (!pending) heroCandidates.push({ img: orig, src });
+          }
           imageJobs.push({
             distance: distanceFromScreen(orig),
-            run: () =>
-              fetchAsset(src, 'asset', budget).then((ref) => {
+            run: () => {
+              // Never shown: a placeholder, unless the same image is shown somewhere else (then
+              // it's archived anyway). The original address is kept as a record.
+              if (hidden && !shownImages.has(src)) {
+                copy.setAttribute('src', stand);
+                copy.setAttribute('data-snaffle-original', src);
+                return Promise.resolve();
+              }
+              return fetchAsset(src, 'asset', budget).then((ref) => {
                 if (ref) copy.setAttribute('src', ref);
-              }),
+              });
+            },
           });
         }
       }

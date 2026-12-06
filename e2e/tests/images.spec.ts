@@ -86,12 +86,12 @@ test('a clip keeps to its size budget: images nearest the screen first, the rest
   expect(kept * 1.5).toBeLessThanOrEqual(10.5);
 });
 
-test('images are kept at the size they were shown at, not the size the site sent', async ({ clip }) => {
+test('images are kept at the size they were shown at; ones never seen get a same-size stand-in', async ({ clip }) => {
   const saved = await clip('/images/sizes.html', {
     // The ones that load straight away (the lazy ones below don't load until scrolled to).
     before: (page) =>
       page.waitForFunction(() =>
-        ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden', 'lightbox', 'popup'].every((id) => {
+        ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden', 'lightbox', 'popup', 'row-1', 'row-2', 'row-3'].every((id) => {
           const i = document.getElementById(id) as HTMLImageElement;
           return i.complete && i.naturalWidth > 0;
         }),
@@ -102,25 +102,34 @@ test('images are kept at the size they were shown at, not the size the site sent
       await img.decode().catch(() => {});
       return img.naturalWidth;
     });
-  for (const id of ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden', 'lightbox', 'popup', 'hidden-lazy', 'pending', 'far-lazy']) {
+  for (const id of ['big', 'natural', 'slide-1', 'pending', 'far-lazy', 'row-1', 'row-2', 'row-3']) {
     await expect(saved.page.locator(`#${id}`), id).toHaveAttribute('src', ARCHIVED);
   }
   // Shown at 200 px: 400 px (twice over, for sharp screens).
   expect(await width('big')).toBe(400);
   // Already the size shown: untouched.
   expect(await width('natural')).toBe(320);
-  // The carousel's shown slide at twice its size; the slides it hides, and hidden images, small.
+  // The carousel's shown slide at twice its size.
   expect(await width('slide-1')).toBe(800);
-  expect(await width('slide-2')).toBe(480);
-  expect(await width('slide-3')).toBe(480);
-  expect(await width('hidden')).toBe(480);
-  // Laid out but invisible (a closed lightbox or pop-up): small too.
-  expect(await width('lightbox')).toBe(480);
-  expect(await width('popup')).toBe(480);
-  // Not loaded when clipped: by their box on the page (twice over), or small if hidden.
-  expect(await width('hidden-lazy')).toBe(480);
+  // Not loaded when clipped: by their box on the page (twice over).
   expect(await width('pending')).toBe(500);
   expect(await width('far-lazy')).toBe(600);
+  // In a row that scrolls: kept, the one out of sight as a small copy.
+  expect(await width('row-1')).toBe(500);
+  expect(await width('row-3')).toBe(480);
+
+  // Never seen in the saved copy (other carousel slides, hidden, a closed lightbox or pop-up):
+  // no file, an empty picture the original's size (so the layout doesn't change), and the
+  // original address kept as a record.
+  for (const id of ['slide-2', 'slide-3', 'hidden', 'lightbox', 'popup', 'hidden-lazy']) {
+    const img = saved.page.locator(`#${id}`);
+    await expect(img, id).toHaveAttribute('src', /^data:image\/svg\+xml,/);
+    await expect(img, id).toHaveAttribute('data-snaffle-original', new RegExp(`/gen/sizes-${id}\\.png`));
+  }
+  expect(await width('slide-2')).toBe(1012); // the original's size
+  // The carousel still shows its first slide in the same place.
+  const [live, kept] = [await saved.page.locator('#slide-1').boundingBox(), await saved.page.locator('#slide-2').boundingBox()];
+  expect(kept!.x - live!.x).toBe(400);
   // Smaller files: the 3 MB originals don't fill the clip.
   expect(await saved.missing()).toEqual([]);
 });
@@ -145,4 +154,51 @@ test('large PNG photos are kept as JPEG (or WebP if transparent); graphics stay 
   const graphic = await kept('graphic');
   expect(graphic.type).toBe('image/png');
   expect(graphic.width).toBe(800);
+});
+
+test('in Safari (no WebP), transparent PNG photos on a plain colour become JPEG on that colour', async ({ clip, extContext, extensionWorker }) => {
+  // Safari's canvas writes PNG when asked for WebP: do the same here for this clip.
+  await extensionWorker.evaluate(() => {
+    const proto = OffscreenCanvas.prototype as OffscreenCanvas & { __convert?: OffscreenCanvas['convertToBlob'] };
+    proto.__convert = proto.convertToBlob;
+    proto.convertToBlob = function (options?: ImageEncodeOptions) {
+      return proto.__convert!.call(this, options?.type === 'image/webp' ? { ...options, type: 'image/png' } : options);
+    };
+  });
+  try {
+    const saved = await clip('/images/png-photos.html', {
+      before: (page) => page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)),
+    });
+    const kept = async (id: string) => {
+      const img = saved.page.locator(`#${id}`);
+      const res = await extContext.request.get(await img.evaluate((i: HTMLImageElement) => i.src));
+      return { type: res.headers()['content-type'], kb: Math.round((await res.body()).length / 1024) };
+    };
+    // On the page's plain colour (#f4efe6): JPEG, with that colour where it was transparent.
+    const cutout = await kept('cutout');
+    expect(cutout.type).toBe('image/jpeg');
+    expect(cutout.kb).toBeLessThan(100);
+    // The stored file's top-left corner (transparent in the original), decoded in a plain page.
+    const file = await extContext.request.get(await saved.page.locator('#cutout').evaluate((i: HTMLImageElement) => i.src));
+    const decoder = await extContext.newPage();
+    const corner = await decoder.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+      const c = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(bitmap, 0, 0);
+      return Array.from(ctx.getImageData(5, 5, 1, 1).data.slice(0, 3));
+    }, (await file.body()).toString('base64'));
+    await decoder.close();
+    for (const [got, want] of corner.map((v, i) => [v, [0xf4, 0xef, 0xe6][i]!])) expect(Math.abs(got! - want!)).toBeLessThan(6);
+    // Over a picture: nothing plain to flatten onto, so it stays PNG (with its transparency).
+    expect((await kept('cutout-over-picture')).type).toBe('image/png');
+    // Opaque photos are JPEG as in every browser.
+    expect((await kept('photo')).type).toBe('image/jpeg');
+  } finally {
+    await extensionWorker.evaluate(() => {
+      const proto = OffscreenCanvas.prototype as OffscreenCanvas & { __convert?: OffscreenCanvas['convertToBlob'] };
+      if (proto.__convert) proto.convertToBlob = proto.__convert;
+    });
+  }
 });

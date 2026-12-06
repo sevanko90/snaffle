@@ -58,6 +58,9 @@ export type FetchRequest = {
   /** An image larger than the page needs: shrink it so its longest side is this many pixels
    * (if that makes the file smaller). */
   fit?: number;
+  /** The plain colour the image always sits on in the page ("rgb(r, g, b)"). Where the browser
+   * can't write WebP (Safari), a transparent image is flattened onto it and kept as JPEG. */
+  matte?: string;
 };
 export type FetchResult = { ok: true; value: string } | { ok: false; error: string };
 /** Content script -> background: keep a stylesheet the capture made (styles web components set
@@ -66,3 +69,15 @@ export type StoreCssRequest = { type: 'store-css'; css: string };
 
 /** Background -> content script: capture the page. Reply from the content script. */
 export type CaptureReply = { ok: true; page: CapturedPage } | { ok: false; error: string };
+
+/**
+ * Reading a page takes as long as its files take to download (a minute on a big shop page), so
+ * the capture script doesn't answer "capture" with the page: it answers at once that it has
+ * started, then sends the page in a CaptureDone message. Browsers give up on an answer held open
+ * too long (Safari reports "no reply"), so the answer must come within CAPTURE_ACK_MS; the e2e
+ * suite checks it.
+ */
+export const CAPTURE_ACK_MS = 2000;
+export type CaptureStarted = { started: true };
+/** Capture script -> background: the page, once read. */
+export type CaptureDone = { type: 'capture-done'; reply: CaptureReply };

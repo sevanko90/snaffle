@@ -4,7 +4,9 @@ import { api, ApiError, forgetSignIn, getActiveSlot, getSettings, saveSettings, 
 import {
   POPUP_PORT,
   type CapturedPage,
+  type CaptureDone,
   type CaptureReply,
+  type CaptureStarted,
   type ClipDecision,
   type ClipRequest,
   type ClipResult,
@@ -68,6 +70,11 @@ function progress(tabId: number, phase: ClipProgress['phase'], session: Session,
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     const msg = message as FetchRequest | StoreCssRequest | ClipRequest | ClipDecision;
+    if ((msg as { type?: string })?.type === 'capture-done') {
+      const tab = sender.tab?.id;
+      if (tab !== undefined) captureWaits.get(tab)?.((message as CaptureDone).reply);
+      return undefined;
+    }
     if (msg?.type === 'store-css') {
       const session = sender.tab?.id !== undefined ? sessions.get(sender.tab.id) : undefined;
       sendResponse(session ? storeCss(msg.css, session) : ({ ok: false, error: 'no clip in progress' } satisfies FetchResult));
@@ -125,7 +132,7 @@ export default defineBackground(() => {
 
 // --- asset fetch for the capture script -------------------------------------------------------
 
-async function fetchAsset({ url, as, quiet, fit }: FetchRequest, session: Session): Promise<FetchResult> {
+async function fetchAsset({ url, as, quiet, fit, matte }: FetchRequest, session: Session): Promise<FetchResult> {
   const fail = (reason: string): FetchResult => {
     if (!quiet) session.missing.push({ url, reason });
     return { ok: false, error: reason };
@@ -162,11 +169,11 @@ async function fetchAsset({ url, as, quiet, fit }: FetchRequest, session: Sessio
     let blob = await res.blob();
     let type = mime;
     if (fit) {
-      const smaller = await shrinkImage(blob, mime, fit);
+      const smaller = await shrinkImage(blob, mime, fit, matte);
       if (smaller) [blob, type] = [smaller, smaller.type];
     }
     if (type === 'image/png') {
-      const repacked = await repackPng(blob);
+      const repacked = await repackPng(blob, matte);
       if (repacked) [blob, type] = [repacked, repacked.type];
     }
     if (blob.size > LARGE_BYTES) {
@@ -205,17 +212,61 @@ async function animated(blob: Blob, mime: string): Promise<boolean> {
 
 /** PNGs smaller than this are left alone (icons, small graphics). */
 const REPACK_FROM_BYTES = 100 * 1024;
-/** Above this many pixels, don't look for transparency (too much memory): WebP, which keeps it. */
+/** Above this many pixels, don't look for transparency (too much memory). */
 const OPAQUE_CHECK_PIXELS = 4_000_000;
+
+/** Whether this browser can write WebP (Safari can't: it writes PNG instead). */
+async function canWriteWebp(): Promise<boolean> {
+  try {
+    const canvas = new OffscreenCanvas(1, 1);
+    canvas.getContext('2d'); // a canvas encodes only once it has a context
+    return (await canvas.convertToBlob({ type: 'image/webp' })).type === 'image/webp';
+  } catch {
+    return false;
+  }
+}
+
+function isOpaque(ctx: OffscreenCanvasRenderingContext2D, width: number, height: number): boolean {
+  if (width * height > OPAQUE_CHECK_PIXELS) return false;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) return false;
+  return true;
+}
+
+/**
+ * The format to keep an image drawn on `canvas` in, or null if there's no better one than PNG.
+ * JPEG stays JPEG; otherwise WebP (keeps transparency), or where the browser can't write WebP:
+ * JPEG if it's opaque, or flattened onto `matte` (the plain colour behind it on the page).
+ */
+async function photoFormat(
+  canvas: OffscreenCanvas,
+  ctx: OffscreenCanvasRenderingContext2D,
+  mime: string,
+  { matte, preferJpeg = false }: { matte?: string; preferJpeg?: boolean },
+): Promise<'image/jpeg' | 'image/webp' | null> {
+  if (mime === 'image/jpeg') return 'image/jpeg';
+  const opaque = () => isOpaque(ctx, canvas.width, canvas.height);
+  if (preferJpeg && opaque()) return 'image/jpeg';
+  if (await canWriteWebp()) return 'image/webp';
+  if (!preferJpeg && opaque()) return 'image/jpeg';
+  if (matte && /^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/.test(matte)) {
+    ctx.globalCompositeOperation = 'destination-over'; // paint the colour behind what's there
+    ctx.fillStyle = matte;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'source-over';
+    return 'image/jpeg';
+  }
+  return null;
+}
 
 /**
  * A large PNG at the same size in a photo format, or null to keep it. Sites often save photos as
- * PNG, several times larger than needed. JPEG if it has no transparency (every browser can write
- * JPEG; Safari can't write WebP), otherwise WebP. Kept only if it's at most half the size: photos
- * shrink far more than that, while graphics (text, screenshots, flat colours), which PNG suits
- * and JPEG would smudge, don't, so they stay PNG.
+ * PNG, several times larger than needed. JPEG if it has no transparency (every browser writes
+ * JPEG), otherwise WebP, or in Safari (no WebP) JPEG on the colour behind it. Kept only if it's
+ * at most half the size: photos shrink far more than that, while graphics (text, screenshots,
+ * flat colours), which PNG suits and JPEG would smudge, don't, so they stay PNG.
  */
-async function repackPng(blob: Blob): Promise<Blob | null> {
+async function repackPng(blob: Blob, matte?: string): Promise<Blob | null> {
   if (blob.size < REPACK_FROM_BYTES || typeof OffscreenCanvas === 'undefined') return null;
   try {
     if (await animated(blob, 'image/png')) return null;
@@ -225,18 +276,8 @@ async function repackPng(blob: Blob): Promise<Blob | null> {
     if (!ctx) return bitmap.close(), null;
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close();
-    let opaque = false;
-    if (canvas.width * canvas.height <= OPAQUE_CHECK_PIXELS) {
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      opaque = true;
-      for (let i = 3; i < pixels.length; i += 4) {
-        if (pixels[i] !== 255) {
-          opaque = false;
-          break;
-        }
-      }
-    }
-    const want = opaque ? 'image/jpeg' : 'image/webp';
+    const want = await photoFormat(canvas, ctx, 'image/png', { matte, preferJpeg: true });
+    if (!want) return null; // only PNG possible: nothing to gain
     const out = await canvas.convertToBlob({ type: want, quality: QUALITY });
     if (out.type !== want || out.size > blob.size * 0.5) return null;
     return out;
@@ -248,9 +289,10 @@ async function repackPng(blob: Blob): Promise<Blob | null> {
 /**
  * The image at most `fit` pixels on its longest side, or null to keep the original (already small
  * enough, animated, not a photo format, or the browser can't do it). Photos stay JPEG; others
- * become WebP, which keeps transparency. Kept only if clearly smaller.
+ * become WebP, which keeps transparency (Safari: JPEG if opaque or flattened onto `matte`,
+ * otherwise PNG). Kept only if clearly smaller.
  */
-async function shrinkImage(blob: Blob, mime: string, fit: number): Promise<Blob | null> {
+async function shrinkImage(blob: Blob, mime: string, fit: number, matte?: string): Promise<Blob | null> {
   if (!SHRINKABLE.has(mime) || typeof OffscreenCanvas === 'undefined') return null;
   try {
     if (await animated(blob, mime)) return null;
@@ -264,10 +306,9 @@ async function shrinkImage(blob: Blob, mime: string, fit: number): Promise<Blob 
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
-    const want = mime === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+    const want = (await photoFormat(canvas, ctx, mime, { matte })) ?? 'image/png';
     const out = await canvas.convertToBlob({ type: want, quality: QUALITY });
-    // Browsers that can't write WebP give PNG instead: fine (lossless, still smaller dimensions).
-    if (out.type !== want && out.type !== 'image/png') return null;
+    if (out.type !== want) return null;
     if (out.size > blob.size * 0.9) return null;
     return out;
   } catch {
@@ -351,6 +392,11 @@ async function clip(req: ClipRequest): Promise<ClipResult> {
   return finish(req, page, session, new Set());
 }
 
+/** Capture scripts still reading a page, by tab: called with the page when it arrives. */
+const captureWaits = new Map<number, (reply: CaptureReply) => void>();
+/** How long reading a page may take in all (downloads included). */
+const CAPTURE_LIMIT_MS = 5 * 60 * 1000;
+
 async function capture(tabId: number): Promise<CapturedPage> {
   try {
     await browser.scripting.executeScript({ target: { tabId }, files: ['/content-scripts/capture.js'] });
@@ -358,14 +404,27 @@ async function capture(tabId: number): Promise<CapturedPage> {
     console.error('[Snaffle] could not inject capture script', err);
     throw new Error(`Snaffle isn't allowed to read this page (${errorText(err)}). Check the extension has access to this website.`);
   }
-  let reply: CaptureReply | undefined;
+  // The page comes in a "capture-done" message (see CAPTURE_ACK_MS): wait for it.
+  const result = new Promise<CaptureReply>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      captureWaits.delete(tabId);
+      reject(new Error("Couldn't read this page (it took over 5 minutes). Try reloading it, then clip again."));
+    }, CAPTURE_LIMIT_MS);
+    captureWaits.set(tabId, (reply) => (clearTimeout(timer), captureWaits.delete(tabId), resolve(reply)));
+  });
+  let started: CaptureStarted | undefined;
   try {
-    reply = (await browser.tabs.sendMessage(tabId, { type: 'capture' })) as CaptureReply | undefined;
+    started = (await browser.tabs.sendMessage(tabId, { type: 'capture' })) as CaptureStarted | undefined;
   } catch (err) {
     console.error('[Snaffle] no reply from capture script', err);
+    captureWaits.get(tabId)?.({ ok: false, error: '' });
     throw new Error(`Couldn't read this page (${errorText(err)}). Try reloading the page, then clip again.`);
   }
-  if (!reply) throw new Error("Couldn't read this page (no reply from the page). Try reloading it, then clip again.");
+  if (!started?.started) {
+    captureWaits.get(tabId)?.({ ok: false, error: '' });
+    throw new Error("Couldn't read this page (no reply from the page). Try reloading it, then clip again.");
+  }
+  const reply = await result;
   if (!reply.ok) throw new Error(`Couldn't read this page: ${reply.error}`);
   return reply.page;
 }
