@@ -498,6 +498,14 @@ function setPane(on) {
   localStorage.setItem(PANE_KEY, on ? '1' : '0');
   document.querySelectorAll('.pane-toggle').forEach((b) => b.setAttribute('aria-pressed', String(on)));
   if (!on) closePane();
+  else if (!paneItem) openFirstVisible();
+}
+/** Opening the pane shows the first row on screen, rather than an empty pane. */
+function openFirstVisible() {
+  if (!paneActive()) return;
+  const rows = [...document.querySelectorAll('#results .item')];
+  const first = rows.find((r) => r.getBoundingClientRect().bottom > 0) ?? rows[0];
+  if (first) openInPane(first.id.slice(5));
 }
 const paneActive = () => !!pane && paneWide.matches && document.documentElement.classList.contains('pane-on');
 
@@ -534,10 +542,13 @@ if (pane) {
       if (next) openInPane(next.id.slice(5));
       return;
     }
-    const title = event.target.closest('#results .item-title');
-    if (!title || !paneActive() || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    // Anywhere in a row opens it, except its own controls (tick box, site link, folder, "more words").
+    const row = event.target.closest('#results .item');
+    if (!row || !paneActive() || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    const control = event.target.closest('a, button, input, label, select');
+    if (control && !control.classList.contains('item-title')) return;
     event.preventDefault();
-    openInPane(title.closest('.item').id.slice(5));
+    openInPane(row.id.slice(5));
   });
   // The pane's own requests: after a save or delete, the list shows the change.
   document.addEventListener('htmx:afterRequest', (event) => {
