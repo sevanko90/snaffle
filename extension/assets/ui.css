@@ -24,7 +24,9 @@ input, textarea, select { width: 100%; }
 body.popup { width: 380px; padding: 12px; --control-h: 36px; }
 body.popup .stack { gap: 12px; }
 .popup-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.popup-head .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em; }
+.popup-head .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em;
+  color: var(--ink); text-decoration: none; }
+.popup-head a.brand[href]:hover { color: var(--accent); }
 .server-name { font-size: 13px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .server-switch select { width: auto; max-width: 210px; height: 30px; border-radius: 6px; padding: 0 28px 0 8px; background-position: right 8px center; font-size: 13px; font-weight: 500; }

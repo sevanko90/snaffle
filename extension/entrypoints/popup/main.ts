@@ -68,6 +68,12 @@ async function init() {
   $('logo').append(icon('logo', 20));
   await serverSwitch();
   const settings = await getSettings();
+  // The name opens the website of the server clips go to (the one chosen, with several).
+  if (settings.serverUrl) {
+    const brand = $<HTMLAnchorElement>('brand');
+    brand.href = settings.serverUrl;
+    brand.title = `Open ${new URL(settings.serverUrl).host}`;
+  }
   if (!settings.serverUrl || !settings.token) {
     return needsSignIn((await listSlots()).length > 1 ? 'Sign in to this server first.' : undefined);
   }
