@@ -19,8 +19,17 @@ COPY package.json package-lock.json ./
 COPY server/package.json server/
 COPY extension/package.json extension/
 RUN npm ci -w server --omit=dev
+# The encrypted-SQLite module ships its C sources and a binary for every platform: keep only
+# this platform's (Alpine: musl), about 30 MB less.
+RUN cd node_modules/better-sqlite3-multiple-ciphers \
+ && keep="linuxmusl-$(node -p process.arch).node" \
+ && test -f "prebuilds/$keep" \
+ && find prebuilds -type f ! -name "$keep" -delete \
+ && rm -rf deps src build binding.gyp
 
 FROM node:26-alpine
+# npm, npx and corepack aren't used at run time (commands are "node dist/cli.js ..."): 18 MB.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production \
     PORT=8787 \
     DATA_DIR=/data
