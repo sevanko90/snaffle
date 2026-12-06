@@ -76,6 +76,12 @@ async function init() {
     showStatus('Only web pages (http or https) can be clipped.', 'error');
     return;
   }
+  // Clipping Snaffle itself would only save a copy of your own library.
+  const ownServer = await snaffleServerFor(tab.url);
+  if (ownServer) {
+    showStatus(`This is your Snaffle server (${ownServer}), so there's nothing to clip here. Open a page you want to keep, then click Snaffle.`, 'info');
+    return;
+  }
   // Lets the background know this popup is open (to ask about large files) and when it closes.
   browser.runtime.connect({ name: `${POPUP_PORT}${tab.id}` });
   form.hidden = false;
@@ -153,6 +159,16 @@ async function init() {
       clipButton.disabled = false;
     }
   });
+}
+
+/** The name of the configured Snaffle server this page is on, if it's one of them. */
+async function snaffleServerFor(url: string): Promise<string | null> {
+  const origin = new URL(url).origin;
+  for (const slot of await listSlots()) {
+    const s = await getSettings(slot);
+    if (s.serverUrl && new URL(s.serverUrl).origin === origin) return serverLabel(s);
+  }
+  return null;
 }
 
 type EarlierClips = {
