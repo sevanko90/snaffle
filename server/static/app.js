@@ -533,7 +533,6 @@ if (pane) {
   setPane(localStorage.getItem(PANE_KEY) === '1');
   document.addEventListener('click', (event) => {
     if (event.target.closest('.pane-toggle')) return setPane(!document.documentElement.classList.contains('pane-on'));
-    if (event.target.closest('[data-pane-close]')) return closePane();
     const step = event.target.closest('[data-pane-step]');
     if (step) {
       const rows = [...document.querySelectorAll('#results .item')];
