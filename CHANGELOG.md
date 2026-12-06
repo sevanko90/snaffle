@@ -2,6 +2,28 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.2.10 (6 December 2026)
+Tag `server-v0.2.10`.
+
+Runs on a NAS out of the box. Works with any Extension from 0.3.3 (0.3.12 recommended).
+
+### Fixes
+- **Synology Container Manager (and other NAS):** the server could fail to start with "permission denied" creating `/data/logs`, when the data folder belonged to root or to your NAS user. It now starts as root only to make the data folder usable, then runs as that folder's owner (or the image's `node` user if root owns it), never as root. Files on a NAS share stay owned by you.
+- `PUID` and `PGID` choose the user it runs as, as with many NAS images.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.2.10` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: in the project, stop, pull the image again (or rebuild the project), and start. Remove any `user:` line you added to work around the error.
+- Sliplane: redeploy the service.
+
+Installs on a normal Docker volume see no difference.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.9...server-v0.2.10
+
 ## Extension 0.3.12 (6 December 2026)
 Tag `extension-v0.3.12`.
 
