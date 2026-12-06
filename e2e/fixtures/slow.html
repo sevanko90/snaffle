@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A slow site</title>
+<style> body { font: 16px system-ui, sans-serif; margin: 20px; } img { display: block; width: 300px; height: 200px; } </style></head>
+<body>
+  <h1>A page whose files are slow to download</h1>
+  <!-- Loads quickly for the page; the CDN answers the extension's download slowly (?delay applies
+       to every request, so the page waits too: the test waits for it before clipping). -->
+  <img id="slow" alt="" src="http://127.0.0.1:4401/gen/slow-photo.png?color=d02020&size=400&delay=6000">
+</body></html>

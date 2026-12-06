@@ -39,12 +39,14 @@ traces in `e2e/results/`.
 
 | Test file | Behaviour | Since |
 |---|---|---|
-| `images.spec.ts` | Images kept at the size shown (hidden slides and hidden images small); lazy-loaded images (`data-src`, lazysizes); `onerror` handlers can't swap archived images; other extensions' addresses removed; only CSS images the page shows; the 10 MB budget (nearest images first, rest listed as missing, nothing downloaded that won't fit) | 0.3.3–0.3.4, 0.3.8 |
+| `images.spec.ts` | Images kept at the size shown; images never seen in the saved copy (other carousel slides, hidden, closed lightboxes and pop-ups) replaced by a same-size empty stand-in, while a scrolling row keeps its images; images not loaded yet sized by their box; large PNG photos kept as JPEG (WebP if transparent; in Safari, flattened onto the colour behind them); lazy-loaded images (`data-src`, lazysizes); `onerror` handlers can't swap archived images; other extensions' addresses removed; only CSS images the page shows; the 10 MB budget (nearest images first, rest listed as missing, nothing downloaded that won't fit) | 0.3.3–0.3.4, 0.3.8–0.3.11 |
 | `fonts.spec.ts` | Only loaded font files kept; one usable format when the loaded-files list is full; archived fonts load in the saved page (CORS) | 0.3.4–0.3.5, Server 0.2.3 |
 | `components.spec.ts` | Open and closed shadow roots; shared and repeated styles stored once, each with its own address; depth limit; far-off components; SVG in shadow roots | 0.3.4–0.3.5 |
 | `scroll.spec.ts` | "Where you were": only when scrolled, links to a block that exists, stays on the page | 0.3.5–0.3.6 |
 | `pages.spec.ts` | Endless feeds (kept, or dropped as you scroll); a shop page with a component-built menu; the clip page's scaled preview | 0.3.5 |
 | `popup.spec.ts` | No clipping offered on your own Snaffle server | 0.3.x |
+| `hero.spec.ts` | The main picture for the library: the product photo, not a logo, banner or image far down; an article's lead photo; a small copy when large | 0.3.10 |
+| `timing.spec.ts` | **Time limit:** the page answers the background's "capture" message within `CAPTURE_ACK_MS` (2 s), however long its files take; the page itself follows in a separate message. Browsers drop answers held open too long (Safari: "no reply from the page"), so never make that answer wait for downloads | 0.3.11 |
 
 ## On pull requests
 
