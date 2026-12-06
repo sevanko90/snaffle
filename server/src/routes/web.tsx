@@ -162,6 +162,7 @@ webRoutes.get('/items/:id', (c) => {
       item={item}
       folders={listFolders()}
       archived={itemAssetStats(item.id)}
+      view={c.req.query('view')}
       message={c.req.query('saved') ? 'Saved.' : undefined}
     />,
   );
@@ -171,7 +172,9 @@ webRoutes.post('/items/:id', async (c) => {
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   if (!item) return c.notFound();
   const f = await form(c);
-  updateItem(item.id, { title: f.title ?? item.title, note: f.note ?? '' });
+  // The title field wraps, so a pasted title can bring line breaks: keep it on one line.
+  const title = (f.title ?? '').replace(/\s+/g, ' ').trim() || item.title;
+  updateItem(item.id, { title, note: f.note ?? '' });
   moveItems([item.id], parseFolderId(f.folder));
   return c.redirect(`/items/${item.id}?saved=1`);
 });

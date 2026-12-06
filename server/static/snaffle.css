@@ -23,6 +23,8 @@
   --danger-soft-ink: #8c1d17;
   --warn-soft: #fbf1d9;
   --warn-soft-ink: #6b4a07;
+  --note-bg: #fbf6e9;        /* a note on a clip: a soft paper box */
+  --note-line: #efe3c4;
   --hover: #efece4;
   --mark: #fde68a;
   --shadow: 0 10px 28px rgba(31, 35, 40, 0.16);
@@ -61,6 +63,8 @@
     --danger-soft-ink: #f7b5b0;
     --warn-soft: #3b3020;
     --warn-soft-ink: #f1d49a;
+    --note-bg: #29251b;
+    --note-line: #463d27;
     --hover: #2a2d32;
     --mark: #6b5a1a;
     --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
