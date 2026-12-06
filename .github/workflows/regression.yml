@@ -1,0 +1,50 @@
+name: Regression
+
+# The page-capture regression suite (e2e/), on pull requests that change the extension or the
+# suite. These test what the extension saves from a page, so server-only changes don't run it.
+on:
+  pull_request:
+    paths:
+      - 'extension/**'
+      - 'e2e/**'
+      - '.devcontainer/e2e.Dockerfile'
+      - '.github/workflows/regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Page capture regression suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      # Same image as scripts/dev.sh regression, so the stored screenshots match its fonts.
+      # Cached between runs: only rebuilt when the Dockerfile changes.
+      - name: Build the e2e image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: .devcontainer/e2e.Dockerfile
+          tags: snaffle-e2e-image:latest
+          load: true
+          cache-from: type=gha,scope=e2e
+          cache-to: type=gha,scope=e2e,mode=max
+      # As root: the checkout belongs to the runner's user, not the image's "node" user.
+      - name: Run the suite
+        run: >
+          docker run --rm --user root --shm-size 1g -e CI=true
+          -v "$PWD:/workspace" -w /workspace snaffle-e2e-image:latest
+          sh -c 'npm ci && npm run regression'
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regression-report
+          path: |
+            e2e/report/
+            e2e/results/
+          retention-days: 14

@@ -46,6 +46,12 @@ traces in `e2e/results/`.
 | `pages.spec.ts` | Endless feeds (kept, or dropped as you scroll); a shop page with a component-built menu; the clip page's scaled preview | 0.3.5 |
 | `popup.spec.ts` | No clipping offered on your own Snaffle server | 0.3.x |
 
+## On pull requests
+
+`.github/workflows/regression.yml` runs the suite on pull requests that change `extension/`,
+`e2e/` or the e2e image, in the same image (cached). If it fails, the report and failure
+screenshots are attached to the run as `regression-report`.
+
 ## Adding a case
 
 1. Add a page to `fixtures/` that reproduces the behaviour with as little as possible. Use the
