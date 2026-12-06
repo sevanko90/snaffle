@@ -152,6 +152,17 @@ jobs:
           make_latest: 'true'
           generate_release_notes: true
 
+      # The Releases page sorts by tag name, not date, so it fills with old releases out of order.
+      # Keep the three newest extension releases there; every release's notes are in CHANGELOG.md, and
+      # the tags stay (so "Full Changelog" links keep working).
+      - name: Keep only the three newest extension releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,publishedAt \
+            -q '[.[] | select(.tagName | startswith("extension-v"))] | sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes; done
+
   release-server:
     name: Publish the server image
     if: startsWith(github.ref, 'refs/tags/server-v')
@@ -205,3 +216,14 @@ jobs:
           body: |
             Server image: `ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}` (also tagged `latest`).
             Update an existing install: `docker compose pull && docker compose up -d`.
+
+      # The Releases page sorts by tag name, not date, so it fills with old releases out of order.
+      # Keep the three newest server releases there; every release's notes are in CHANGELOG.md, and
+      # the tags stay (so "Full Changelog" links keep working).
+      - name: Keep only the three newest server releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,publishedAt \
+            -q '[.[] | select(.tagName | startswith("server-v"))] | sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes; done
