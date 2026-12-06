@@ -51,7 +51,10 @@ export type ClipProgress = { type: 'progress'; phase: 'reading' | 'files' | 'upl
  */
 export type FetchRequest = {
   type: 'fetch-asset';
+  /** The file's address; for a canvas, a label ("snaffle:canvas-1.png") and its pixels in data. */
   url: string;
+  /** A canvas's picture as a data: URL (PNG), kept like any image (shrunk, JPEG or WebP). */
+  data?: string;
   as: 'text' | 'asset';
   /** Don't list a failure as a missing part (the site icon: the page itself doesn't show it). */
   quiet?: boolean;

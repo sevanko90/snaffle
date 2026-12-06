@@ -42,6 +42,8 @@ type Session = {
   done: number;
   /** The server this clip goes to, fixed when it starts (dev builds can switch servers). */
   slot: Slot;
+  /** Whether that server resolves the clip's files inside stylesheets sent as files (0.2.9+). */
+  stylesheetFiles: Promise<boolean>;
 };
 const sessions = new Map<number, Session>();
 
@@ -77,8 +79,12 @@ export default defineBackground(() => {
     }
     if (msg?.type === 'store-css') {
       const session = sender.tab?.id !== undefined ? sessions.get(sender.tab.id) : undefined;
-      sendResponse(session ? storeCss(msg.css, session) : ({ ok: false, error: 'no clip in progress' } satisfies FetchResult));
-      return undefined;
+      if (!session) {
+        sendResponse({ ok: false, error: 'no clip in progress' } satisfies FetchResult);
+        return undefined;
+      }
+      session.stylesheetFiles.then((ok) => sendResponse(storeCss(msg.css, session, ok)));
+      return true;
     }
     if (msg?.type === 'fetch-asset') {
       const session = sender.tab?.id !== undefined ? sessions.get(sender.tab.id) : undefined;
@@ -132,18 +138,19 @@ export default defineBackground(() => {
 
 // --- asset fetch for the capture script -------------------------------------------------------
 
-async function fetchAsset({ url, as, quiet, fit, matte }: FetchRequest, session: Session): Promise<FetchResult> {
+async function fetchAsset({ url, data, as, quiet, fit, matte }: FetchRequest, session: Session): Promise<FetchResult> {
   const fail = (reason: string): FetchResult => {
     if (!quiet) session.missing.push({ url, reason });
     return { ok: false, error: reason };
   };
-  if (!/^https?:/i.test(url)) return { ok: false, error: 'unsupported scheme' };
+  const canvas = !!data && as === 'asset' && /^data:image\/png;base64,/.test(data) && /^snaffle:canvas-\d+\.png$/.test(url);
+  if (!canvas && !/^https?:/i.test(url)) return { ok: false, error: 'unsupported scheme' };
   const known = session.refByUrl.get(url);
   if (as === 'asset' && known) return { ok: true, value: `snaffle-asset:${known}` };
   // Full: don't download what can't be kept (stylesheets still are; they're needed and small).
   if (as === 'asset' && session.bytes >= MAX_CLIP_BYTES) return fail(`clip over ${MAX_CLIP_BYTES / MB} MB in total`);
   try {
-    const res = await fetch(url, { credentials: 'include', cache: 'force-cache' });
+    const res = canvas ? await fetch(data!) : await fetch(url, { credentials: 'include', cache: 'force-cache' });
     if (!res.ok) return fail(`the site returned HTTP ${res.status}`);
     const mime = (res.headers.get('content-type') ?? '').split(';')[0]!.trim() || guessType(url);
     const declared = Number(res.headers.get('content-length') ?? 0);
@@ -334,13 +341,18 @@ async function heroFile(url: string | null, session: Session): Promise<string | 
   return `snaffle-asset:${copy}`;
 }
 
-function storeCss(css: string, session: Session): FetchResult {
+/**
+ * Keeps a stylesheet as a file of the clip. The server stores each distinct file once, so the
+ * same stylesheet in many clips takes the space of one. Refused (the page keeps it in a <style>)
+ * when it refers to the clip's other files and the server can't resolve those in a file.
+ * Not counted against the clip's size budget: it was part of the page before, which isn't.
+ */
+function storeCss(css: string, session: Session, serverResolvesFiles: boolean): FetchResult {
+  if (css.includes('snaffle-asset:') && !serverResolvesFiles) return { ok: false, error: 'server too old' };
   const blob = new Blob([css], { type: 'text/css' });
-  if (session.bytes + blob.size > MAX_CLIP_BYTES) return { ok: false, error: 'clip too large' };
   const ref = String(session.nextRef++);
-  session.bytes += blob.size;
   // A distinct address for each: the server keeps one file per address in a clip.
-  session.files.push({ ref, url: `snaffle:component-styles-${ref}.css`, mime: 'text/css', blob });
+  session.files.push({ ref, url: `snaffle:styles-${ref}.css`, mime: 'text/css', blob });
   return { ok: true, value: `snaffle-asset:${ref}` };
 }
 
@@ -372,7 +384,11 @@ async function failed(tabId: number, err: unknown): Promise<ClipResult> {
 async function clip(req: ClipRequest): Promise<ClipResult> {
   await badge(req.tabId, '…', '#6b6f76');
   pending.delete(req.tabId);
-  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, asked: 0, done: 0, slot: await getActiveSlot() };
+  const slot = await getActiveSlot();
+  const stylesheetFiles = api<{ features?: string[] }>('/me', { slot })
+    .then((me) => !!me.features?.includes('stylesheet-files'))
+    .catch(() => false);
+  const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, asked: 0, done: 0, slot, stylesheetFiles };
   sessions.set(req.tabId, session);
   progress(req.tabId, 'reading', session, true);
   let page: CapturedPage;

@@ -44,7 +44,7 @@ const cache = new Map<string, Promise<string | null>>();
 /** For each image address: the largest size (longest side, pixels) any use of it needs. 0: as it is. */
 const imageFit = new Map<string, number>();
 
-function fetchAsset(url: string, as: 'text' | 'asset', _budget: Budget): Promise<string | null> {
+function fetchAsset(url: string, as: 'text' | 'asset', _budget: Budget, data?: string): Promise<string | null> {
   const key = `${as}:${url}`;
   let p = cache.get(key);
   if (!p) {
@@ -52,7 +52,7 @@ function fetchAsset(url: string, as: 'text' | 'asset', _budget: Budget): Promise
       const fit = as === 'asset' ? imageFit.get(url) || undefined : undefined;
       const matte = as === 'asset' ? imageMatte.get(url) || undefined : undefined;
       // Failures are recorded by the background worker, which knows the reason.
-      const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, as, fit, matte } satisfies FetchRequest)) as
+      const res = (await browser.runtime.sendMessage({ type: 'fetch-asset', url, data, as, fit, matte } satisfies FetchRequest)) as
         | FetchResult
         | undefined;
       return res?.ok ? res.value : null;
@@ -205,6 +205,10 @@ function markLoaded(img: Element) {
 // components). Each one is archived once as a file the components link to: copying it into every
 // component made a scrolled news feed 30 MB of repeated CSS.
 const MAX_SHADOW_ROOTS = 1000;
+/** Stylesheets over this many characters are kept as files (see styleFile); smaller stay in the page. */
+const STYLE_FILE_MIN = 2048;
+/** Another extension's own files: only extensions have these addresses, so they're removed. */
+const EXTENSION_URL = /^\s*(chrome|moz|safari-web|ms-browser)-extension:/i;
 const MAX_SHADOW_DEPTH = 20;
 const NEAR_SCREENS = 3;
 
@@ -316,7 +320,10 @@ function neededFit(img: HTMLImageElement): number {
 // anything in the site's header, navigation or footer don't count.
 
 /** Images the snapshot archives, with the address each is archived under. */
-const heroCandidates: { img: HTMLImageElement; src: string }[] = [];
+const heroCandidates: { img: HTMLImageElement | HTMLCanvasElement; src: string }[] = [];
+/** An image's or canvas's own size (pixels), and its description. */
+const pixels = (el: HTMLImageElement | HTMLCanvasElement) =>
+  el instanceof HTMLImageElement ? { w: el.naturalWidth, h: el.naturalHeight, alt: el.alt } : { w: el.width, h: el.height, alt: el.getAttribute('aria-label') ?? '' };
 
 function stem(url: string): string {
   try {
@@ -332,13 +339,14 @@ function pickHero(): string | null {
   let best: string | null = null;
   let bestScore = 0;
   for (const { img, src } of heroCandidates) {
-    if (/\.svg(\?|#|$)/i.test(src) || img.naturalWidth < 200 || img.naturalHeight < 150) continue;
-    const ratio = img.naturalWidth / img.naturalHeight;
+    const { w, h, alt } = pixels(img);
+    if (/\.svg(\?|#|$)/i.test(src) || w < 200 || h < 150) continue;
+    const ratio = w / h;
     if (ratio > 2.6 || ratio < 0.4) continue; // banners and strips
     // Names that say what the image is for. Not the description (alt), which describes what it
     // shows: a product range can be called "Icons" (LEGO); there only "logo" counts.
     const hint = `${img.className} ${img.id} ${src}`.toLowerCase();
-    if (/logo|banner|promo|sprite|icon|avatar|badge|advert/.test(hint) || /\blogo\b/i.test(img.alt)) continue;
+    if (/logo|banner|promo|sprite|icon|avatar|badge|advert/.test(hint) || /\blogo\b/i.test(alt)) continue;
     // The site's own header, navigation and footer; but an article's header (with its heading
     // and lead photo, as news sites do) counts.
     const chrome = img.closest('header, nav, footer, aside, [role=banner], [role=navigation], [role=contentinfo]');
@@ -533,14 +541,44 @@ async function snapshot(budget: Budget): Promise<string> {
   /** Images, archived after everything else in order of distance from the screen: if the clip
    * runs out of room, it's the far-away ones that are left out. */
   const imageJobs: { distance: number; run: () => Promise<void> }[] = [];
+  /** Canvases kept as pictures so far (each gets its own label). */
+  let canvases = 0;
   /** Image addresses shown somewhere on the page (archived even where another use is hidden). */
   const shownImages = new Set<string>();
   /** The saved shadow roots' contents: pass 2 cleans each one like the page itself. */
   const shadows: DocumentFragment[] = [];
   /** Each shared stylesheet, archived once: its placeholder, or its text if that failed. */
   const sheetFiles = new Map<CSSStyleSheet, Promise<{ ref: string | null; css: string }>>();
-  /** The same, for large <style> elements repeated in components (keyed by their text). */
+  /** The same, for stylesheets and <style> elements (keyed by their address and text). */
   const styleFiles = new Map<string, Promise<{ ref: string | null; css: string }>>();
+  /**
+   * A large stylesheet is kept as a file, not copied into the page: the server stores each
+   * distinct file once, so the same stylesheet in many clips (every page of one shop, a CMS's
+   * copy of Bootstrap) takes the space of one. Its text is unchanged (only its files' addresses
+   * are, as when it was in the page). Small ones aren't worth a file: null, keep it in the page.
+   */
+  const styleFile = (css: string, baseUrl: string) => {
+    const key = `${baseUrl}\n${css}`;
+    let file = styleFiles.get(key);
+    if (!file) {
+      file = inlineCss(css, baseUrl, budget).then(async (inlined) => ({
+        ref: inlined.length > STYLE_FILE_MIN ? await storeCss(inlined) : null,
+        css: inlined,
+      }));
+      styleFiles.set(key, file);
+    }
+    return file;
+  };
+  /** Puts a stylesheet where `copy` is: a link to its file, or a <style> with its text. */
+  const placeStyle = (copy: Element, { ref, css }: { ref: string | null; css: string }, media: string) => {
+    const el = inert.createElement(ref ? 'link' : 'style');
+    if (ref) {
+      el.setAttribute('rel', 'stylesheet');
+      el.setAttribute('href', ref);
+    } else el.textContent = css;
+    if (media && media !== 'all') el.setAttribute('media', media);
+    copy.replaceWith(el);
+  };
 
   // Pass 1: things only the live page knows (current image, form values, canvas pixels,
   // stylesheet contents, shadow roots), paired up by position with the clone.
@@ -612,15 +650,48 @@ async function snapshot(budget: Budget): Promise<string> {
       copy.removeAttribute('src');
       copy.querySelectorAll('source').forEach((s) => s.remove());
     } else if (orig instanceof HTMLCanvasElement) {
+      // A canvas (a 360° product viewer, a chart) is kept as a picture of what it shows, shrunk
+      // and stored like any image (JPEG or WebP, not a PNG inside the page). The picture takes
+      // the canvas's place at the size it was shown: its pixel size can differ (a square 2214 px
+      // drawing shown 600 by 400), and the site's CSS for "canvas" no longer applies to it.
+      let data: string | null = null;
       try {
-        const img = inert.createElement('img');
-        img.src = orig.toDataURL();
-        img.width = orig.width;
-        img.height = orig.height;
-        img.setAttribute('style', orig.getAttribute('style') ?? '');
-        copy.replaceWith(img);
+        data = orig.width && orig.height ? orig.toDataURL() : null;
       } catch {
         /* tainted canvas: leave blank */
+      }
+      if (data) {
+        const img = inert.createElement('img');
+        for (const attr of Array.from(copy.attributes)) if (attr.name !== 'width' && attr.name !== 'height') img.setAttribute(attr.name, attr.value);
+        const rect = orig.getBoundingClientRect();
+        const style = getComputedStyle(orig);
+        if (rect.width && rect.height) {
+          img.setAttribute(
+            'style',
+            `${(orig.getAttribute('style') ?? '').replace(/;?\s*$/, ';')} width: ${rect.width}px; height: auto; aspect-ratio: ${rect.width} / ${rect.height}; object-fit: ${style.objectFit}; object-position: ${style.objectPosition}`,
+          );
+        } else {
+          img.width = orig.width;
+          img.height = orig.height;
+        }
+        copy.replaceWith(img);
+        if (neverShown(orig)) {
+          img.setAttribute('src', `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${orig.width}' height='${orig.height}'/%3E`);
+        } else {
+          const label = `snaffle:canvas-${++canvases}.png`;
+          img.setAttribute('src', data);
+          const longest = Math.max(orig.width, orig.height);
+          const needed = Math.max(MIN_FIT, Math.ceil(Math.max(rect.width, rect.height) * SHARP));
+          if (longest > needed) noteFit(label, needed);
+          noteMatte(label, plainBackdrop(orig));
+          heroCandidates.push({ img: orig, src: label });
+          const pixelsUrl = data;
+          imageJobs.push({
+            distance: distanceFromScreen(orig),
+            // Not stored (the clip is full): the picture stays in the page, as it was.
+            run: () => fetchAsset(label, 'asset', budget, pixelsUrl).then((ref) => void (ref && img.setAttribute('src', ref))),
+          });
+        }
       }
     } else if (orig instanceof HTMLInputElement) {
       if (orig.type === 'checkbox' || orig.type === 'radio') {
@@ -636,6 +707,10 @@ async function snapshot(budget: Budget): Promise<string> {
         if (orig.options[j]?.selected) opt.setAttribute('selected', '');
         else opt.removeAttribute('selected');
       });
+    } else if (orig instanceof HTMLLinkElement && /\bstylesheet\b/i.test(orig.rel) && EXTENSION_URL.test(orig.href)) {
+      // Another extension's stylesheet (for its own buttons and panels on the page): of no use
+      // in the saved copy, and not readable anyway.
+      copy.remove();
     } else if (orig instanceof HTMLLinkElement && /\bstylesheet\b/i.test(orig.rel) && orig.href) {
       const href = orig.href;
       const media = orig.media;
@@ -643,33 +718,16 @@ async function snapshot(budget: Budget): Promise<string> {
       tasks.push(
         (async () => {
           const css = (await fetchAsset(href, 'text', budget)) ?? (sheet ? cssFromRules(sheet) : null);
-          const style = inert.createElement('style');
-          if (media && media !== 'all') style.setAttribute('media', media);
-          style.textContent = css ? await inlineCss(css, href, budget) : '';
-          copy.replaceWith(style);
+          placeStyle(copy, css ? await styleFile(css, href) : { ref: null, css: '' }, media);
         })(),
       );
     } else if (orig instanceof HTMLStyleElement) {
       const text = orig.textContent ?? '';
       // CSS-in-JS libraries insert rules with insertRule, leaving the element empty.
       const css = text.trim() ? text : orig.sheet ? cssFromRules(orig.sheet as CSSStyleSheet) ?? '' : '';
-      if (depth > 0 && css.length > 2048) {
-        // Components often carry the same large stylesheet in every copy: archive it once.
-        let file = styleFiles.get(css);
-        if (!file) {
-          file = inlineCss(css, base, budget).then(async (inlined) => ({ ref: await storeCss(inlined), css: inlined }));
-          styleFiles.set(css, file);
-        }
-        tasks.push(
-          file.then(({ ref, css: inlined }) => {
-            if (!ref) return void (copy.textContent = inlined);
-            const link = inert.createElement('link');
-            link.setAttribute('rel', 'stylesheet');
-            link.setAttribute('href', ref);
-            if (orig.media) link.setAttribute('media', orig.media);
-            copy.replaceWith(link);
-          }),
-        );
+      if (css.length > STYLE_FILE_MIN) {
+        // Components often carry the same large stylesheet in every copy: one file for all.
+        tasks.push(styleFile(css, base).then((file) => (file.ref ? placeStyle(copy, file, orig.media) : void (copy.textContent = file.css))));
       } else {
         tasks.push(
           inlineCss(css, base, budget).then((inlined) => {
@@ -744,7 +802,6 @@ async function snapshot(budget: Budget): Promise<string> {
 
   // Other browser extensions put their own images and links into pages. Those addresses only
   // work inside that browser, so they'd be broken in the saved copy: drop them.
-  const EXTENSION_URL = /^\s*(chrome|moz|safari-web|ms-browser)-extension:/i;
   for (const el of Array.from(tree.querySelectorAll('img, video, audio, source, link'))) {
     if (['src', 'href', 'poster'].some((name) => EXTENSION_URL.test(el.getAttribute(name) ?? ''))) el.remove();
   }
