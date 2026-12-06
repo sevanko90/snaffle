@@ -25,6 +25,8 @@ type ClipOptions = {
   before?: (page: Page) => Promise<unknown>;
   /** Viewport while the page is open (the capture works out what's on screen). */
   viewport?: { width: number; height: number };
+  /** Folder to clip into (an id from POST /api/folders); default none. */
+  folderId?: string;
 };
 
 type Worker_ = {
@@ -96,8 +98,8 @@ export const test = base.extend<Fixtures, Worker_>({
       await page.bringToFront();
       const title = await page.title();
       let result = (await popup.evaluate(
-        ({ tabId, title }) => chrome.runtime.sendMessage({ type: 'clip', tabId, title, note: '', folderId: '', newFolder: '' }),
-        { tabId, title },
+        ({ tabId, title, folderId }) => chrome.runtime.sendMessage({ type: 'clip', tabId, title, note: '', folderId, newFolder: '' }),
+        { tabId, title, folderId: options.folderId ?? '' },
       )) as { ok: true | false | 'choose'; itemUrl?: string; error?: string; large?: { ref: string }[] };
       if (result.ok === 'choose') {
         // Large files: include them all, as if the user ticked every one.

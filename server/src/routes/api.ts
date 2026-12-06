@@ -65,7 +65,7 @@ apiRoutes.get('/clips', (c) => {
     id: r.id,
     url: `${config.origin}/items/${r.id}`,
     createdAt: r.created_at,
-    folder: r.folder_name ? { name: r.folder_name, color: r.folder_color, icon: r.folder_icon } : null,
+    folder: r.folder_name ? { id: r.folder_id, name: r.folder_name, color: r.folder_color, icon: r.folder_icon } : null,
   }));
   return c.json({ count: found.count, clips });
 });
