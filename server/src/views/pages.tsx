@@ -5,6 +5,8 @@ import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
 import { DefaultSubmit, Icon, ItemRows, LookPicker, Logo, FolderChip, FolderSelect, SiteIcon, Tile } from './components.tsx';
 import { formatBytes, formatDate, formatDateTime, hostname, richText, timeAgo } from './util.ts';
+import { raw } from 'hono/html';
+import { staticUrl } from '../static.ts';
 
 type User = { id: number; username: string; role: string };
 
@@ -365,6 +367,10 @@ export function ItemPage(props: { user: User; item: Item; folders: Folder[]; arc
                 <FolderSelect folders={folders} selected={item.folder_id} attrs={{ 'aria-labelledby': 'item-folder-label' }} />
               </div>
               <span class="spacer"></span>
+              <a class="button quiet" href={`/items/${item.id}/print`} target="_blank">
+                <Icon name="download" />
+                Export PDF
+              </a>
               <button
                 type="submit"
                 formaction={`/items/${item.id}/delete`}
@@ -423,6 +429,106 @@ export function ItemPage(props: { user: User; item: Item; folders: Folder[]; arc
         )}
       </article>
     </Layout>
+  );
+}
+
+// --- export (print / Save as PDF) ------------------------------------------------------------
+
+/**
+ * The clip's details for the top of an export: title, site, date, folder, address and note.
+ * iconSrc: where the site icon loads from (differs between the print page and the saved page).
+ */
+export function ClipDetails(props: { item: Item; folder?: Folder; iconSrc: string | null }) {
+  const { item, folder, iconSrc } = props;
+  const isClip = item.kind === 'clip';
+  const host = hostname(item.url);
+  const site = item.site_name || host;
+  return (
+    <header class="clip-details">
+      <h1>{item.title || 'Untitled'}</h1>
+      <p class="cd-meta">
+        {isClip && site && (
+          <span class="cd-site">
+            {iconSrc ? (
+              <img class="cd-icon" src={iconSrc} alt="" width={16} height={16} />
+            ) : (
+              <span class="cd-icon letter" aria-hidden="true">{(host || site).charAt(0).toUpperCase()}</span>
+            )}
+            {site}
+          </span>
+        )}
+        {item.byline && <span>By {item.byline}</span>}
+        <span>{isClip ? 'Clipped' : 'Written'} {formatDate(item.created_at)}</span>
+        {folder && <span>Folder: {folder.name}</span>}
+      </p>
+      {isClip && item.url && (
+        <p class="cd-url">
+          <a href={item.url}>{item.url}</a>
+        </p>
+      )}
+      {isClip && item.note.trim() && (
+        <div class="cd-note">
+          <span class="cd-note-label">Note</span>
+          {richText(item.note)}
+        </div>
+      )}
+    </header>
+  );
+}
+
+/** The strip across the top of both exports: switch between them, print, or go back. Links
+ * open in place (the saved page opens links in a new tab otherwise). */
+export function PrintToolbar(props: { itemId: number; current: 'readable' | 'saved'; savedUrl: string | null }) {
+  const choice = (which: 'readable' | 'saved', href: string, label: string) =>
+    props.current === which ? (
+      <span class="current" aria-current="page">{label}</span>
+    ) : (
+      <a href={href} target="_self">{label}</a>
+    );
+  return (
+    <nav class="print-toolbar" aria-label="Export">
+      {choice('readable', `/items/${props.itemId}/print`, 'Readable text')}
+      {props.savedUrl && choice('saved', props.savedUrl, 'Page as saved')}
+      <span class="spacer"></span>
+      <button type="button" class="print-button" data-print>Print or save as PDF</button>
+      <a href={`/items/${props.itemId}`} target="_self">Back to the clip</a>
+    </nav>
+  );
+}
+
+/** Readable export: the clip's details, then its text (a note's text for notes). Opens the print dialog. */
+export function PrintPage(props: { item: Item; folder?: Folder; savedPageUrl: string | null }) {
+  const { item, folder, savedPageUrl } = props;
+  const isClip = item.kind === 'clip';
+  const paragraphs = (isClip ? item.text : '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return (
+    <>
+      {raw('<!doctype html>')}
+      <html lang="en" class="print-doc" data-autoprint="">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>{item.title || 'Untitled'}</title>
+          <link rel="icon" href={staticUrl('icon.svg')} type="image/svg+xml" />
+          <link rel="stylesheet" href={staticUrl('snaffle.css')} />
+          <link rel="stylesheet" href={staticUrl('print.css')} />
+          <script src={staticUrl('app.js')} defer></script>
+        </head>
+        <body>
+          <PrintToolbar itemId={item.id} current="readable" savedUrl={savedPageUrl} />
+          <main class="print-body">
+            <ClipDetails item={item} folder={folder} iconSrc={item.icon_asset ? `/items/${item.id}/icon` : null} />
+            <div class="print-text">
+              {isClip ? (
+                paragraphs.length ? paragraphs.map((p) => <p>{p}</p>) : <p class="print-empty">No text was saved with this clip.</p>
+              ) : (
+                <div style="white-space: pre-wrap">{richText(item.note)}</div>
+              )}
+            </div>
+          </main>
+        </body>
+      </html>
+    </>
   );
 }
 

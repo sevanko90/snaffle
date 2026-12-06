@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import type { Env } from '../auth/middleware.ts';
 import {
@@ -28,7 +29,8 @@ import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ItemRow, ItemRows } from '../views/components.tsx';
-import { HomePage, ItemPage, NewNotePage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
+import { ClipDetails, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
+import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
@@ -108,6 +110,19 @@ webRoutes.get('/items/more', (c) => {
 
 // --- items -----------------------------------------------------------------------------------
 
+/** Export: the clip's details and its text, ready to print or save as PDF. */
+webRoutes.get('/items/:id/print', (c) => {
+  const item = getItem(parseId(c.req.param('id')) ?? 0);
+  if (!item) return c.notFound();
+  return c.html(
+    <PrintPage
+      item={item}
+      folder={item.folder_id ? getFolder(item.folder_id) : undefined}
+      savedPageUrl={item.kind === 'clip' && item.page_file ? `/u/${c.var.user.id}/items/${item.id}/page?print` : null}
+    />,
+  );
+});
+
 /** The clip's site icon, for the library and the clip page. An archived file: untrusted, so
  * served with the same headers as the saved page's files. */
 webRoutes.get('/items/:id/icon', (c) => {
@@ -163,22 +178,53 @@ webRoutes.post('/items/:id/delete', (c) => {
   return c.redirect(folderId ? `/?folder=${folderId}` : '/');
 });
 
+/** The one script the "page as saved" export may run (pinned by its hash in the page's policy):
+ * the details header's print button, and opening the print dialog once the page has loaded. */
+const PRINT_SCRIPT =
+  "(()=>{const b=document.querySelector('snaffle-print-bar')?.shadowRoot?.querySelector('[data-print]');" +
+  "b?.addEventListener('click',()=>print());addEventListener('load',()=>setTimeout(print,100),{once:true});})();";
+const PRINT_SCRIPT_HASH = `'sha256-${createHash('sha256').update(PRINT_SCRIPT).digest('base64')}'`;
+
 /**
  * The saved snapshot. Untrusted HTML: sandboxed so nothing in it runs as this site. Served
  * under the owner's id so the page's relative "asset/<id>" addresses resolve to the archived
  * files route above. Only the owner can open it.
  */
-webRoutes.get('/u/:uid/items/:id/page', (c) => {
+webRoutes.get('/u/:uid/items/:id/page', async (c) => {
   if (parseId(c.req.param('uid')) !== c.var.user.id) return c.notFound();
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   const html = item?.page_file ? readPage(item.page_file) : null;
-  if (!html) return c.notFound();
-  const withBase = html.replace(/<head(\s[^>]*)?>/i, (m) => `${m}<base target="_blank">`);
+  if (!item || !html) return c.notFound();
+  let withBase = html.replace(/<head(\s[^>]*)?>/i, (m) => `${m}<base target="_blank">`);
+  // Export ("page as saved"): the clip's details on top, in their own shadow root so the page's
+  // styles can't reach them. The page may run one script, ours (see PRINT_SCRIPT): anything the
+  // snapshot contains still can't run, and the sandbox keeps it away from this site.
+  const printing = c.req.query('print') !== undefined;
+  if (printing) {
+    const details = await (
+      <ClipDetails
+        item={item}
+        folder={item.folder_id ? getFolder(item.folder_id) : undefined}
+        iconSrc={item.icon_asset ? `/u/${c.var.user.id}/items/${item.id}/asset/${item.icon_asset}` : null}
+      />
+    ).toString();
+    const bar = await (<PrintToolbar itemId={item.id} current="saved" savedUrl={c.req.path + '?print'} />).toString();
+    const css = `<style>${STATIC['print.css']!.body}</style>`;
+    const header =
+      `<snaffle-print-bar><template shadowrootmode="open">${css}${bar}</template></snaffle-print-bar>` +
+      `<snaffle-clip-details style="display:block"><template shadowrootmode="open">${css}` +
+      `<div style="padding:24px 24px 0;background:#fff">${details}</div></template></snaffle-clip-details>` +
+      `<script>${PRINT_SCRIPT}</script>`;
+    withBase = /<body(\s[^>]*)?>/i.test(withBase)
+      ? withBase.replace(/<body(\s[^>]*)?>/i, (m) => m + header)
+      : header + withBase;
+  }
   c.header(
     'Content-Security-Policy',
     [
-      'sandbox allow-popups allow-popups-to-escape-sandbox',
+      `sandbox allow-popups allow-popups-to-escape-sandbox${printing ? ' allow-scripts allow-modals' : ''}`,
       "default-src 'none'",
+      ...(printing ? [`script-src ${PRINT_SCRIPT_HASH}`] : []),
       // Only what was archived: nothing is loaded from the original site, so the page shows
       // exactly what was saved, and viewing it doesn't tell other sites anything.
       "img-src 'self' data: blob:",

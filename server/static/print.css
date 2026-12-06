@@ -1,0 +1,69 @@
+/*
+ * Clip export (print, or the browser's "Save as PDF"). Used by the readable print page
+ * (/items/<id>/print) and by the details header added to a saved page for printing, inside its
+ * own shadow root so the saved page's styles can't reach it. Always light: it's for paper.
+ */
+
+:host, .print-doc {
+  --ink: #1f2328;
+  --ink-soft: #3d4147;
+  --muted: #5c6066;
+  --line: #e3dfd6;
+  --band: #efece4;
+  --accent: #6b3a6e;
+  --accent-ink: #ffffff;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --hover: #efece4;
+  --control-line: #d9d4c8;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+  color: var(--ink);
+  font-family: var(--font);
+}
+
+/* --- the clip's details: title, site, date, folder, address, note --- */
+.clip-details { display: block; margin: 0 0 24px; padding: 0 0 18px; border-bottom: 1px solid var(--line);
+  font-size: 13px; line-height: 1.45; text-align: left; }
+.clip-details h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+.cd-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); }
+.cd-site { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+.cd-icon { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; flex: none; }
+.cd-icon.letter { display: inline-flex; align-items: center; justify-content: center; background: var(--band);
+  color: var(--muted); font-size: 10px; font-weight: 700; line-height: 1; }
+.cd-url { margin: 6px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.cd-url a { color: inherit; text-decoration: none; }
+.cd-note { margin: 14px 0 0; padding: 10px 12px; border-radius: 6px; background: var(--band); color: var(--ink-soft);
+  white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+.cd-note-label { display: block; margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--muted); }
+.cd-note a { color: var(--accent); }
+/* On screen only: how to save it (the saved page can't open the print dialog itself). */
+:host(snaffle-print-bar) { display: block; position: sticky; top: 0; z-index: 2147483647; }
+
+/* --- the readable print page --- */
+html.print-doc { background: #fff; }
+.print-doc body { margin: 0; background: #fff; }
+.print-toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 10px 24px; background: var(--band); border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+.print-toolbar .spacer { flex: 1; }
+.print-toolbar a { color: var(--accent); }
+.print-toolbar .current { font-weight: 600; color: var(--ink); text-decoration: none; }
+.print-button { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-ink);
+  font: 600 13px/1 var(--font); cursor: pointer; }
+.print-button:hover { background: color-mix(in srgb, var(--accent) 85%, #000); }
+.print-body { max-width: 680px; margin: 32px auto 64px; padding: 0 24px; }
+.print-text { font-size: 15px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.print-text p { margin: 0 0 0.9em; }
+.print-text a { color: var(--accent); }
+.print-empty { color: var(--muted); }
+
+@media print {
+  @page { margin: 18mm 16mm; }
+  .print-toolbar { display: none !important; }
+  :host(snaffle-print-bar) { display: none; }
+  .print-body { max-width: none; margin: 0; padding: 0; }
+  .print-text { font-size: 11pt; line-height: 1.5; }
+  .print-text p { orphans: 3; widows: 3; }
+  .clip-details h1 { font-size: 18pt; }
+}

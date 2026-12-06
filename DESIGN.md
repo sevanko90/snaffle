@@ -14,6 +14,7 @@ One look for the website and the browser extension. The code is the design syste
 | Colours (light and dark), type, buttons, fields, status messages, badges, logo, folder tiles, chips, folder dropdown, look picker | `server/static/snaffle.css` (shared: the extension imports it) |
 | Website page layout | `server/static/app.css` |
 | Extension layout (popup, settings) | `extension/assets/ui.css` |
+| Export (print / Save as PDF): clip details header, readable text | `server/static/print.css` (always light; also used inside the saved page's shadow root) |
 | Website components: `Icon`, `Logo`, `Tile`, `FolderChip`, `FolderSelect`, `LookPicker`, `ItemRow` | `server/src/views/components.tsx` |
 | Website behaviour: folder dropdown, look picker, popovers | `server/static/app.js` |
 | Extension folder dropdown | `extension/utils/folderSelect.ts` (same behaviour as app.js: keep the two in step) |
