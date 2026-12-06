@@ -210,3 +210,25 @@ export function deleteUserData(userId: number) {
   closeUserData(userId);
   fs.rmSync(userDir(userId), { recursive: true, force: true });
 }
+
+// --- compacting -------------------------------------------------------------------------------
+// Deleting clips leaves empty pages inside a user's database file: SQLite reuses them for new
+// rows but never gives them back to the disk until the file is rebuilt (VACUUM). The admin page
+// shows how much is empty and can compact. Only the file's own bookkeeping is read, no clips.
+
+/** Empty space inside a user's database file, and the size of its write-ahead log, in bytes. */
+export function databaseSpace(userId: number): { empty: number; journal: number } {
+  const { db } = userData(userId);
+  const pageSize = Number(db.pragma('page_size', { simple: true }));
+  const free = Number(db.pragma('freelist_count', { simple: true }));
+  const journal = fs.statSync(`${userDbPath(userId)}-wal`, { throwIfNoEntry: false })?.size ?? 0;
+  return { empty: pageSize * free, journal };
+}
+
+/** Rebuilds a user's database file without its empty space, and trims its write-ahead log. */
+export function compactDatabase(userId: number) {
+  const { db } = userData(userId);
+  db.pragma('wal_checkpoint(TRUNCATE)');
+  db.exec('VACUUM');
+  db.pragma('wal_checkpoint(TRUNCATE)');
+}

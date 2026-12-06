@@ -6,19 +6,22 @@ import { createBackup } from '../backup.ts';
 import { config } from '../config.ts';
 import { log, logPath, logTail } from '../log.ts';
 import fs from 'node:fs';
+import { formatBytes } from '../views/util.ts';
 import { accountsUsage, diskUsage, userUsage } from '../usage.ts';
 import { AdminPage, type NewLink } from '../views/pages.tsx';
 import { form, parseId } from './helpers.ts';
+import { compactDatabase, databaseSpace } from '../userdata.ts';
 
 // The admin (the server's first user) manages the server: invites, accounts, space and
-// backups. Nothing here reads another user's clips: usage comes from file sizes on disk.
+// backups. Nothing here reads another user's clips: usage comes from file sizes on disk, and
+// the database's own bookkeeping (empty space).
 
 export const adminRoutes = new Hono<Env>();
 adminRoutes.use('/admin', requireAdmin);
 adminRoutes.use('/admin/*', requireAdmin);
 
 function page(c: Context<Env>, extra: { newLink?: NewLink; error?: string; message?: string } = {}, status: 200 | 400 = 200) {
-  const users = listUsers().map((u) => ({ ...u, usage: userUsage(u.id) }));
+  const users = listUsers().map((u) => ({ ...u, usage: userUsage(u.id), space: databaseSpace(u.id) }));
   return c.html(
     <AdminPage
       user={c.var.user}
@@ -88,6 +91,21 @@ adminRoutes.post('/admin/users/:id/delete', async (c) => {
   deleteUser(user.id);
   log.info(`Admin deleted user ${user.id}.`);
   return page(c, { message: `Deleted ${user.username} and all their data.` });
+});
+
+// Gives back the empty space deleted clips leave in each user's database.
+adminRoutes.post('/admin/compact', (c) => {
+  const before = listUsers().reduce((sum, u) => sum + userUsage(u.id).database, 0);
+  for (const u of listUsers()) {
+    try {
+      compactDatabase(u.id);
+    } catch (err) {
+      log.warn(`Couldn't compact user ${u.id}'s database: ${(err as Error).message}`);
+    }
+  }
+  const after = listUsers().reduce((sum, u) => sum + userUsage(u.id).database, 0);
+  log.info(`Admin compacted the databases: ${before} bytes to ${after}.`);
+  return page(c, { message: `Compacted the databases: ${formatBytes(Math.max(0, before - after)) || 'nothing'} given back.` });
 });
 
 // --- server log ------------------------------------------------------------------------------
