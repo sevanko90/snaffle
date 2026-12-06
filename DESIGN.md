@@ -1,11 +1,11 @@
 # Snaffle design system
 
 One look for the website and the browser extension. The code is the design system; the design
-canvas is where it is previewed and changed.
+(on claude.ai) is where it is previewed and changed.
 
-- **Design canvas:** https://claude.ai/artifact/TcGjYnPCvgBQdfiprHjwC5 (private to the owner)
-- **Last synced copy of the canvas:** `design/canvas/project/` (one `.dc.html` file per board, plus
-  `canvas.json` for the layout). Git shows what changed on the canvas since the last sync.
+- **The design:** https://claude.ai/artifact/TcGjYnPCvgBQdfiprHjwC5 (private to the owner)
+- **Last synced copy of the design:** `design/canvas/project/` (one `.dc.html` file per artboard, plus
+  `canvas.json` for the layout). Git shows what changed in the design since the last sync.
 
 ## Where it lives in code
 
@@ -28,7 +28,7 @@ canvas is where it is previewed and changed.
 - **Reuse before adding.** Folder anywhere: `Tile`, `FolderChip`, `FolderSelect`. Messages:
   `.status` / `.flash` with `ok`, `info`, `error`, `warn`. Counts and labels: `.badge`.
 - **New shared pieces go in `snaffle.css`** (and `components.tsx` for website markup), and get a
-  place on the canvas's Design system board. Page-only layout goes in `app.css` or `ui.css`.
+  place on the design's Design system artboard. Page-only layout goes in `app.css` or `ui.css`.
 - **Icons** come from `icons.ts`, always beside a text label, in the current text colour (folder
   tiles aside). Icon-only buttons need an `aria-label`.
 - **Spacing and shape:** gaps of 4, 6, 8, 10, 14, 20 px; radii `--radius-sm` (4), `--radius`
@@ -39,24 +39,24 @@ canvas is where it is previewed and changed.
   its background in both light and dark. Focus ring: 2 px accent, 2 px offset (set globally).
 - **Words:** plain and short. It's a *folder* (not tag or theme), a *clip* or a *note*.
 
-## Working with the canvas
+## Working with the design
 
 Changes are usually described in words: in the Claude Code session, or as a comment on the
-canvas sent to Claude. Edits made directly on the canvas (by hand or in its own chat) are fine too.
+design sent to Claude. Edits made directly in the design (by hand or in its own chat) are fine too.
 
-**Pull: canvas → code.** In Claude Code, "pull the canvas" (or one board, e.g. "pull the popup"):
+**Pull: design → code.** In Claude Code, "pull the design" (or one artboard, e.g. "pull the popup"):
 
-1. Download the boards with the artifacts `read_file` tool (`paths`, so they are saved to disk
+1. Download the artboards with the artifacts `read_file` tool (`paths`, so they are saved to disk
    rather than read into the conversation), and copy them over `design/canvas/project/`.
 2. `git diff design/canvas` shows only what changed. Put each change into the code (tokens and
    rules in the CSS files above, markup in the views), not as inline styles.
 3. Commit the code change and the updated `design/canvas/` copy together.
 
-**Push: code → canvas.** When a code change alters something a board shows, edit the board in
+**Push: code → design.** When a code change alters something an artboard shows, edit it in
 `design/canvas/project/` to match and publish just that file (`publish_files`, mode `patch`), so
-the canvas never shows a design the app no longer has.
+the design never shows something the app no longer has.
 
-| Board | Shows |
+| Artboard | Shows |
 |---|---|
 | `Main.dc.html` | The design system: tokens, type, buttons, fields, tiles, icons |
 | `Popup.dc.html` | Extension popup: light, dark, while clipping |
@@ -64,6 +64,6 @@ the canvas never shows a design the app no longer has.
 | `WebLibrary.dc.html` | Website library and search |
 | `WebClip.dc.html` | Website: a saved clip |
 | `WebSignIn.dc.html` | Website: sign in |
-| `FolderSelect.dc.html` | Component: folder dropdown (used inside other boards) |
+| `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
 | `FolderPicker.dc.html` | Component: new folder popover |
 | `ButtonOptions.dc.html` | Record of the button style choice (the "keycap" was chosen); not kept in sync |
