@@ -318,129 +318,182 @@ export function HomePage(props: HomeProps) {
 
 // --- item detail -----------------------------------------------------------------------------
 
-export function ItemPage(props: { user: User; item: Item; folders: Folder[]; archived: { count: number; bytes: number }; message?: string }) {
+export function ItemPage(props: {
+  user: User;
+  item: Item;
+  folders: Folder[];
+  archived: { count: number; bytes: number };
+  view?: string;
+  message?: string;
+}) {
   const { user, item, folders, archived, message } = props;
   const isClip = item.kind === 'clip';
   const pageUrl = `/u/${user.id}/items/${item.id}/page`;
   const folder = item.folder_id ? folders.find((t) => t.id === item.folder_id) : undefined;
+  const host = hostname(item.url);
   let missing: { url: string; reason: string }[] = [];
   try {
     missing = item.missing ? JSON.parse(item.missing) : [];
   } catch {
     /* ignore */
   }
+  // A clip shows the page as saved, or its readable text: whichever it has, the page by default.
+  const hasPage = isClip && !!item.page_file;
+  const hasText = isClip && !!item.text;
+  const view = hasPage && (props.view !== 'text' || !hasText) ? 'page' : hasText ? 'text' : null;
+  const noun = isClip ? 'clip' : 'note';
   return (
     <Layout title={item.title} user={user} nav="library">
       <article class="item-page">
-        <a class="back" href={folder ? `/?folder=${folder.id}` : '/'}>
-          ←{folder ? (<><Tile folder={folder} size="sm" />{folder.name}</>) : ' Library'}
-        </a>
+        <div class="clip-toolbar">
+          <a class="back" href={folder ? `/?folder=${folder.id}` : '/'}>
+            <Icon name="chevron-left" />
+            {folder ? (<><Tile folder={folder} size="sm" />{folder.name}</>) : 'Library'}
+          </a>
+          <span class="spacer"></span>
+          <a class="button small" href={`/items/${item.id}/print`} target="_blank">
+            <Icon name="download" />
+            Export PDF
+          </a>
+          <button
+            type="submit"
+            form="item-form"
+            formaction={`/items/${item.id}/delete`}
+            class="small quiet danger"
+            data-confirm={`Delete "${item.title}"? This can't be undone.`}
+          >
+            <Icon name="trash" />
+            Delete
+          </button>
+        </div>
         <Flash message={message} />
-        <form method="post" action={`/items/${item.id}`} class="card banded">
+        <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form">
           <DefaultSubmit />
-          <div class="band">
-            <div class="band-meta">
-              {isClip && item.url && (
-                <a class="site-link" href={item.url} target="_blank" rel="noopener noreferrer">
-                  <SiteIcon item={item} host={hostname(item.url)} />
-                  {hostname(item.url)} ↗
-                </a>
-              )}
-              {item.byline && <span>By {item.byline}</span>}
-              {isClip && item.page_bytes && (
-                <span title="Page plus archived images, fonts and other files">
-                  {formatBytes(item.page_bytes + archived.bytes)}
-                  {archived.count > 0 && ` · ${archived.count} files archived`}
-                </span>
-              )}
-              {!isClip && <span>Note</span>}
-            </div>
-            <span class="band-when">
-              <strong>{isClip ? 'Saved' : 'Written'} {timeAgo(item.created_at)}</strong> · {formatDateTime(item.created_at)}
-            </span>
-          </div>
-          <div class="banded-body stack">
-            <input name="title" value={item.title} class="title-input" aria-label="Title" required />
-            <div class="field note-field" data-editing={item.note ? undefined : ''}>
-              <div class="note-head">
-                <label for="item-note">{isClip ? 'Note' : 'Text'}</label>
-                {item.note && (
-                  <button type="button" class="quiet small note-edit">
-                    <Icon name="pencil" />
-                    Edit
-                  </button>
+          <div class="clip-head">
+            {isClip ? <SiteIcon item={item} host={host} /> : <span class="site-icon note-icon" aria-hidden="true"><Icon name="note" /></span>}
+            <div class="clip-head-text">
+              {/* Wraps like a heading (a one-line field cut long titles off); Enter saves. */}
+              <textarea name="title" rows={1} class="title-input" aria-label="Title" required data-enter-submits>
+                {item.title}
+              </textarea>
+              <p class="clip-meta">
+                {isClip && item.url && (
+                  <a href={item.url} target="_blank" rel="noopener noreferrer">
+                    {host}
+                    <Icon name="external" size={12} />
+                  </a>
                 )}
-              </div>
+                {!isClip && <span>Note you wrote</span>}
+                {item.byline && <span>By {item.byline}</span>}
+                <span title={formatDateTime(item.created_at)}>
+                  {isClip ? 'Saved' : 'Written'} {formatDateTime(item.created_at)}
+                </span>
+                {isClip && item.page_bytes && (
+                  <span title={`Page plus ${archived.count} archived images, fonts and other files`}>
+                    {formatBytes(item.page_bytes + archived.bytes)}
+                  </span>
+                )}
+              </p>
+            </div>
+            <div class="clip-folder" data-autosubmit>
+              <FolderSelect folders={folders} selected={item.folder_id} label="Folder" />
+            </div>
+          </div>
+          {isClip && (
+            <div class="field note-field note-callout" data-editing={item.note ? undefined : ''}>
+              <label for="item-note" class="visually-hidden">Note</label>
               {/* Reading view with working links; Edit (app.js) swaps in the textarea. */}
-              {item.note && <div class={`note-view${isClip ? '' : ' long'}`}>{richText(item.note)}</div>}
-              <textarea id="item-note" name="note" rows={isClip ? 3 : 14} placeholder={isClip ? 'Why you clipped this…' : ''}>
+              {item.note && <div class="note-view">{richText(item.note)}</div>}
+              {item.note && (
+                <button type="button" class="quiet small note-edit" aria-label="Edit note">
+                  <Icon name="pencil" />
+                </button>
+              )}
+              <textarea id="item-note" name="note" rows={2} placeholder="Add a note: why you clipped this…">
                 {item.note}
               </textarea>
             </div>
-            <div class="row wrap">
-              <div class="field inline">
-                <span id="item-folder-label">Folder</span>
-                <FolderSelect folders={folders} selected={item.folder_id} attrs={{ 'aria-labelledby': 'item-folder-label' }} />
+          )}
+          {!isClip && (
+            <section class="card clip-card">
+              <div class="field note-field" data-editing={item.note ? undefined : ''}>
+                <div class="clip-band">
+                  <label for="item-note">Note</label>
+                  <span class="spacer"></span>
+                  {item.note && (
+                    <button type="button" class="quiet small note-edit">
+                      <Icon name="pencil" />
+                      Edit
+                    </button>
+                  )}
+                </div>
+                {item.note && <div class="note-view long">{richText(item.note)}</div>}
+                <textarea id="item-note" name="note" rows={14}>{item.note}</textarea>
               </div>
-              <span class="spacer"></span>
-              <a class="button quiet" href={`/items/${item.id}/print`} target="_blank">
-                <Icon name="download" />
-                Export PDF
-              </a>
-              <button
-                type="submit"
-                formaction={`/items/${item.id}/delete`}
-                class="danger"
-                data-confirm={`Delete "${item.title}"? This can't be undone.`}
-              >
-                <Icon name="trash" />
-                Delete {isClip ? 'clip' : 'note'}
-              </button>
-              <button type="submit" class="primary">
-                <Icon name="save" stroke={2.5} />
-                Save
-              </button>
-            </div>
+            </section>
+          )}
+          <div class="save-row">
+            <a class="button quiet" href={`/items/${item.id}`}>Cancel</a>
+            <button type="submit" class="primary">
+              <Icon name="save" stroke={2.5} />
+              Save
+            </button>
           </div>
         </form>
-        {isClip && item.page_file && (
-          <section class="card banded snapshot">
-            <div class="band">
-              <h2>Saved page</h2>
-              <a href={pageUrl} target="_blank">Open full size ↗</a>
+        {view && (
+          <section class="card clip-card snapshot">
+            <div class="clip-band">
+              {hasPage && hasText ? (
+                <nav class="view-switch" aria-label="Show">
+                  <a href={`/items/${item.id}`} aria-current={view === 'page' ? 'page' : undefined}>
+                    <Icon name="monitor" size={14} />
+                    Page as saved
+                  </a>
+                  <a href={`/items/${item.id}?view=text`} aria-current={view === 'text' ? 'page' : undefined}>
+                    <Icon name="note" size={14} />
+                    Readable text
+                  </a>
+                </nav>
+              ) : (
+                <h2>{view === 'page' ? 'Page as saved' : 'Saved text'}</h2>
+              )}
+              <span class="spacer"></span>
+              {view === 'page' && missing.length > 0 && (
+                <details class="missing">
+                  <summary>
+                    Incomplete: {missing.length} {missing.length === 1 ? 'part' : 'parts'} <span class="link-like">Details</span>
+                  </summary>
+                  <div class="missing-pop status warn">
+                    <p>These parts of the page couldn't be archived. They're left out of the saved copy, which never loads anything from the original site.</p>
+                    <ul>
+                      {missing.map((m) => (
+                        <li>
+                          <span class="missing-url">{m.url}</span> <span class="muted">({m.reason})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              )}
+              {view === 'page' && (
+                <a class="open-full" href={pageUrl} target="_blank">
+                  <Icon name="maximize" size={14} />
+                  Open full size
+                </a>
+              )}
             </div>
-            {missing.length > 0 && (
-              <details class="missing status warn">
-                <summary>
-                  Incomplete: {missing.length} {missing.length === 1 ? 'part' : 'parts'} of this page couldn't be archived.{' '}
-                  <span class="link-like">Show details</span>
-                </summary>
-                <p>These are left out of the saved copy, which never loads anything from the original site.</p>
-                <ul>
-                  {missing.map((m) => (
-                    <li>
-                      <span class="missing-url">{m.url}</span> <span class="muted">({m.reason})</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+            {view === 'page' ? (
+              <div class="frame-viewport" data-snapshot-frame>
+                <iframe
+                  src={pageUrl}
+                  sandbox="allow-popups allow-popups-to-escape-sandbox"
+                  referrerpolicy="no-referrer"
+                  title="Saved copy of the page"
+                ></iframe>
+              </div>
+            ) : (
+              <div class="saved-text">{item.text}</div>
             )}
-            <div class="frame-viewport" data-snapshot-frame>
-              <iframe
-                src={pageUrl}
-                sandbox="allow-popups allow-popups-to-escape-sandbox"
-                referrerpolicy="no-referrer"
-                title="Saved copy of the page"
-              ></iframe>
-            </div>
-          </section>
-        )}
-        {isClip && !item.page_file && item.text && (
-          <section class="card banded snapshot">
-            <div class="band">
-              <h2>Saved text</h2>
-            </div>
-            <div class="saved-text">{item.text}</div>
           </section>
         )}
       </article>

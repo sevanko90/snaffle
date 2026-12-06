@@ -1,4 +1,5 @@
 // Small progressive enhancements for the server-rendered pages.
+document.documentElement.classList.add('js');
 
 // Confirm before submitting destructive forms: <form data-confirm="..."> or a submit button
 // with data-confirm.
@@ -13,10 +14,32 @@ document.addEventListener('click', (event) => {
   if (!button) return;
   const field = button.closest('.note-field');
   field.setAttribute('data-editing', '');
+  field.closest('form')?.classList.add('dirty');
   const textarea = field.querySelector('textarea');
   textarea.focus();
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 });
+
+// Clip and note pages: Save and Cancel show once something is changed; choosing a folder saves.
+document.addEventListener('input', (event) => {
+  event.target.closest?.('.clip-head-form')?.classList.add('dirty');
+});
+document.addEventListener('change', (event) => {
+  if (event.target.closest?.('[data-autosubmit]')) event.target.form?.requestSubmit();
+});
+// A title that wraps like a heading: Enter saves rather than starting a new line.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.shiftKey || !event.target.matches?.('textarea[data-enter-submits]')) return;
+  event.preventDefault();
+  event.target.form?.requestSubmit();
+});
+// Browsers without field-sizing: grow the title to fit.
+for (const el of document.querySelectorAll('textarea[data-enter-submits]')) {
+  if (CSS.supports('field-sizing', 'content')) break;
+  const fit = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
+  el.addEventListener('input', fit);
+  fit();
+}
 
 // --- passkeys (WebAuthn, using the browser's built-in JSON helpers) -------------------------
 

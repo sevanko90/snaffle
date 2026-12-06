@@ -65,7 +65,7 @@ the design never shows something the app no longer has.
 | `WebLibrary.dc.html` | Website library: sidebar, folders, new folder popover (its list is older; see below) |
 | `LibraryOptionD.dc.html` | Website library list and search results: rows, pages, selection bar, phone |
 | `WebClip.dc.html` | Website: a saved clip |
+| `ClipOptions.dc.html` | The clip page as a reading pane beside the list (option D1, built; the pane itself comes with #7) |
 | `WebSignIn.dc.html` | Website: sign in |
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
 | `FolderPicker.dc.html` | Component: new folder popover |
-| `ButtonOptions.dc.html` | Record of the button style choice (the "keycap" was chosen); not kept in sync |
