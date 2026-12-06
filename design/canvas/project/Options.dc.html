@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6b3a6e}a:hover{color:#532b56}
+</style>
+</helmet>
+<div style="width: 920px; height: 820px; box-sizing: border-box; padding: 48px 0; background: #f7f5f0; color: #1f2328; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: {{base}}px; line-height: 1.45; display: flex; justify-content: center">
+<div style="width: 480px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 7px; background: {{accent}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</h1>
+<p style="margin: 0; font-size: {{m}}px; color: #5c6066">Servers this browser clips to. With more than one, choose in the popup.</p>
+</div>
+
+<section style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<h2 style="margin: 0; font-size: {{t}}px; font-weight: 650">clips.example.com</h2>
+<span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #efe4f0; color: #532b56">Active</span>
+<span style="flex: 1"></span>
+<button type="button" style="height: 32px; border: none; background: transparent; color: #b3261e; font: 500 {{m}}px system-ui, sans-serif; cursor: pointer">Remove</button>
+</div>
+<p style="margin: 0; color: #5c6066">Signed in as <strong style="color: #1f2328">alex</strong> on Chrome on Mac.</p>
+<div style="display: flex; gap: 10px">
+<a href="#" style="height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; text-decoration: none; font-weight: 500">Open website</a>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Sign out</button>
+</div>
+</section>
+
+<section style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<h2 style="margin: 0; font-size: {{t}}px; font-weight: 650">New server</h2>
+<span style="flex: 1"></span>
+<button type="button" style="height: 32px; border: none; background: transparent; color: #b3261e; font: 500 {{m}}px system-ui, sans-serif; cursor: pointer">Remove</button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: {{l}}px; font-weight: 600">Server address
+<input value="http://localhost:8787" style="height: 38px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; padding: 0 10px; font: 400 {{base}}px system-ui, sans-serif">
+</label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: {{l}}px; font-weight: 600">Username
+<input style="height: 38px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; padding: 0 10px; font: 400 {{base}}px system-ui, sans-serif">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: {{l}}px; font-weight: 600">Password
+<input type="password" style="height: 38px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; padding: 0 10px; font: 400 {{base}}px system-ui, sans-serif">
+</label>
+</div>
+<button type="button" style="height: 40px; border-radius: 8px; border: 1px solid {{accent}}; background: {{accent}}; color: #ffffff; font: 600 {{base}}px system-ui, sans-serif; cursor: pointer">Sign in</button>
+<p style="margin: 0; font-size: {{m}}px; color: #5c6066">Your password isn't stored. This browser gets its own token, which you can revoke from the website's Settings.</p>
+</section>
+
+<button type="button" style="align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px dashed #b9b3a6; background: transparent; color: #1f2328; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">+ Add another server</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"base":{"editor":"range","default":15,"min":13,"max":17,"step":1,"unit":"px","section":"Type"},"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":920,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+const base = this.props.base ?? 15;
+return { base, t: base + 2, l: base - 1, m: base - 2, accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>

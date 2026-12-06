@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle design system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6b3a6e}a:hover{color:#532b56}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; padding: 64px; background: #f7f5f0; color: #1f2328; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column; gap: 48px">
+
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6b3a6e">Snaffle · design system v1</p>
+<h1 style="margin: 0; font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em">Quiet tools for keeping what you read</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: #5c6066">One system for the browser extension and the website. Native system type, warm paper ground, one plum accent. The extension's base size moves from 14px to 15px, and labels get weight instead of shrinking, so the popup reads at the same size as the browser around it.</p>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><div role="img" aria-label="Snaffle icon, the snip, at 96, 32 and 16 pixels" style="display: flex; align-items: flex-end; gap: 14px"><span aria-hidden="true" style="flex: none; width: 96px; height: 96px; border-radius: 21px; background: {{accent}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="75" height="75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span><span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 7px; background: {{accent}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span><span aria-hidden="true" style="flex: none; width: 16px; height: 16px; border-radius: 4px; background: {{accent}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span></div><span style="font-size: 13px; color: #5c6066">App icon · the snip</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Colour</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Light</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{light}}" as="c" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 52px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); background: {{c.hex}}"></div>
+<span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+<span style="font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">{{c.hex}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="background: #1f2226; border: 1px solid #33373d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; color: #e8e6e1">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #a3a7ae">Dark</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{dark}}" as="c" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 52px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: {{c.hex}}"></div>
+<span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+<span style="font-size: 12px; color: #a3a7ae; font-family: ui-monospace, Menlo, monospace">{{c.hex}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5c6066">Tokens: bg, surface, ink, muted, line, accent, accent-ink, danger. Muted text passes 4.5:1 on bg and surface in both themes. Accent is the only colour that means "act".</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Type · extension</h2>
+<p style="margin: 0; font-size: 13px; color: #5c6066">system-ui stack · base {{base}}px · line height 1.45</p>
+<div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #e3dfd6; padding-top: 14px">
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">title {{s.title}}</span><span style="font-size: {{s.title}}px; font-weight: 650">How sleep shapes memory</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">body {{s.body}}</span><span style="font-size: {{s.body}}px">Why you're clipping this</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">label {{s.label}}</span><span style="font-size: {{s.label}}px; font-weight: 600">Folder</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">meta {{s.meta}}</span><span style="font-size: {{s.meta}}px; color: #5c6066">example.com · 12 files archived</span></div>
+</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Type · website</h2>
+<p style="margin: 0; font-size: 13px; color: #5c6066">system-ui stack · base 16px · line height 1.5</p>
+<div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #e3dfd6; padding-top: 14px">
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">h1 26</span><span style="font-size: 26px; font-weight: 700; letter-spacing: -0.01em">Your clips</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">h2 18</span><span style="font-size: 18px; font-weight: 650">Folders</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">body 16</span><span style="font-size: 16px">Clipped pages stay readable after the original goes.</span></div>
+<div style="display: flex; align-items: baseline; gap: 16px"><span style="width: 96px; flex: none; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">meta 14</span><span style="font-size: 14px; color: #5c6066">Saved 5 Dec · 2.4 MB</span></div>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Spacing</h2>
+<sc-for list="{{space}}" as="sp" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 56px; font-size: 12px; color: #5c6066; font-family: ui-monospace, Menlo, monospace">{{sp.name}}</span><div style="height: 12px; border-radius: 3px; background: #6b3a6e; width: {{sp.px}}px"></div><span style="font-size: 13px">{{sp.px}}px</span></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Radius</h2>
+<div style="display: flex; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #cfcabe; border-radius: 4px"></div><span style="font-size: 12px; color: #5c6066">sm 4 · chips</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #cfcabe; border-radius: 8px"></div><span style="font-size: 12px; color: #5c6066">md 8 · controls</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div style="width: 64px; height: 64px; background: #ffffff; border: 1px solid #cfcabe; border-radius: 12px"></div><span style="font-size: 12px; color: #5c6066">lg 12 · cards</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Sizes</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #1f2328">Controls 36px tall (popup) and 40px (website). Popup 380px wide, 16px padding. Focus ring 2px accent, 2px offset. Borders 1px line.</p>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650">Components</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Buttons</p>
+<button type="button" style="height: 38px; border-radius: 8px; border: 1px solid {{accent}}; background: {{accent}}; color: #ffffff; font: 600 {{base}}px system-ui, sans-serif; cursor: pointer">Clip page</button>
+<button type="button" style="height: 38px; border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Sign out</button>
+<button type="button" style="height: 38px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #b3261e; font: 500 {{base}}px system-ui, sans-serif; cursor: pointer">Remove server</button>
+<p style="margin: 0; font-size: 13px; color: #5c6066">Primary · secondary · quiet danger. One primary per view.</p>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Fields</p>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: {{s.label}}px; font-weight: 600; color: #1f2328">Folder
+<dc-import name="FolderSelect" selected="{{ 2 }}" dark="{{ false }}" start-open="{{ false }}" hint-size="100%,40px"></dc-import>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: {{s.label}}px; font-weight: 600; color: #1f2328">Note
+<textarea rows="3" placeholder="Why you're clipping this (optional)" style="border-radius: 8px; border: 2px solid {{accent}}; background: #ffffff; color: #1f2328; padding: 8px 10px; font: 400 {{base}}px/1.45 system-ui, sans-serif; resize: vertical"></textarea>
+</label>
+<p style="margin: 0; font-size: 13px; color: #5c6066">Labels sit above, ink colour, semibold. Focused field: 2px accent border.</p>
+</div>
+
+<div style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Status and chips</p>
+<p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #efe4f0; color: #532b56; font-size: 14px">Clipped · 12 files archived. <a href="#">Open</a></p>
+<p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #f8e3e1; color: #8c1d17; font-size: 14px">clips.example.com didn't accept this browser's sign-in.</p>
+<p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: #fbf1d9; color: #6b4a07; font-size: 14px">2 files are over 5 MB. Choose which to keep.</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #cfcabe; background: #f7f5f0"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #e8e0f5; color: #53378a; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" /></svg></span>Reading list</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid #cfcabe; background: #f7f5f0"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: #e9e6df; color: #4a4e54; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></span>New folder</span>
+<span style="font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #efe4f0; color: #532b56">Live server</span>
+</div>
+</div>
+
+</div>
+</div>
+
+<p style="margin: 0; font-size: 14px; color: #5c6066; border-top: 1px solid #e3dfd6; padding-top: 20px">Icons are from Lucide, always beside a text label. Each folder has a coloured tile (26px in lists, 18px in chips, folder by default), picked from eight preset colours in the new folder popover. Folder dropdowns use the shared FolderSelect component. Elsewhere, use them sparingly in the current text colour.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"base":{"editor":"range","default":15,"min":13,"max":17,"step":1,"unit":"px","section":"Type"},"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1720}}'>
+class Component extends DCLogic {
+renderVals() {
+const base = this.props.base ?? 15;
+return {
+base,
+accent: this.props.accent ?? '#6b3a6e',
+s: { title: base + 2, body: base, label: base - 1, meta: base - 2 },
+light: [
+{ name: 'bg', hex: '#f7f5f0' }, { name: 'surface', hex: '#ffffff' }, { name: 'ink', hex: '#1f2328' }, { name: 'muted', hex: '#5c6066' },
+{ name: 'line', hex: '#e3dfd6' }, { name: 'accent', hex: '#6b3a6e' }, { name: 'accent-ink', hex: '#ffffff' }, { name: 'danger', hex: '#b3261e' }
+],
+dark: [
+{ name: 'bg', hex: '#16181b' }, { name: 'surface', hex: '#1f2226' }, { name: 'ink', hex: '#e8e6e1' }, { name: 'muted', hex: '#a3a7ae' },
+{ name: 'line', hex: '#33373d' }, { name: 'accent', hex: '#cf9fd2' }, { name: 'accent-ink', hex: '#1f0f21' }, { name: 'danger', hex: '#f2827a' }
+],
+space: [
+{ name: 'xs', px: 4 }, { name: 'sm', px: 8 }, { name: 'md', px: 12 }, { name: 'lg', px: 16 }, { name: 'xl', px: 24 }, { name: '2xl', px: 40 }
+]
+};
+}
+}
+</script>
+</body>
+</html>

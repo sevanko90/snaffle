@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle website: saved clip</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6b3a6e}a:hover{color:#532b56}
+</style>
+</helmet>
+<div style="min-height: 1080px; background: #f7f5f0; color: #1f2328; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5">
+
+<header style="border-bottom: 1px solid #e3dfd6; background: #ffffff">
+<div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+<a href="#" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; color: #1f2328; text-decoration: none"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 6px; background: {{accent}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</a>
+<span style="flex: 1"></span>
+<nav style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: 15px">
+<a href="#" style="color: #5c6066; text-decoration: none">Library</a>
+<a href="#" style="color: #5c6066; text-decoration: none">Folders</a>
+<a href="#" style="color: #5c6066; text-decoration: none">Settings</a>
+<a href="#" style="height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; background: {{accent}}; color: #ffffff; text-decoration: none; font-weight: 600">New note</a>
+</nav>
+</div>
+</header>
+
+<article style="max-width: 880px; margin: 0 auto; padding: 24px 24px 48px; display: flex; flex-direction: column; gap: 20px">
+<a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: #5c6066; text-decoration: none">← <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; border-radius: 5px; background: #f6e6c8; color: #7a4f0a; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487" /><path d="M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132" /><path d="M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42" /><path d="M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14" /><path d="M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676" /></svg></span>Bread and baking</a>
+
+<form style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; padding: 10px 22px; border-radius: 11px 11px 0 0; background: #efece4; border-bottom: 1px solid #e3dfd6; font-size: 14px; color: #5c6066">
+<div style="display: flex; align-items: baseline; gap: 6px 16px; flex-wrap: wrap"><a href="#">kingarthurbaking.com ↗</a><span>By Jane Baker</span><span>2.4 MB · 12 files archived</span></div>
+<span style="color: #1f2328"><strong style="font-weight: 650">Saved 40 minutes ago</strong> <span style="color: #5c6066">· 5 Dec 2026, 19:40</span></span>
+</div>
+<div style="padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px">
+<input aria-label="Title" value="A beginner’s guide to sourdough starter" style="height: 46px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #1f2328; padding: 0 8px; margin: 0 -8px; font: 700 24px system-ui, sans-serif; letter-spacing: -0.01em">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600">Note
+<textarea rows="3" style="border-radius: 8px; border: 1px solid #cfcabe; background: #ffffff; color: #1f2328; padding: 10px 12px; font: 400 16px/1.5 system-ui, sans-serif; resize: vertical">Feeding schedule that finally worked. Try the 1:5:5 ratio in winter.</textarea>
+</label>
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600">Folder
+<div style="width: 240px"><dc-import name="FolderSelect" selected="{{ 1 }}" dark="{{ false }}" start-open="{{ false }}" hint-size="100%,40px"></dc-import></div>
+</div>
+<span style="flex: 1"></span>
+<button type="button" style="height: 40px; padding: 0 14px; border: none; background: transparent; color: #b3261e; font: 500 15px system-ui, sans-serif; cursor: pointer">Delete clip</button>
+<button type="button" style="height: 40px; padding: 0 20px; border-radius: 8px; border: 1px solid {{accent}}; background: {{accent}}; color: #ffffff; font: 600 16px system-ui, sans-serif; cursor: pointer">Save</button>
+</div>
+</div>
+</form>
+
+<section style="background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding: 10px 22px; background: #efece4; border-bottom: 1px solid #e3dfd6">
+<h2 style="margin: 0; font-size: 18px; font-weight: 650">Saved page</h2>
+<a href="#" style="font-size: 15px">Open full size ↗</a>
+</div>
+<div style="padding: 14px 22px 0">
+<p style="margin: 0; padding: 10px 14px; border-radius: 8px; background: #fbf1d9; color: #6b4a07; font-size: 14px">Incomplete: 1 video couldn't be archived. <a href="#" style="color: #6b4a07; font-weight: 600">Show details</a></p>
+</div>
+<div style="padding: 36px 48px; display: flex; flex-direction: column; gap: 14px; font-family: Georgia, 'Times New Roman', serif">
+<p style="margin: 0; font-size: 13px; font-family: system-ui, sans-serif; color: #5c6066">The saved copy, as clipped. Nothing loads from the original site.</p>
+<h3 style="margin: 0; font-size: 30px; line-height: 1.2; font-weight: 700">A beginner’s guide to sourdough starter</h3>
+<div style="height: 200px; border-radius: 8px; background: #e9e2d4"></div>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #3d4147">A starter is a living culture of flour and water. Feed it on a schedule, keep it warm, and in a week or so it will reliably double after each feeding.</p>
+</div>
+</section>
+</article>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>
