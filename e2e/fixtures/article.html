@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A news article</title>
+<style>
+  body { font: 18px/1.6 Georgia, serif; margin: 0; }
+  .site { display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid #ddd; }
+  .site img { width: 300px; height: 60px; }
+  article { max-width: 760px; margin: 0 auto; padding: 20px; }
+  article header img { display: block; width: 100%; height: 400px; object-fit: cover; }
+</style></head>
+<body>
+  <!-- The site's header: its picture (blue) isn't the main picture. -->
+  <header class="site"><img alt="" src="http://127.0.0.1:4401/gen/article-masthead.png?color=2040d0&size=600"></header>
+  <main>
+    <article>
+      <!-- The article's own header, with the heading and the lead photo (red), as news sites do. -->
+      <header>
+        <h1>Something happened today</h1>
+        <img id="lead" alt="The scene" src="http://127.0.0.1:4401/gen/article-lead.png?color=d02020&size=800">
+      </header>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+    </article>
+  </main>
+</body></html>

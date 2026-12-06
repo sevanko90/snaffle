@@ -229,6 +229,24 @@ async function shrinkImage(blob: Blob, mime: string, fit: number): Promise<Blob 
   }
 }
 
+/** The main picture for the library: the archived image itself, or a small copy when it's over
+ * 100 KB (the library shows it at 64 px). A placeholder for the upload, or null. */
+const HERO_COPY_BYTES = 100 * 1024;
+const HERO_SIZE = 160;
+async function heroFile(url: string | null, session: Session): Promise<string | null> {
+  const ref = url ? session.refByUrl.get(url) : undefined;
+  const file = ref ? session.files.find((f) => f.ref === ref) : undefined;
+  if (!file || !SHRINKABLE.has(file.mime)) return null;
+  if (file.blob.size <= HERO_COPY_BYTES) return `snaffle-asset:${file.ref}`;
+  const small = await shrinkImage(file.blob, file.mime, HERO_SIZE);
+  if (!small) return `snaffle-asset:${file.ref}`;
+  const copy = String(session.nextRef++);
+  session.bytes += small.size;
+  // A distinct address: the server keeps one file per address in a clip.
+  session.files.push({ ref: copy, url: `snaffle:main-picture-${copy}`, mime: small.type, blob: small });
+  return `snaffle-asset:${copy}`;
+}
+
 function storeCss(css: string, session: Session): FetchResult {
   const blob = new Blob([css], { type: 'text/css' });
   if (session.bytes + blob.size > MAX_CLIP_BYTES) return { ok: false, error: 'clip too large' };
@@ -325,6 +343,7 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
       : page.html;
 
     const missing = [...page.missing, ...session.missing];
+    const hero = await heroFile(page.hero, session);
     const meta = {
       url: page.url,
       title: req.title.trim() || page.title,
@@ -338,6 +357,8 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
       missing,
       // Servers before 0.2.5 ignore this. Left out if the icon was a large file that was skipped.
       icon: page.icon && !skipped.has(page.icon.slice('snaffle-asset:'.length)) ? page.icon : null,
+      // Servers before 0.2.8 ignore this.
+      hero,
       assets: session.files.map(({ ref, url, mime }) => ({ ref, url, mime })),
     };
     const form = new FormData();

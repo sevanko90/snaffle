@@ -140,18 +140,21 @@ webRoutes.get('/items/:id/print', (c) => {
   );
 });
 
-/** The clip's site icon, for the library and the clip page. An archived file: untrusted, so
- * served with the same headers as the saved page's files. */
-webRoutes.get('/items/:id/icon', (c) => {
-  const item = getItem(parseId(c.req.param('id')) ?? 0);
-  const asset = item?.icon_asset ? readAsset(item.icon_asset) : null;
-  if (!asset || !/^image\//.test(asset.mime) || !SAFE_TYPES.test(asset.mime)) return c.notFound();
-  c.header('Content-Type', asset.mime);
-  c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
-  c.header('X-Content-Type-Options', 'nosniff');
-  c.header('Cache-Control', 'private, max-age=31536000, immutable');
-  return c.body(new Uint8Array(asset.content));
-});
+/** The clip's site icon and main picture, for the library and the clip page. Archived files:
+ * untrusted, so served with the same headers as the saved page's files. */
+for (const [path, column] of [['icon', 'icon_asset'], ['hero', 'hero_asset']] as const) {
+  webRoutes.get(`/items/:id/${path}`, (c) => {
+    const item = getItem(parseId(c.req.param('id')) ?? 0);
+    const id = item?.[column];
+    const asset = id ? readAsset(id) : null;
+    if (!asset || !/^image\//.test(asset.mime) || !SAFE_TYPES.test(asset.mime)) return c.notFound();
+    c.header('Content-Type', asset.mime);
+    c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Cache-Control', 'private, max-age=31536000, immutable');
+    return c.body(new Uint8Array(asset.content));
+  });
+}
 
 webRoutes.get('/items/:id', (c) => {
   const item = getItem(parseId(c.req.param('id')) ?? 0);

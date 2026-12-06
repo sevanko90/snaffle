@@ -65,6 +65,7 @@ the design never shows something the app no longer has.
 | `WebLibrary.dc.html` | Website library: sidebar, folders, new folder popover (its list is older; see below) |
 | `LibraryOptionD.dc.html` | Website library list and search results: rows, pages, selection bar, phone |
 | `WebClip.dc.html` | Website: a saved clip |
+| `HeroOptions.dc.html` | Website: library rows with the clip's main picture (option A, built) |
 | `ClipOptions.dc.html` | Website: the library's reading pane (a clip beside the list) |
 | `WebSignIn.dc.html` | Website: sign in |
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
