@@ -1,7 +1,7 @@
 import { raw } from 'hono/html';
 import type { Child } from 'hono/jsx';
 import type { Folder } from '../store/folders.ts';
-import { DEFAULT_ICON, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS } from '../shared/icons.ts';
+import { DEFAULT_ICON, folderIconLabel, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS, type FolderIcon } from '../shared/icons.ts';
 import type { ItemSummary } from '../store/items.ts';
 import { formatDate, hostname, richText } from './util.ts';
 
@@ -113,8 +113,8 @@ export function LookPicker({ color, icon, idPrefix }: { color: string; icon: str
         <legend>Icon</legend>
         <div class="icon-grid" id={`${idPrefix}-icons`}>
           {(Object.keys(FOLDER_ICONS) as string[]).map((name) => (
-            <label title={name.replace(/-/g, ' ')} data-icon-name={name}>
-              <input type="radio" name="icon" value={name} checked={name === icon} aria-label={name.replace(/-/g, ' ')} />
+            <label title={folderIconLabel(name as FolderIcon)} data-icon-name={`${name} ${folderIconLabel(name as FolderIcon)}`}>
+              <input type="radio" name="icon" value={name} checked={name === icon} aria-label={folderIconLabel(name as FolderIcon)} />
               <span>
                 <Icon name={name} size={18} />
               </span>
