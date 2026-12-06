@@ -406,11 +406,6 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
             <Icon name="trash" />
             Delete
           </button>
-          {pane && (
-            <button type="button" class="small quiet icon-only" data-pane-close aria-label="Close" title="Close">
-              <Icon name="x" />
-            </button>
-          )}
         </div>
         <Flash message={message} />
         <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form">
