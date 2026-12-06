@@ -230,6 +230,11 @@ const MIN_FIT = 320;
 /** Hidden in the page or cut off by a box around it, unless it's in a carousel's shown slide. */
 function outOfView(img: Element, rect: DOMRect): boolean {
   if (!rect.width || !rect.height) return true;
+  // Laid out but invisible: a closed lightbox or pop-up (visibility is inherited; opacity isn't).
+  if (getComputedStyle(img).visibility === 'hidden') return true;
+  for (let el: Element | null = img; el && el !== document.body; el = el.parentElement) {
+    if (getComputedStyle(el).opacity === '0') return true;
+  }
   for (let el = img.parentElement; el && el !== document.body; el = el.parentElement) {
     if (shownSlides.has(el)) return false;
     const style = getComputedStyle(el);
@@ -244,8 +249,14 @@ function outOfView(img: Element, rect: DOMRect): boolean {
 function neededFit(img: HTMLImageElement): number {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
-  if (!w || !h) return 0; // not loaded: size unknown
   const rect = img.getBoundingClientRect();
+  if (!w || !h) {
+    // Not loaded yet (lazy, further down, a hidden slide or pop-up): its own size is unknown, so
+    // go by its box on the page; none, or out of view: the hidden size. The background worker
+    // leaves it alone if it turns out smaller than this.
+    if (outOfView(img, rect)) return HIDDEN_FIT;
+    return Math.max(MIN_FIT, Math.ceil(Math.max(rect.width, rect.height) * SHARP));
+  }
   const longest = Math.max(w, h);
   let fit = HIDDEN_FIT;
   if (!outOfView(img, rect)) {
@@ -489,8 +500,8 @@ async function snapshot(budget: Budget): Promise<string> {
       if (src) {
         copy.setAttribute('src', src);
         if (/^https?:/i.test(src)) {
-          // Size known only once loaded (and for what's loaded: a pending lazy image is kept as it is).
-          noteFit(src, pending ? 0 : neededFit(orig));
+          // A pending lazy image goes by its box too (neededFit), like any image not loaded yet.
+          noteFit(src, neededFit(orig));
           if (!pending) heroCandidates.push({ img: orig, src });
           imageJobs.push({
             distance: distanceFromScreen(orig),

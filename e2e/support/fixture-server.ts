@@ -46,6 +46,37 @@ function png(width: number, height: number, rgb: [number, number, number], noise
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+/** A PNG from a pixel function (RGBA when `alpha`), stored uncompressed: as big as a site's
+ * photo saved as PNG, or (level 9) as small as PNG makes a sharp graphic. */
+function pixelPng(width: number, height: number, pixel: (x: number, y: number) => number[], alpha: boolean, level: number): Buffer {
+  const channels = alpha ? 4 : 3;
+  const row = 1 + width * channels;
+  const raw = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) raw.set(pixel(x, y).slice(0, channels), y * row + 1 + x * channels);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, alpha ? 6 : 2, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw, { level })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+/** The PNG as a one-frame animated PNG: acTL and fcTL chunks before its image data. */
+function oneFrameApng(png: Buffer, side: number): Buffer {
+  const actl = Buffer.alloc(8);
+  actl.writeUInt32BE(1, 0); // frames
+  const fctl = Buffer.alloc(26);
+  fctl.writeUInt32BE(0, 0); // sequence number
+  fctl.writeUInt32BE(side, 4);
+  fctl.writeUInt32BE(side, 8);
+  fctl.writeUInt16BE(1, 20); // delay 1/1 s
+  fctl.writeUInt16BE(1, 22);
+  const head = 8 + 12 + 13; // signature and IHDR
+  return Buffer.concat([png.subarray(0, head), chunk('acTL', actl), chunk('fcTL', fctl), png.subarray(head)]);
+}
 const hex = (s: string | null, fallback: string) => {
   const h = /^[0-9a-f]{6}$/i.test(s ?? '') ? s! : fallback;
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
@@ -57,16 +88,36 @@ const systemFont = SYSTEM_FONTS.find((f) => existsSync(f));
 /**
  * Generated files, under /gen/:
  *   /gen/<name>.png?color=ff0000&size=40     a plain square (the name only makes the address unique)
- *   /gen/<name>.png?kb=1200                   random pixels, about that many KB
+ *   /gen/<name>.png?kb=1200[&apng=1]          random pixels, about that many KB (apng=1: as a one-frame
+ *                                              animated PNG, which the extension never re-encodes)
+ *   /gen/<name>.png?photo=400[&alpha=1]       a photo-like picture (smooth shading), saved as a large PNG
+ *                                              (with a transparent corner when alpha=1)
+ *   /gen/<name>.png?graphic=800               a sharp black and white pattern (like text), well compressed
  *   /gen/<name>.ttf                           a real font (the name only makes the address unique)
  */
 function generated(url: URL): { type: string; body: Buffer } | null {
   if (!url.pathname.startsWith('/gen/')) return null;
   if (url.pathname.endsWith('.png')) {
+    const photo = Number(url.searchParams.get('photo'));
+    if (photo > 0) {
+      const alpha = url.searchParams.has('alpha');
+      const shade = (x: number, y: number) => {
+        const r = 120 + 100 * Math.sin(x / 37) * Math.cos(y / 53);
+        return [r, 90 + (60 * x) / photo, 160 - (80 * y) / photo, alpha && x < photo / 4 && y < photo / 4 ? 0 : 255].map((v) => Math.max(0, Math.min(255, Math.round(v))));
+      };
+      return { type: 'image/png', body: pixelPng(photo, photo, shade, alpha, 0) };
+    }
+    const graphic = Number(url.searchParams.get('graphic'));
+    if (graphic > 0) {
+      // Fixed pseudo-random 2 px blocks, so every request is the same file.
+      const bit = (x: number, y: number) => ((Math.imul((x >> 1) * 73856093 ^ (y >> 1) * 19349663, 2654435761) >>> 16) & 1) * 255;
+      return { type: 'image/png', body: pixelPng(graphic, graphic, (x, y) => [bit(x, y), bit(x, y), bit(x, y)], false, 9) };
+    }
     const kb = Number(url.searchParams.get('kb'));
     if (kb > 0) {
       const side = Math.max(1, Math.round(Math.sqrt((kb * 1024) / 3)));
-      return { type: 'image/png', body: png(side, side, [0, 0, 0], true) };
+      const body = png(side, side, [0, 0, 0], true);
+      return { type: 'image/png', body: url.searchParams.has('apng') ? oneFrameApng(body, side) : body };
     }
     const size = Number(url.searchParams.get('size')) || 40;
     return { type: 'image/png', body: png(size, size, hex(url.searchParams.get('color'), '6b3a6e')) };

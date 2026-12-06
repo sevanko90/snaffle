@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Photos saved as PNG</title>
+<style> body { font: 16px system-ui, sans-serif; margin: 20px; } img { display: block; margin: 8px 0; width: 400px; height: 400px; } </style></head>
+<body>
+  <h1>PNG files, shown at their own size (nothing to shrink)</h1>
+  <!-- A photo saved as PNG (about 470 KB): kept as a JPEG, far smaller. -->
+  <img id="photo" alt="" src="http://127.0.0.1:4401/gen/png-photo.png?photo=400">
+  <!-- The same with a transparent corner: WebP, which keeps transparency. -->
+  <img id="cutout" alt="" src="http://127.0.0.1:4401/gen/png-cutout.png?photo=400&alpha=1">
+  <!-- A sharp black and white graphic (like text): JPEG wouldn't save half, so it stays PNG. -->
+  <img id="graphic" alt="" style="width: 800px; height: 800px" src="http://127.0.0.1:4401/gen/png-graphic.png?graphic=800">
+</body></html>
