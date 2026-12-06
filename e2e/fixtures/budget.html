@@ -3,7 +3,7 @@
 <style>img { display: block; width: 300px; height: 200px; margin: 10px 0; } .gap { height: 3000px; }</style></head>
 <body>
   <h1>More images than fit in a clip</h1>
-  <!-- About 1.5 MB each, 14 of them: well over the 10 MB a clip keeps. Near ones first. -->
+  <!-- About 1.5 MB each (files the extension can't make smaller), 14 of them: well over the 10 MB a clip keeps. Near ones first. -->
   <div id="near"></div>
   <div class="gap"></div>
   <div id="far"></div>
@@ -15,7 +15,8 @@
       const img = document.createElement('img');
       img.alt = '';
       img.id = `img-${i}`;
-      img.src = `http://127.0.0.1:4401/gen/big-${run}-${i}.png?kb=1500`;
+      // Animated PNGs: never re-encoded, so each really is 1.5 MB.
+      img.src = `http://127.0.0.1:4401/gen/big-${run}-${i}.png?kb=1500&apng=1`;
       document.getElementById(where).append(img);
     }
   };

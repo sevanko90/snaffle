@@ -88,14 +88,21 @@ test('a clip keeps to its size budget: images nearest the screen first, the rest
 
 test('images are kept at the size they were shown at, not the size the site sent', async ({ clip }) => {
   const saved = await clip('/images/sizes.html', {
-    before: (page) => page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)),
+    // The ones that load straight away (the lazy ones below don't load until scrolled to).
+    before: (page) =>
+      page.waitForFunction(() =>
+        ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden', 'lightbox', 'popup'].every((id) => {
+          const i = document.getElementById(id) as HTMLImageElement;
+          return i.complete && i.naturalWidth > 0;
+        }),
+      ),
   });
   const width = (id: string) =>
     saved.page.locator(`#${id}`).evaluate(async (img: HTMLImageElement) => {
       await img.decode().catch(() => {});
       return img.naturalWidth;
     });
-  for (const id of ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden']) {
+  for (const id of ['big', 'natural', 'slide-1', 'slide-2', 'slide-3', 'hidden', 'lightbox', 'popup', 'hidden-lazy', 'pending', 'far-lazy']) {
     await expect(saved.page.locator(`#${id}`), id).toHaveAttribute('src', ARCHIVED);
   }
   // Shown at 200 px: 400 px (twice over, for sharp screens).
@@ -107,6 +114,35 @@ test('images are kept at the size they were shown at, not the size the site sent
   expect(await width('slide-2')).toBe(480);
   expect(await width('slide-3')).toBe(480);
   expect(await width('hidden')).toBe(480);
+  // Laid out but invisible (a closed lightbox or pop-up): small too.
+  expect(await width('lightbox')).toBe(480);
+  expect(await width('popup')).toBe(480);
+  // Not loaded when clipped: by their box on the page (twice over), or small if hidden.
+  expect(await width('hidden-lazy')).toBe(480);
+  expect(await width('pending')).toBe(500);
+  expect(await width('far-lazy')).toBe(600);
   // Smaller files: the 3 MB originals don't fill the clip.
   expect(await saved.missing()).toEqual([]);
+});
+
+test('large PNG photos are kept as JPEG (or WebP if transparent); graphics stay PNG', async ({ clip, extContext }) => {
+  const saved = await clip('/images/png-photos.html', {
+    before: (page) => page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)),
+  });
+  const kept = async (id: string) => {
+    const img = saved.page.locator(`#${id}`);
+    const width = await img.evaluate(async (i: HTMLImageElement) => (await i.decode().catch(() => {}), i.naturalWidth));
+    const res = await extContext.request.get(await img.evaluate((i: HTMLImageElement) => i.src));
+    return { type: res.headers()['content-type'], kb: Math.round((await res.body()).length / 1024), width };
+  };
+  const photo = await kept('photo');
+  expect(photo.type).toBe('image/jpeg');
+  expect(photo.width).toBe(400); // same size, only the format changes
+  expect(photo.kb).toBeLessThan(100);
+  const cutout = await kept('cutout');
+  expect(cutout.type).toBe('image/webp');
+  expect(cutout.width).toBe(400);
+  const graphic = await kept('graphic');
+  expect(graphic.type).toBe('image/png');
+  expect(graphic.width).toBe(800);
 });

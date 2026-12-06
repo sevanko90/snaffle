@@ -165,6 +165,10 @@ async function fetchAsset({ url, as, quiet, fit }: FetchRequest, session: Sessio
       const smaller = await shrinkImage(blob, mime, fit);
       if (smaller) [blob, type] = [smaller, smaller.type];
     }
+    if (type === 'image/png') {
+      const repacked = await repackPng(blob);
+      if (repacked) [blob, type] = [repacked, repacked.type];
+    }
     if (blob.size > LARGE_BYTES) {
       session.large.push({ ref, url, mime: type, bytes: blob.size, blob: blob.size <= MAX_ASSET_BYTES ? blob : undefined });
       return { ok: true, value: `snaffle-asset:${ref}` };
@@ -197,6 +201,48 @@ async function animated(blob: Blob, mime: string): Promise<boolean> {
   if (mime === 'image/png') return has('acTL');
   if (mime === 'image/webp') return has('ANIM');
   return mime === 'image/avif' && has('avis'); // an image sequence
+}
+
+/** PNGs smaller than this are left alone (icons, small graphics). */
+const REPACK_FROM_BYTES = 100 * 1024;
+/** Above this many pixels, don't look for transparency (too much memory): WebP, which keeps it. */
+const OPAQUE_CHECK_PIXELS = 4_000_000;
+
+/**
+ * A large PNG at the same size in a photo format, or null to keep it. Sites often save photos as
+ * PNG, several times larger than needed. JPEG if it has no transparency (every browser can write
+ * JPEG; Safari can't write WebP), otherwise WebP. Kept only if it's at most half the size: photos
+ * shrink far more than that, while graphics (text, screenshots, flat colours), which PNG suits
+ * and JPEG would smudge, don't, so they stay PNG.
+ */
+async function repackPng(blob: Blob): Promise<Blob | null> {
+  if (blob.size < REPACK_FROM_BYTES || typeof OffscreenCanvas === 'undefined') return null;
+  try {
+    if (await animated(blob, 'image/png')) return null;
+    const bitmap = await createImageBitmap(blob);
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return bitmap.close(), null;
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    let opaque = false;
+    if (canvas.width * canvas.height <= OPAQUE_CHECK_PIXELS) {
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      opaque = true;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] !== 255) {
+          opaque = false;
+          break;
+        }
+      }
+    }
+    const want = opaque ? 'image/jpeg' : 'image/webp';
+    const out = await canvas.convertToBlob({ type: want, quality: QUALITY });
+    if (out.type !== want || out.size > blob.size * 0.5) return null;
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 /**

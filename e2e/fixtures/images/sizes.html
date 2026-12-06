@@ -21,4 +21,16 @@
   </div></div>
   <!-- Hidden (a closed tab or menu): a small copy. -->
   <div style="display: none"><img id="hidden" alt="" src="http://127.0.0.1:4401/gen/sizes-hidden.png?kb=3000"></div>
+
+  <!-- A closed lightbox: laid out full screen with the photo at full size, but invisible. Small copies. -->
+  <div style="position: fixed; inset: 0; visibility: hidden"><img id="lightbox" alt="" style="width: 1000px" src="http://127.0.0.1:4401/gen/sizes-lightbox.png?kb=3000"></div>
+  <div style="position: fixed; inset: 0; opacity: 0; pointer-events: none"><img id="popup" alt="" style="width: 1000px" src="http://127.0.0.1:4401/gen/sizes-popup.png?kb=3000"></div>
+
+  <!-- Not loaded when clipped: sized by their box on the page instead. -->
+  <!-- A hidden pop-up's picture, lazy, so never loaded: a small copy. -->
+  <div style="display: none"><img id="hidden-lazy" loading="lazy" alt="" src="http://127.0.0.1:4401/gen/sizes-hidden-lazy.png?kb=3000"></div>
+  <!-- Waiting for a lazy-loading script, shown at 250 px: 500 px. -->
+  <img id="pending" class="lazyload" alt="" style="width: 250px; height: 250px" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="http://127.0.0.1:4401/gen/sizes-pending.png?kb=3000">
+  <!-- Far down the page, lazy, shown at 300 px: 600 px. -->
+  <img id="far-lazy" loading="lazy" alt="" style="width: 300px; height: 300px; margin-top: 6000px" src="http://127.0.0.1:4401/gen/sizes-far-lazy.png?kb=3000">
 </body></html>
