@@ -63,3 +63,31 @@ body.options h1 .logo { width: 32px; height: 32px; border-radius: 7px; }
 .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .dashed { align-self: flex-start; border-style: dashed; box-shadow: none; }
 .dashed:hover { transform: none; box-shadow: none; border-color: var(--accent); }
+
+/* "Choose folders": the button where the folder dropdown was; its list opens upwards from the
+   button's top edge (which never moves), and the chosen folders show as chips below it. */
+.folder-picker { display: flex; flex-direction: column; gap: 8px; }
+.fp-anchor { position: relative; }
+.fp-button { width: 100%; justify-content: flex-start; gap: 8px; padding: 0 10px; border-style: dashed; box-shadow: none;
+  color: var(--accent); font-weight: 500; }
+.fp-button:hover, .fp-button:active, .fp-button[aria-expanded=true] { transform: none; box-shadow: none; border-color: var(--accent); color: var(--accent); }
+.fp-label { flex: 1; text-align: left; }
+.fp-list { position: absolute; z-index: 30; bottom: calc(100% + 4px); left: 0; right: 0; max-height: 250px; overflow: auto; padding: 4px;
+  border-radius: 8px; border: 1px solid var(--control-line); background: var(--surface); box-shadow: var(--shadow); }
+.fp-option { display: flex; align-items: center; height: 36px; border-radius: 6px; }
+.fp-option:hover { background: var(--hover); }
+.fp-list button { height: 36px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; font-weight: 400; }
+.fp-list button:hover, .fp-list button:active { transform: none; box-shadow: none; }
+.fp-tick { flex: none; width: 34px; padding: 0; justify-content: center; }
+.fp-box { width: 18px; height: 18px; box-sizing: border-box; border-radius: 4px; border: 1.5px solid var(--control-line);
+  background: var(--surface); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.fp-tick[aria-checked=true] .fp-box { border-color: var(--accent); background: var(--accent); }
+.fp-name { flex: 1; min-width: 0; justify-content: flex-start; gap: 10px; padding: 0 8px 0 0; color: var(--ink); }
+.fp-name > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fp-sep { height: 1px; margin: 4px 0; background: var(--line); }
+.fp-list .fp-new { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 8px; color: var(--accent); }
+.fp-list .fp-new:hover { background: var(--hover); color: var(--accent); }
+.fp-new-input { height: 36px; }
+.fp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fp-none { font-size: 14px; color: var(--muted); }
+.already .more-folders { line-height: 1.5; }

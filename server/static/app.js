@@ -335,6 +335,7 @@ function enhanceFolderSelect(wrapper) {
       choose(active);
     } else if (event.key === 'Escape' && isOpen) {
       event.preventDefault();
+      event.stopPropagation(); // only the list closes (in the selection bar, Escape also clears the ticks)
       close();
     } else if (event.key === 'Tab') {
       close();

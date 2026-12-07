@@ -4,10 +4,12 @@ export type Settings = {
   serverUrl: string;
   token: string;
   username: string;
-  lastFolderId: string; // '' = no folder
+  lastFolderId: string; // '' = no folder (before Extension 0.4: the one folder)
+  /** The folders the last clip went into, ids separated by spaces (from Extension 0.4). */
+  lastFolderIds: string;
 };
 
-const DEFAULTS: Settings = { serverUrl: '', token: '', username: '', lastFolderId: '' };
+const DEFAULTS: Settings = { serverUrl: '', token: '', username: '', lastFolderId: '', lastFolderIds: '' };
 
 /**
  * Servers. Each has its own sign-in; clips go to the active one (switched from the popup). The

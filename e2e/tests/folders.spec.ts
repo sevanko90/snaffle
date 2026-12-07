@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { PASSWORD, SERVER_URL, STATE_FILE, USERNAME } from '../support/env.ts';
+
+// Server 0.3: an item can be in several folders. These go through the website (no extension):
+// clips are made with the API, as the extension does.
+
+const auth = () => ({ Authorization: `Bearer ${(JSON.parse(readFileSync(STATE_FILE, 'utf8')) as { token: string }).token}` });
+const tag = () => Math.random().toString(36).slice(2, 7);
+
+async function folder(request: APIRequestContext, name: string): Promise<number> {
+  const res = await request.post(`${SERVER_URL}/api/folders`, { headers: auth(), data: { name: `${name} ${tag()}` } });
+  return ((await res.json()) as { id: number }).id;
+}
+
+async function clip(request: APIRequestContext, title: string, folderIds: number[]): Promise<number> {
+  const res = await request.post(`${SERVER_URL}/api/clips`, {
+    headers: auth(),
+    data: { url: `https://example.com/${tag()}`, title, text: title, folderIds },
+  });
+  return ((await res.json()) as { id: number }).id;
+}
+
+async function signIn(page: Page) {
+  await page.goto(`${SERVER_URL}/login`);
+  await page.fill('input[name=username]', USERNAME);
+  await page.fill('input[name=password]', PASSWORD);
+  await Promise.all([page.waitForURL(`${SERVER_URL}/`), page.click('button[type=submit]')]);
+}
+
+const folderIdsOf = async (page: Page, id: number) => ((await page.getAttribute(`#item-${id}`, 'data-folders')) ?? '').split(' ').filter(Boolean).map(Number);
+
+test('a row shows its first two folders and "+N"; the API lists them all', async ({ page, request }) => {
+  const ids = [await folder(request, 'A'), await folder(request, 'B'), await folder(request, 'C'), await folder(request, 'D')];
+  const id = await clip(request, `Four folders ${tag()}`, ids);
+  await signIn(page);
+  await page.goto(`${SERVER_URL}/?folder=${ids[2]}`);
+  const row = page.locator(`#item-${id}`);
+  await expect(row.locator('.item-folder .folder-chip')).toHaveCount(2);
+  await expect(row.locator('.more-folders')).toContainText('+2');
+  expect(await folderIdsOf(page, id)).toEqual(ids);
+});
+
+test('the clip page chooses folders: ticking keeps the list open, a name saves and closes it', async ({ page, request }) => {
+  const a = await folder(request, 'Alpha');
+  const b = await folder(request, 'Beta');
+  const id = await clip(request, `Choosing ${tag()}`, [a]);
+  await signIn(page);
+  await page.goto(`${SERVER_URL}/items/${id}`);
+  await page.click('.fp-button');
+  await page.check(`.fp-option input[value="${b}"]`);
+  await expect(page.locator('.fp-list')).toBeVisible();
+  await expect(page.locator('.fp-chips .picked')).toHaveCount(2);
+  // Unticking Alpha by its name closes the list and saves.
+  await Promise.all([page.waitForURL(/saved=1/), page.click(`.fp-option:has(input[value="${a}"]) .fp-name`)]);
+  await expect(page.locator('.fp-chips .picked')).toHaveCount(1);
+  await expect(page.locator(`.fp-chips .picked[data-folder="${b}"]`)).toBeVisible();
+  // × takes it off and saves straight away.
+  await Promise.all([page.waitForURL(/saved=1/), page.click('.fp-chips .chip-x')]);
+  await expect(page.locator('.fp-chips')).toHaveText('No folder');
+});
+
+test('the selection bar adds to a folder and removes from one, listing only folders the items are in', async ({ page, request }) => {
+  const a = await folder(request, 'Add');
+  const b = await folder(request, 'Other');
+  const x = await clip(request, `Sel one ${tag()}`, [a]);
+  const y = await clip(request, `Sel two ${tag()}`, []);
+  await signIn(page);
+  await page.check(`#item-${x} .item-check`);
+  await page.check(`#item-${y} .item-check`);
+  // "Remove from folder" lists only Add, in one of the two.
+  await page.click('.remove-menu .ts-button');
+  await expect(page.locator('.remove-menu .ts-option:visible')).toHaveCount(1);
+  await expect(page.locator(`.remove-menu .ts-option[data-value="${a}"]`)).toContainText('1 of 2');
+  await page.keyboard.press('Escape');
+  // Add both to Other.
+  await page.click('#bulk .folder-select:not(.remove-menu) .ts-button');
+  await Promise.all([page.waitForLoadState('load'), page.click(`#bulk .folder-select:not(.remove-menu) .ts-option[data-value="${b}"]`)]);
+  expect(await folderIdsOf(page, x)).toEqual([a, b]);
+  expect(await folderIdsOf(page, y)).toEqual([b]);
+  // Take x out of Add.
+  await page.check(`#item-${x} .item-check`);
+  await page.click('.remove-menu .ts-button');
+  await Promise.all([page.waitForLoadState('load'), page.click(`.remove-menu .ts-option[data-value="${a}"]`)]);
+  expect(await folderIdsOf(page, x)).toEqual([b]);
+});
+
+test("deleting a folder from its heading keeps its items, in their other folders or in No folder", async ({ page, request }) => {
+  const gone = await folder(request, 'Gone');
+  const kept = await folder(request, 'Kept');
+  const both = await clip(request, `Both ${tag()}`, [gone, kept]);
+  const only = await clip(request, `Only ${tag()}`, [gone]);
+  await signIn(page);
+  await page.goto(`${SERVER_URL}/?folder=${gone}`);
+  await page.click('.folder-edit > summary');
+  await page.click('[data-ask-delete]');
+  await expect(page.locator('.delete-step')).toContainText('1 is in other folders too; the other 1 goes to “No folder”.');
+  await Promise.all([page.waitForURL(`${SERVER_URL}/`), page.click('.delete-step button[type=submit]')]);
+  expect(await folderIdsOf(page, both)).toEqual([kept]);
+  expect(await folderIdsOf(page, only)).toEqual([]);
+  // No Folders page any more.
+  await page.goto(`${SERVER_URL}/folders`);
+  expect(page.url()).toBe(`${SERVER_URL}/`);
+});

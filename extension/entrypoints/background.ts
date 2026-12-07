@@ -469,8 +469,10 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
       url: page.url,
       title: req.title.trim() || page.title,
       note: req.note,
-      folderId: req.folderId || null,
-      newFolder: req.newFolder,
+      // Servers from 0.3 take several; older ones read only folderId (the first).
+      folderIds: req.folderIds.map(Number),
+      folderId: req.folderIds[0] ? Number(req.folderIds[0]) : null,
+      newFolder: req.newFolder ?? '',
       siteName: page.siteName,
       byline: page.byline,
       excerpt: page.excerpt,
@@ -488,8 +490,10 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
     for (const f of session.files) form.append(`asset:${f.ref}`, f.blob, `asset-${f.ref}`);
     progress(req.tabId, 'uploading', session, true);
     const saved = await upload(form, session.slot);
-    const lastFolderId = req.newFolder ? String(await folderIdFor(req.newFolder, session.slot)) : req.folderId;
-    await saveSettings({ lastFolderId }, session.slot);
+    const lastFolderIds = [...req.folderIds];
+    if (req.newFolder) lastFolderIds.push(await folderIdFor(req.newFolder, session.slot));
+    const ids = lastFolderIds.filter(Boolean);
+    await saveSettings({ lastFolderIds: ids.join(' '), lastFolderId: ids[0] ?? '' }, session.slot);
     await badge(req.tabId, '✓', '#2f6f5e');
     setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
     return { ok: true, itemUrl: saved.url, archived: session.files.length, missing: missing.length };

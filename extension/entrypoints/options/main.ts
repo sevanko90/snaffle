@@ -102,7 +102,7 @@ function card(slot: Slot, index: number) {
       // Signing in to a different server starts afresh: the last folder belonged to the old one.
       const previous = await getSettings(slot);
       await saveSettings(
-        { serverUrl, token: data.token, username: data.username ?? '', ...(previous.serverUrl !== serverUrl ? { lastFolderId: '' } : {}) },
+        { serverUrl, token: data.token, username: data.username ?? '', ...(previous.serverUrl !== serverUrl ? { lastFolderId: '', lastFolderIds: '' } : {}) },
         slot,
       );
       input('password').value = '';

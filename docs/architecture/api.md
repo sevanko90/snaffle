@@ -7,15 +7,16 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/routes/api.ts`.
 |---|---|---|
 | POST | `/api/auth/token` | username, password and device name → API token (throttled like the website's sign-in) |
 | POST | `/api/auth/logout` | revoke this token |
-| GET | `/api/me` | check the token: username, server version, `features` (e.g. `stylesheet-files`) |
+| GET | `/api/me` | check the token: username, server version, `features` (`stylesheet-files`, `several-folders`) |
 | GET | `/api/folders` | folders for the popup: id, name, color, icon |
 | POST | `/api/folders` | create a folder from the popup (returns the existing one if the name is taken) |
-| GET | `/api/clips?url=…` | earlier clips of this page, for "already clipped": count, and the latest few with their folder |
-| POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file |
+| GET | `/api/clips?url=…` | earlier clips of this page, for "already clipped": count, and the latest few with their `folders` (and `folder`, the first, for older extensions) |
+| POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file. `meta.folderIds` (older extensions: `folderId`), and `newFolder` to create one as well |
 
 - Uploads are limited to `MAX_CLIP_MB` (256 MB by default); larger gets a 413 with the limit.
 - **Compatibility**: server and extension are released separately. The server keeps accepting
   what older extensions send. The extension copes with older servers: it ignores a 404 from
   `GET /api/clips` (before 0.2.1), shows folders without colour or icon as grey folders, matches
-  the latest clip's folder by name when no id is sent (before 0.2.6), and only stores
-  stylesheets as files when `/api/me` lists `stylesheet-files`.
+  the latest clip's folder only when its id is sent (from 0.2.6), only stores stylesheets as
+  files when `/api/me` lists `stylesheet-files`, and chooses one folder at a time unless it lists
+  `several-folders` (sending `folderId` as well, which older servers read).

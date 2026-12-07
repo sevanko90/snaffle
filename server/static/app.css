@@ -146,8 +146,6 @@ form.inline { display: inline; }
 .item-folder .folder-chip > :last-child { overflow: hidden; text-overflow: ellipsis; }
 /* First folder, then the second and "+N" on the next line. */
 .item-folder .row-break { flex-basis: 100%; height: 0; }
-.more-folders { flex: none; padding: 0 8px; border-radius: 999px; background: var(--band); color: var(--muted);
-  font-size: 12px; font-weight: 600; line-height: 1.5; cursor: default; }
 .item-date { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
 
 /* Pages: "Showing 21–40 of 248 · page 2 of 13", Previous, numbers, Next. */
@@ -273,10 +271,6 @@ main:has(> .item-page), body:has(.item-page) .topbar-inner { max-width: 1376px; 
 .fp-new > input:focus::placeholder { color: var(--muted); }
 .fp-chips { display: contents; }
 .fp-none { font-size: 0.875rem; }
-.folder-chip.picked { padding-right: 2px; }
-.chip-x { width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
-  justify-content: center; box-shadow: none; }
-.chip-x:hover, .chip-x:active { background: var(--line); color: var(--ink); transform: none; box-shadow: none; }
 html:not(.js) .chip-x { display: none; }
 .note-callout { position: relative; }
 .note-callout .note-view { padding: 9px 40px 9px 12px; border-radius: var(--radius); background: var(--note-bg); border: 1px solid var(--note-line); font-size: 0.94rem; }

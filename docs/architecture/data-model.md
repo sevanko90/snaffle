@@ -35,7 +35,8 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
 | Table | Columns |
 |---|---|
 | `folders` | name (unique, any case), description, color, icon (names from `server/src/shared/icons.ts`) |
-| `items` | kind (`clip` or `note`), folder_id (null: "No folder"), title, note, url, host (without `www.`, for browsing by site), site_name, byline, excerpt, text (readable text, for search), page_file and page_bytes (the saved page), missing (JSON `[{url, reason}]` of what couldn't be archived), icon_asset (site icon), hero_asset (main picture), timestamps |
+| `items` | kind (`clip` or `note`), folder_id (a copy of the folder the item has been in longest, or null; see below), title, note, url, host (without `www.`, for browsing by site), site_name, byline, excerpt, text (readable text, for search), page_file and page_bytes (the saved page), missing (JSON `[{url, reason}]` of what couldn't be archived), icon_asset (site icon), hero_asset (main picture), timestamps |
+| `item_folders` | which folders each item is in (any number; none is "No folder"), and when it was added |
 | `assets` | id (keyed content fingerprint), mime, bytes |
 | `item_assets` | which clip uses which archived file, and the address it came from |
 | `items_fts` | FTS5 index over title, note, url, text; kept in step by triggers |
@@ -44,7 +45,12 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
 - **Search**: FTS5 with the porter stemmer, ignoring accents. Ranked title > note > URL > page
   text (bm25 weights 10, 5, 2, 1). Snippets come from the index with matches highlighted. Folders
   whose name matches the search are shown as their own row above the results.
-- **Deleting a folder** moves its items to "No folder"; it never deletes clips. A new folder gets
+- **Several folders**: an item is in every folder `item_folders` lists for it, shown in the order
+  they were added. `items.folder_id` follows the first of them, only so the previous release (one
+  folder per item) still runs; a trigger lists a clip that release saves. Folder changes made
+  while running the previous release are lost on upgrading again.
+- **Deleting a folder** keeps its items: they stay in their other folders, and items in no other
+  folder go to "No folder". It never deletes clips. A new folder gets
   the least-used colour, so folders look distinct. Creating a folder that exists (any case)
   returns the existing one.
 - **"Already clipped"**: addresses are compared ignoring http/https, `www.`, a trailing slash,
@@ -72,4 +78,5 @@ Each database has its own list of migrations (`MIGRATIONS` in `db.ts` and `userd
 order and tracked with `PRAGMA user_version`. A failed migration rolls back and leaves the
 database as it was. Changes are additive so the previous release still works on newer data; the
 rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schema history: 1
-initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture.
+initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture, 6 several
+folders per item.

@@ -12,13 +12,13 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/setup` | first run: setup code, admin account, encryption key; or restore a backup (`PUT /setup/restore`) |
 | `/` | the library: search, folders, list, reading pane |
 | `/?q=…&folder=ID\|none&kind=clip\|note&page=N` | search, filter by folder ("No folder" is `none`) and kind, page through |
-| `/items/:id` | a clip or note: read, edit title and note, move, export, delete |
+| `/items/:id` | a clip or note: read, edit title and note, choose folders, export, delete |
 | `/items/:id/print` | export: the clip's details and readable text, to print or save as PDF |
 | `/u/:user/items/:id/page` | the saved page (sandboxed; owner only). `?print`: export of the page as saved |
 | `/u/:user/items/:id/asset/:id` | an archived file of that page (no cookie; see [security.md](security.md#saved-pages-are-untrusted-html)) |
-| `POST /items/bulk` | the selection bar: move or delete the ticked items |
+| `POST /items/bulk` | the selection bar: add the ticked items to a folder, take them out of one, or delete them |
 | `/notes/new` | new note |
-| `/folders` | create, rename, restyle (colour and icon), delete folders |
+| `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its heading). `GET /folders` goes to the library: there's no page of folders |
 | `/settings` | change password, passkeys, extension tokens |
 | `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
 | `/invite/:token` | create an account from an invite |
@@ -28,11 +28,17 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 ## The library (`/`)
 
 - **Sidebar**: Everything, No folder, and each folder with its icon, colour and count.
+- **A folder's heading** (`?folder=ID`): its tile, name, description and count. **Edit folder**
+  opens name, description, colour and icon (a bottom sheet on phones); Delete asks first, saying
+  how many items are in other folders too and how many go to "No folder". Search then says
+  "Search in <folder>".
 - **Search as you type**: htmx replaces the count and results. Folders matching the search get a
   row above the results. 20 items a page.
-- **Rows**: site icon, title, site, folder, date, and the clip's main picture. Below the title:
-  the search snippet when searching, else the note, else the start of the page. A checkbox on each row; ticking any shows the floating **selection bar** (move to a
-  folder, delete).
+- **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,
+  then the second and "+N" (hover for the rest) on the next line. Below the title: the search
+  snippet when searching, else the note, else the start of the page. A checkbox on each row;
+  ticking any shows the floating **selection bar**: Add to folder, Remove from folder (only the
+  folders the ticked items are in, with "2 of 3" counts), Delete.
 - **Reading pane** (wide screens, 1100 px and up; a remembered choice): a clip opens beside the
   list, Outlook style, with previous and next. Its links and forms stay in the pane (`hx-boost`),
   and saving or deleting refreshes the list. The first row opens with the pane. On narrower
@@ -41,9 +47,11 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 ## A clip or note (`/items/:id`)
 
 The same view serves the clip page and the reading pane (`ClipView`): title, site icon and site,
-date, folder, a link to the original; the saved page in a card (or its readable text, whichever
+date, a link to the original, then its folders: "Choose folders" and a chip for each (× takes one
+off). The list ticks folders and stays open; clicking a folder's name ticks it and closes the list;
+"New folder…" creates one. Changes save when the list closes; the saved page in a card (or its readable text, whichever
 it has); "Incomplete: N parts…" with what couldn't be archived and why; the note. Editing is on
-demand. Actions: move, export, delete, open full size.
+demand. Actions: export, delete, open full size. A new note chooses its folders the same way.
 
 **Exports**: "readable" (details and text) and "page as saved" (details above the snapshot, in
 their own shadow root so the page's styles can't reach them). Both have a strip to switch
