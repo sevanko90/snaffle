@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Folders page: option A, list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#6b3a6e}a:hover{color:#532b56}
+.row:hover{background:#fbfaf7 !important}
+</style>
+</helmet>
+<div style="width: 1280px; min-height: 1000px; background: #f7f5f0; color: #1f2328; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.4">
+<header style="border-bottom: 1px solid #e3dfd6; background: #ffffff"><div style="max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 20px">
+<a href="#" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: #1f2328; text-decoration: none"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 6px; background: #6b3a6e; color: #fff; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z" /><path d="M15 3h6v6h-6z" fill="currentColor" /></svg></span>Snaffle</a>
+<span style="flex: 1"></span>
+<nav style="display: flex; align-items: center; gap: 18px; font-size: 15px"><a href="#" style="color: #5c6066; text-decoration: none">Library</a><a href="#" aria-current="page" style="color: #1f2328; text-decoration: none; font-weight: 600">Folders</a><a href="#" style="color: #5c6066; text-decoration: none">Settings</a><a href="#" style="height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 6px; background: #6b3a6e; color: #fff; text-decoration: none; font-weight: 600">New note</a></nav>
+</div></header>
+<main style="max-width: 900px; margin: 0 auto; padding: 28px 24px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: flex-end; gap: 16px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2">Folders</h1>
+<p style="margin: 0; color: #5c6066">A folder groups clips and notes on one subject or project; an item can be in several. Click a name to open the folder.</p>
+</div>
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid #d9d4c8; background: #ffffff; color: #1f2328; font: 500 15px system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14" /></svg>New folder</button>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; border: 1px solid #e3dfd6; border-radius: 12px; overflow: hidden; background: #ffffff">
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 100px 80px; gap: 14px; padding: 8px 16px; background: #efece4; font-size: 13px; font-weight: 600; color: #5c6066"><span>Folder</span><span style="text-align: right">Items</span><span style="text-align: right">Last added</span><span></span></li>
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="6">
+<sc-if value="{{f.viewing}}" hint-placeholder-val="{{ true }}">
+<li class="row" style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 100px 80px; gap: 14px; align-items: center; padding: 10px 16px; border-top: 1px solid #e3dfd6; background: #ffffff">
+<div style="min-width: 0; display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 8px; background: {{f.bg}}; color: {{f.fg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}" /></svg></span><div style="min-width: 0; display: flex; flex-direction: column"><a href="#" style="font-weight: 600; color: #1f2328; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{f.name}}</a><sc-if value="{{f.hasDesc}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; color: #5c6066; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{f.desc}}</span></sc-if></div></div>
+<a href="#" style="font-size: 14px; text-align: right; text-decoration: none">{{f.countLabel}}</a>
+<span style="font-size: 13px; color: #5c6066; text-align: right">{{f.last}}</span>
+<span style="text-align: right"><button type="button" aria-label="Edit {{f.name}}" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #5c6066; font: 500 14px system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4" /></svg>Edit</button></span>
+</li>
+</sc-if>
+<sc-if value="{{f.editing}}" hint-placeholder-val="{{ false }}">
+<li style="padding: 14px 16px; border-top: 1px solid #e3dfd6; background: #fbfaf7; box-shadow: inset 3px 0 0 #6b3a6e">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px">
+<button type="button" aria-label="Colour and icon for {{f.name}}" title="Change colour and icon" style="flex: none; padding: 0; border: 2px solid transparent; border-radius: 10px; background: transparent; cursor: pointer; outline: 2px dashed #d9d4c8; outline-offset: 1px"><span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 8px; background: {{f.bg}}; color: {{f.fg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}" /></svg></span></button>
+<input aria-label="Folder name" value="{{f.name}}" style="flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 2px solid #6b3a6e; font: 600 15px system-ui, sans-serif; color: #1f2328" />
+</div>
+<input aria-label="Description" placeholder="Description (optional)" value="{{f.desc}}" style="height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid #d9d4c8; font: 400 15px system-ui, sans-serif; color: #1f2328" />
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #b3261e; font: 500 14px system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>Delete folder</button>
+<span style="flex: 1"></span>
+<button type="button" style="height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid #d9d4c8; background: #ffffff; color: #1f2328; font: 500 14px system-ui, sans-serif; cursor: pointer">Cancel</button>
+<button type="button" style="height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid #6b3a6e; background: #6b3a6e; color: #ffffff; font: 600 14px system-ui, sans-serif; cursor: pointer">Save</button>
+</div>
+</div>
+</li>
+</sc-if>
+</sc-for>
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 100px 80px; gap: 14px; align-items: center; padding: 10px 16px; border-top: 1px solid #e3dfd6; background: #ffffff">
+<div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 8px; background: #efece4; color: #5c6066; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12 16 12 14 15 10 15 8 12 2 12M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></svg></span><div style="display: flex; flex-direction: column"><a href="#" style="font-weight: 600; color: #1f2328; text-decoration: none">No folder</a><span style="font-size: 13px; color: #5c6066">Items in no folder. Not a folder itself, so it can’t be edited.</span></div></div>
+<a href="#" style="font-size: 14px; text-align: right; text-decoration: none">18 items</a>
+<span style="font-size: 13px; color: #5c6066; text-align: right">5 Dec</span>
+<span></span>
+</li>
+</ul>
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="width: 420px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 14px; border-radius: 12px; border: 1px solid #d9d4c8; background: #ffffff; box-shadow: 0 10px 28px rgba(31,35,40,0.16)">
+<h3 style="margin: 0; font-size: 17px">Delete the folder “Home repairs”?</h3>
+<p style="margin: 0; font-size: 14px; color: #3d4147">Its 9 items are kept. 5 are in other folders too; the other 4 go to “No folder”.</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" style="height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid #d9d4c8; background: #ffffff; color: #1f2328; font: 500 14px system-ui, sans-serif">Cancel</button><button type="button" style="height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid #b3261e; background: #b3261e; color: #ffffff; font: 600 14px system-ui, sans-serif">Delete folder</button></div>
+</div>
+<p style="margin: 0; padding-top: 4px; font-size: 13px; color: #5c6066; max-width: 380px">Delete asks first, and says what happens to the items now that they can be in several folders. One row is edited at a time; Edit opens it in place, Escape or Cancel closes it. The tile opens the colour and icon picker, as in New folder.</p>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1280, "height": 1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const F = [
+{ name: 'Bread and baking', desc: 'Recipes, techniques and the starter log.', count: 23, last: '3 Dec', bg: '#f6e6c8', fg: '#7a4f0a', d: 'M10 11v5M14 11v5M6 12.65c0-.457-.316-.844-.727-1.041A4 4 0 0 1 7.52 4.034a1.53 1.53 0 0 0 1.367-.547 4 4 0 0 1 6.225 0 1.53 1.53 0 0 0 1.367.547 4 4 0 0 1 2.248 7.575c-.411.197-.727.584-.727 1.04V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM6 16h12' },
+{ name: 'For the plumber', desc: 'Bathroom and outdoor tap jobs, to send over.', count: 4, last: '6 Dec', bg: '#e9e6df', fg: '#4a4e54', d: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0' },
+{ name: 'Garden', desc: '', count: 12, last: '6 Dec', bg: '#dcefd9', fg: '#2c6124', d: 'M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4M5 21h14' },
+{ name: 'Home repairs', desc: 'Quotes, parts and how-tos.', count: 9, last: '6 Dec', bg: '#dce5fd', fg: '#2446a8', d: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z' },
+{ name: 'Reading list', desc: 'Research for the book.', count: 41, last: '2 Dec', bg: '#e8e0f5', fg: '#53378a', d: 'M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8' },
+{ name: 'Travel: Japan', desc: 'Kyoto and Tokyo, April.', count: 57, last: '4 Dec', bg: '#fbdcd2', fg: '#a3301b', d: 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2' }
+];
+const editing = 3;
+const folders = F.map((f, i) => ({ ...f, editing: i === editing, viewing: i !== editing, countLabel: f.count + (f.count === 1 ? ' item' : ' items'), hasDesc: !!f.desc }));
+return { folders };
+}
+}
+</script>
+</body>
+</html>

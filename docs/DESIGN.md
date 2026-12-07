@@ -71,3 +71,5 @@ the design never shows something the app no longer has.
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
 | `FolderPicker.dc.html` | Component: new folder popover |
 | `MultiFolder.dc.html` | Several folders per item (chosen): chips with a tick-box menu, rows with two folders and "+N", selection bar |
+| `FoldersOptionA.dc.html` | Website: folders page, option A (list, edit in place) |
+| `FoldersOptionB.dc.html` | Website: folders page, option B (cards, edit in a popover) |
