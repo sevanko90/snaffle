@@ -141,9 +141,13 @@ form.inline { display: inline; }
 .item-excerpt { color: var(--muted); }
 .more-words { flex: none; align-self: flex-end; font-size: 0.8125rem; color: var(--accent); text-decoration: none; }
 .more-words:hover { text-decoration: underline; }
-.item-folder { min-width: 0; font-size: 0.8125rem; }
-.item-folder .folder-chip { max-width: 100%; white-space: nowrap; }
+.item-folder { min-width: 0; font-size: 0.8125rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.item-folder .folder-chip { min-width: 0; max-width: 100%; box-sizing: border-box; white-space: nowrap; }
 .item-folder .folder-chip > :last-child { overflow: hidden; text-overflow: ellipsis; }
+/* First folder, then the second and "+N" on the next line. */
+.item-folder .row-break { flex-basis: 100%; height: 0; }
+.more-folders { flex: none; padding: 0 8px; border-radius: 999px; background: var(--band); color: var(--muted);
+  font-size: 12px; font-weight: 600; line-height: 1.5; cursor: default; }
 .item-date { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
 
 /* Pages: "Showing 21–40 of 248 · page 2 of 13", Previous, numbers, Next. */
@@ -175,7 +179,9 @@ a.pager-num:hover, a.pager-step:hover { background: var(--hover); color: var(--i
 .selection-bar .bar-delete:hover { color: var(--bar-danger); }
 .selection-bar .bar-clear { width: 34px; padding: 0; background: transparent; }
 .selection-bar .folder-select { position: relative; }
-.selection-bar .folder-select.enhanced ~ .move-submit { display: none; }
+.selection-bar .folder-select.enhanced + .add-submit, .selection-bar .folder-select.enhanced + .remove-submit { display: none; }
+.selection-bar .ts-list { min-width: 260px; }
+.selection-bar .ts-note { flex: none; color: var(--muted); font-size: 0.8125rem; }
 .selection-bar .ts-list { top: auto; bottom: calc(100% + 10px); color: var(--ink); white-space: normal; }
 /* Note on a clip or note page: reading view with links until Edit is pressed. */
 .note-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
@@ -237,8 +243,8 @@ main:has(> .item-page), body:has(.item-page) .topbar-inner { max-width: 1376px; 
 .back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.94rem; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--ink); }
 .clip-head-form { display: flex; flex-direction: column; gap: 10px; }
-.clip-head { display: flex; align-items: center; gap: 10px; }
-.clip-head > .site-icon { width: 20px; height: 20px; }
+.clip-head { display: flex; align-items: flex-start; gap: 10px; }
+.clip-head > .site-icon { width: 20px; height: 20px; margin-top: 4px; }
 .clip-head > .site-icon.letter { font-size: 12px; }
 .note-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 .clip-head-text { flex: 1; min-width: 0; }
@@ -247,8 +253,31 @@ main:has(> .item-page), body:has(.item-page) .topbar-inner { max-width: 1376px; 
 .title-input:hover { border-color: var(--line); }
 .clip-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 0.82rem; color: var(--muted); }
 .clip-meta a { display: inline-flex; align-items: center; gap: 3px; }
-.clip-folder { flex: none; width: 210px; }
-.clip-folder .ts-button { height: 32px; border-radius: 999px; font-size: 0.875rem; }
+/* Choosing folders: "Choose folders" first (so chips never move it), then a chip per folder. */
+.folder-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.fp > summary.fp-button { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; box-sizing: border-box;
+  border-radius: var(--radius); border: 1px dashed var(--control-line); background: var(--surface); color: var(--accent);
+  font: 500 0.8125rem var(--font); cursor: pointer; }
+.fp > summary.fp-button:hover, .fp[open] > summary.fp-button { border-color: var(--accent); }
+.popover.fp[open] > .fp-list { width: 260px; max-height: 300px; overflow: auto; padding: 4px; top: calc(100% + 4px);
+  border-radius: 8px; border: 1px solid var(--control-line); background: var(--surface); }
+.fp-list label { flex-direction: row; align-items: center; gap: 0; font-size: 0.94rem; font-weight: 400; }
+.fp-option { height: 36px; border-radius: 6px; cursor: pointer; }
+.fp-option:hover { background: var(--hover); }
+.fp-list .fp-option > input { flex: none; width: 18px; height: 18px; margin: 0 8px; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.fp-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 100%; padding-right: 8px; }
+.fp-name > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fp-list .fp-new { gap: 8px; height: 36px; margin-top: 4px; padding: 0 8px; border-top: 1px solid var(--line); color: var(--accent); }
+.fp-list .fp-new > input { flex: 1; box-shadow: none; min-width: 0; height: 30px; border: 0; background: transparent; padding: 0; font-size: 0.94rem; }
+.fp-new > input::placeholder { color: var(--accent); opacity: 1; }
+.fp-new > input:focus::placeholder { color: var(--muted); }
+.fp-chips { display: contents; }
+.fp-none { font-size: 0.875rem; }
+.folder-chip.picked { padding-right: 2px; }
+.chip-x { width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  justify-content: center; box-shadow: none; }
+.chip-x:hover, .chip-x:active { background: var(--line); color: var(--ink); transform: none; box-shadow: none; }
+html:not(.js) .chip-x { display: none; }
 .note-callout { position: relative; }
 .note-callout .note-view { padding: 9px 40px 9px 12px; border-radius: var(--radius); background: var(--note-bg); border: 1px solid var(--note-line); font-size: 0.94rem; }
 .note-callout .note-edit { position: absolute; top: 4px; right: 4px; width: 32px; padding: 0; color: var(--muted); }
@@ -282,13 +311,23 @@ main:has(> .item-page), body:has(.item-page) .topbar-inner { max-width: 1376px; 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 640px) {
   .clip-head { flex-wrap: wrap; }
-  .clip-folder { width: 100%; order: 3; }
   .saved-text { padding: 20px; }
 }
 
-/* --- folders page --- */
-.folder-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-.count-link { white-space: nowrap; font-size: 0.9rem; }
+/* --- an open folder's heading, and Edit folder --- */
+.home .page-head > .folder-heading { flex: 1; min-width: 0; flex-direction: row; align-items: flex-start; gap: 14px; }
+.tile.xl { width: 44px; height: 44px; border-radius: 10px; }
+.folder-heading-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.folder-heading h1 { margin: 0; }
+.home .page-head .folder-description { margin: 0; font-size: 0.94rem; color: var(--ink-soft, var(--ink)); }
+.folder-edit { flex: none; }
+.folder-edit > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.popover.folder-edit[open] > form { left: auto; right: 0; width: 380px; box-sizing: border-box; }
+.folder-edit-form h3 { margin: 0; font-size: 1rem; }
+.folder-edit-form p { margin: 0; font-size: 0.875rem; }
+.folder-edit-form .row > input[name=name] { flex: 1; min-width: 0; font-weight: 600; }
+button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 3px 0 var(--danger-soft-ink); }
+button.danger-fill:active { box-shadow: none; }
 .look-button { cursor: pointer; border-radius: var(--radius); }
 .look-edit[open] > .card { width: 320px; }
 .folder-form .tile.lg { flex: none; }
@@ -299,6 +338,12 @@ main:has(> .item-page), body:has(.item-page) .topbar-inner { max-width: 1376px; 
   .folders-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
   .folders-nav h2 { width: 100%; margin: 6px 4px 0; }
   .new-folder.popover[open] > form { left: 0; top: calc(100% + 6px); }
+  /* Phone: Edit folder is a pencil, and opens as a sheet from the bottom. */
+  .folder-edit > summary .label { display: none; }
+  .folder-edit > summary { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .popover.folder-edit[open] > form { position: fixed; z-index: 50; left: 0; right: 0; top: auto; bottom: 0; width: auto;
+    border-radius: 16px 16px 0 0; padding: 18px 16px 24px; }
+  .folder-edit-form input, .folder-edit-form button { min-height: 44px; }
   /* Phone: title up to two lines; site, date and folder under it; page arrows only. */
   .items-head { grid-template-columns: 18px 1fr; }
   .items-head .col-folder, .items-head .col-date { display: none; }
