@@ -78,17 +78,17 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <span style="font-weight: 700; font-size: 17px; line-height: 1.3">Outdoor tap kit with double check valve</span>
 <p style="margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: #5c6066"><a href="#" style="color: #6b3a6e; text-decoration: none">screwfix.com ↗</a><span>Saved 6 Dec 2026, 14:02</span><span>1.4 MB</span></p>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px">
+<button type="button" aria-haspopup="listbox" aria-expanded="false" style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 6px; border: 1px dashed #d9d4c8; background: #ffffff; color: #6b3a6e; font: 500 13px system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>Choose folders<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg></button>
 <sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #5c6066">No folder</span></sc-if>
 <sc-for list="{{chosen}}" as="f" hint-placeholder-count="3">
 <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 2px 2px 4px; border-radius: 999px; border: 1px solid #d9d4c8; background: #f7f5f0; font-size: 13px; line-height: 1.5; white-space: nowrap"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: {{f.bg}}; color: {{f.fg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}" /></svg></span>{{f.name}}<button type="button" aria-label="{{f.removeLabel}}" onClick="{{f.remove}}" class="x" style="width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #5c6066; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button></span>
 </sc-for>
-<button type="button" style="display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 6px; border-radius: 999px; border: 1px dashed #d9d4c8; background: #ffffff; color: #6b3a6e; font: 500 13px system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14" /></svg>Add folder</button>
 </div>
 </div>
 </div>
 <div style="padding: 10px 14px; border-radius: 6px; border: 1px solid #efe3c4; background: #fbf6e9; font-size: 15px; color: #1f2328">Plumber to fit by the back door.</div>
 </div>
-<p style="margin: 0; font-size: 13px; color: #5c6066">Folders get their own line under the site and date, replacing today’s dropdown beside the title. Chips wrap; “Add folder” opens the same list as the popup.</p>
+<p style="margin: 0; font-size: 13px; color: #5c6066">Folders get their own line under the site and date, replacing today’s dropdown beside the title. “Choose folders” comes first, so adding chips never moves it; its list opens downwards over the line.</p>
 </div>
 
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #3d4147">
@@ -96,7 +96,7 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px">
 <li>Each folder the item is in is a chip; × takes it out. No chips reads “No folder”.</li>
 <li>Popup: “Choose folders”, where the folder dropdown was, opens the list <strong>upwards</strong> from its top edge, which never moves, so the list stays put while the chips below it wrap. Taller than the room above, it scrolls.</li>
-<li>Clip page: “Add folder” on the folder line opens the list over that line, downwards.</li>
+<li>Clip page: “Choose folders ▾” starts the folder line, before the chips; its list opens downwards from its top edge, over the line.</li>
 <li>The list has every folder, with a tick box beside the ones the item is in.</li>
 <li><strong>Tick box:</strong> adds or removes that folder (the chips update) and the list stays open, so several can be ticked in a row.</li>
 <li><strong>Folder name or icon:</strong> adds or removes it and closes the list: one click for the usual single folder.</li>
