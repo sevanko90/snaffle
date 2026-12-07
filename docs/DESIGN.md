@@ -15,9 +15,9 @@ One look for the website and the browser extension. The code is the design syste
 | Website page layout | `server/static/app.css` |
 | Extension layout (popup, settings) | `extension/assets/ui.css` |
 | Export (print / Save as PDF): clip details header, readable text | `server/static/print.css` (always light; also used inside the saved page's shadow root) |
-| Website components: `Icon`, `Logo`, `Tile`, `FolderChip`, `FolderSelect`, `LookPicker`, `ItemRow` | `server/src/views/components.tsx` |
-| Website behaviour: folder dropdown, look picker, popovers | `server/static/app.js` |
-| Extension folder dropdown | `extension/utils/folderSelect.ts` (same behaviour as app.js: keep the two in step) |
+| Website components: `Icon`, `Logo`, `Tile`, `FolderChip`, `FolderSelect`, `FolderPicker`, `LookPicker`, `ItemRow` | `server/src/views/components.tsx` |
+| Website behaviour: folder dropdown, Choose folders, look picker, popovers | `server/static/app.js` |
+| Extension Choose folders | `extension/utils/folderPicker.ts` (same behaviour as app.js: keep the two in step) |
 | Icons (Lucide), folder colours | `server/src/shared/icons.ts` |
 
 ## Rules for new UI
@@ -26,7 +26,8 @@ One look for the website and the browser extension. The code is the design syste
   or component. Dark mode comes from the token overrides in `snaffle.css`, never per component.
 - **Accent means "act".** One `.primary` button per view. Secondary actions: plain `button`;
   destructive or minor: `.quiet` or `.danger`; inline: `.link`. Compact: `.small`.
-- **Reuse before adding.** Folder anywhere: `Tile`, `FolderChip`, `FolderSelect`. Messages:
+- **Reuse before adding.** Folder anywhere: `Tile`, `FolderChip`, `FolderSelect` (one folder, menus),
+  `FolderPicker` (choosing an item's folders). Messages:
   `.status` / `.flash` with `ok`, `info`, `error`, `warn`. Counts and labels: `.badge`.
 - **New shared pieces go in `snaffle.css`** (and `components.tsx` for website markup), and get a
   place on the design's Design system artboard. Page-only layout goes in `app.css` or `ui.css`.

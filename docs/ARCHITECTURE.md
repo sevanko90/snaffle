@@ -25,7 +25,7 @@ updated to match. How to install and run it is in [README.md](../README.md); how
 1. **Clip a page** (primary input). From the browser extension: saves a full snapshot of the page
    (styles inlined or archived; images, fonts and backgrounds archived as files), so it still
    renders if the original disappears, plus its readable text for search. While clipping you add
-   a note and pick a folder, or leave it in "No folder".
+   a note and choose folders (any number), or leave it in "No folder".
 2. **Search clips** (primary view). The website searches titles, notes, page text and URLs, with
    highlighted snippets. Filter by folder and by kind (clips or notes).
 3. **Read clips** on the website: the clip page, or beside the library list in the reading pane.
@@ -33,9 +33,9 @@ updated to match. How to install and run it is in [README.md](../README.md); how
 4. **Ad-hoc notes** (secondary). Written on the website, with no web page attached. Searchable
    and filed like clips.
 5. **Research on a subject or project**, e.g. "Trip planning": a folder groups related clips and
-   notes. General clips of interest stay in "No folder".
-6. **Organise**: select clips and notes to move or delete them, edit titles and notes, create,
-   rename, restyle and delete folders.
+   notes; a clip can be in several. General clips of interest stay in "No folder".
+6. **Organise**: select clips and notes to add them to a folder, take them out of one or delete
+   them; edit titles and notes; create folders, and rename, restyle or delete one from its heading.
 7. **Host friends** (admin): invite people by link, watch space used per person, reset
    passwords, disable or delete accounts, back up the server. The admin can't see their clips.
 

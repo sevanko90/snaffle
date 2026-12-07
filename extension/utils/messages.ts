@@ -23,8 +23,10 @@ export type ClipRequest = {
   tabId: number;
   title: string;
   note: string;
-  folderId: string; // '' = no folder
-  newFolder: string;
+  /** Folders to clip into (ids); none: "No folder". */
+  folderIds: string[];
+  /** A folder to create and clip into as well (by name); ''. */
+  newFolder?: string;
 };
 
 /** A file over the size threshold, set aside so the user can choose to include it. */

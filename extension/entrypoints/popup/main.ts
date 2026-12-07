@@ -1,16 +1,14 @@
 import '../../assets/ui.css';
-import { icon, folderDropdown, tile } from '../../utils/folderSelect';
+import { icon, tile } from '../../utils/folderSelect';
+import { folderPicker, type PickerFolder } from '../../utils/folderPicker';
 import { browser } from 'wxt/browser';
 import { api, getActiveSlot, getSettings, listSlots, serverLabel, setActiveSlot, type Slot } from '../../utils/settings';
 import { POPUP_PORT, type ClipDecision, type ClipProgress, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const NEW_FOLDER = '__new__';
 
 const form = $<HTMLFormElement>('clip-form');
 const title = $<HTMLInputElement>('title');
-const folderSelect = $<HTMLSelectElement>('folder');
-const newFolder = $<HTMLInputElement>('new-folder');
 const note = $<HTMLTextAreaElement>('note');
 const clipButton = $<HTMLButtonElement>('clip');
 const status = $<HTMLParagraphElement>('status');
@@ -99,7 +97,12 @@ async function init() {
     if (p?.type === 'progress' && clipButton.disabled) showProgress(p);
   });
   form.hidden = false;
-  const dropdown = folderDropdown(folderSelect);
+  type ApiFolder = { id: number; name: string; color?: string; icon?: string };
+  // Servers before 0.2 don't send a colour or icon: those folders show as grey folders.
+  const asPicked = (t: ApiFolder): PickerFolder => ({ id: String(t.id), name: t.name, color: t.color ?? 'grey', icon: t.icon ?? 'folder' });
+  const picker = folderPicker($('folder-picker'), {
+    create: async (name) => asPicked(await api<ApiFolder>('/folders', { method: 'POST', body: { name } })),
+  });
   title.value = tab.title ?? '';
   $('url').textContent = new URL(tab.url).hostname.replace(/^www\./, '');
   // The cursor starts in the note (the title is almost always the page's own). Browsers focus
@@ -114,44 +117,28 @@ async function init() {
   title.addEventListener('pointerdown', () => window.removeEventListener('focus', takeFocus), { once: true });
 
   try {
-    // Servers before 0.2 don't send a colour or icon: those folders show as grey folders.
-    const folders = await api<{ id: number; name: string; color?: string; icon?: string }[]>('/folders');
-    for (const t of folders) {
-      const option = new Option(t.name, String(t.id));
-      option.dataset.color = t.color ?? 'grey';
-      option.dataset.icon = t.icon ?? 'folder';
-      folderSelect.add(option);
-    }
-    const create = new Option('New folder…', NEW_FOLDER);
-    create.dataset.icon = 'plus';
-    create.dataset.color = '';
-    create.dataset.new = '1';
-    folderSelect.add(create);
-    // Remember the last folder used: handy when clipping a run of pages on one subject.
-    if (folders.some((t) => String(t.id) === settings.lastFolderId)) folderSelect.value = settings.lastFolderId;
-    dropdown.refresh();
+    const [folders, me] = await Promise.all([
+      api<ApiFolder[]>('/folders'),
+      api<{ features?: string[] }>('/me').catch(() => ({ features: [] as string[] })),
+    ]);
+    // Servers before 0.3 keep one folder per clip.
+    picker.setSingle(!me.features?.includes('several-folders'));
+    picker.setFolders(folders.map(asPicked));
+    // Start in the folders last used: handy when clipping a run of pages on one subject.
+    // (Extension 0.3 kept one: lastFolderId.)
+    picker.setChosen(settings.lastFolderIds ? settings.lastFolderIds.split(' ') : settings.lastFolderId ? [settings.lastFolderId] : []);
   } catch (err) {
     if ((err as { status?: number }).status === 401) return needsSignIn((err as Error).message);
     showStatus((err as Error).message, 'error');
   }
 
-  // Clipping a page again: start in the folder its latest clip is in, if that folder still exists.
-  // (Unless you've picked one yourself in the meantime.)
+  // Clipping a page again: start in the folders its latest clip is in, if they still exist.
+  // (Unless you've chosen some yourself in the meantime.)
   let folderPicked = false;
-  folderSelect.addEventListener('change', () => (folderPicked = true), { once: true });
+  picker.onChange(() => (folderPicked = true));
   showEarlierClips(tab.url).then((earlier) => {
     if (earlier === undefined || folderPicked) return;
-    const option = earlier === null ? folderSelect.options[0] : [...folderSelect.options].find((o) =>
-      earlier.id != null ? o.value === String(earlier.id) : !o.dataset.new && o.value !== '' && o.text === earlier.name);
-    if (option) {
-      folderSelect.value = option.value;
-      dropdown.refresh();
-    }
-  });
-
-  folderSelect.addEventListener('change', () => {
-    newFolder.hidden = folderSelect.value !== NEW_FOLDER;
-    if (!newFolder.hidden) newFolder.focus();
+    picker.setChosen(earlier.map((f) => String(f.id)));
   });
 
   form.addEventListener('keydown', (event) => {
@@ -160,11 +147,6 @@ async function init() {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const creating = folderSelect.value === NEW_FOLDER;
-    if (creating && !newFolder.value.trim()) {
-      newFolder.focus();
-      return;
-    }
     clipButton.disabled = true;
     $('already').hidden = true; // the progress display takes over from here
     showProgress({ type: 'progress', phase: 'reading', done: 0, total: 0, bytes: 0 });
@@ -173,8 +155,7 @@ async function init() {
       tabId: tab.id!,
       title: title.value,
       note: note.value,
-      folderId: creating ? '' : folderSelect.value,
-      newFolder: creating ? newFolder.value.trim() : '',
+      folderIds: picker.chosen(),
     };
     let result = (await browser.runtime.sendMessage(request)) as ClipResult;
     if (result.ok === 'choose') {
@@ -229,15 +210,23 @@ async function snaffleServerFor(url: string): Promise<string | null> {
 
 type EarlierClips = {
   count: number;
-  clips: { url: string; createdAt: number; folder: { id?: number; name: string; color: string; icon: string } | null }[];
+  clips: {
+    url: string;
+    createdAt: number;
+    /** From server 0.3: every folder the clip is in, the one it has been in longest first. */
+    folders?: EarlierFolder[];
+    /** Its (first) folder. */
+    folder: EarlierFolder | null;
+  }[];
 };
+type EarlierFolder = { id?: number; name: string; color: string; icon: string };
 
 /**
  * If this page was clipped before, says when and where, and offers to open it. Clipping again still
- * saves a new copy. Returns the latest clip's folder (null: no folder), or undefined if not clipped.
- * Servers before 0.2.6 don't send the folder's id: then it's matched by name.
+ * saves a new copy. Returns the latest clip's folders (with ids), or undefined if not clipped.
+ * Servers before 0.2.6 don't send the folder's id: those clips start in no folder.
  */
-async function showEarlierClips(url: string): Promise<EarlierClips['clips'][number]['folder'] | undefined> {
+async function showEarlierClips(url: string): Promise<{ id: number }[] | undefined> {
   let found: EarlierClips;
   try {
     found = await api<EarlierClips>(`/clips?url=${encodeURIComponent(url)}`);
@@ -251,12 +240,23 @@ async function showEarlierClips(url: string): Promise<EarlierClips['clips'][numb
   const text = document.createElement('span');
   text.textContent = found.count > 1 ? `Clipped ${found.count} times, last on ${date}` : `Already clipped on ${date}`;
   box.replaceChildren(icon('check', 14), text);
-  if (latest.folder) {
+  const folders = latest.folders ?? (latest.folder ? [latest.folder] : []);
+  const first = folders[0];
+  if (first) {
+    // The first folder, then "+N" (hover for the others).
     const where = document.createElement('span');
     where.className = 'where';
-    where.append(tile(latest.folder.color, latest.folder.icon), latest.folder.name);
+    where.append(tile(first.color, first.icon), first.name);
     text.append(' in');
     box.append(where);
+    const rest = folders.slice(1);
+    if (rest.length) {
+      const more = document.createElement('span');
+      more.className = 'more-folders';
+      more.textContent = `+${rest.length}`;
+      more.title = rest.map((f) => f.name).join(', ');
+      box.append(more);
+    }
   }
   const open = document.createElement('a');
   open.href = latest.url;
@@ -265,7 +265,7 @@ async function showEarlierClips(url: string): Promise<EarlierClips['clips'][numb
   box.append(open);
   box.hidden = false;
   clipButton.textContent = 'Clip again';
-  return latest.folder;
+  return folders.filter((f): f is EarlierFolder & { id: number } => f.id != null);
 }
 
 /** Shows the large files (unticked) and resolves with the refs the user ticked. */

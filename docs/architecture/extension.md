@@ -17,10 +17,13 @@ Opened from the toolbar button or Alt+Shift+S.
 - **Server** chooser (with several servers); the server's name opens its website. If the active
   server isn't signed in, it offers the options page. Clipping Snaffle's own website is refused.
 - **Title** (editable; the cursor starts in the note, since the title is almost always right).
-- **Folder** picker with colours and icons, "No folder" and "New folder…". Remembers the last
-  folder used; clipping a page again starts in the folder its latest clip is in.
+- **Choose folders** (`utils/folderPicker.ts`, the same control as the website's clip page): its
+  list opens upwards from the button, which never moves; the chosen folders are chips below it.
+  A tick box keeps the list open, a folder's name ticks it and closes the list, × takes one off,
+  "New folder…" creates one on the server. Starts with the folders last used; clipping a page
+  again starts in the folders its latest clip is in.
 - **"Already clipped"**: if this page was clipped before, says when (and how many times), with a
-  link to open it. Clipping again saves a new copy.
+  link to open it, and its first folder then "+N". Clipping again saves a new copy.
 - **Note**, then **Clip**. A progress bar follows reading, downloading and uploading.
 - **Large files**: if any file is still over 5 MB after shrinking, the popup lists them with a
   thumbnail and size, unticked; only ticked ones are kept. Closing the popup leaves them out.
