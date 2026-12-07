@@ -71,5 +71,5 @@ How saved pages and their files are served: [security.md](security.md#saved-page
 Each database has its own list of migrations (`MIGRATIONS` in `db.ts` and `userdata.ts`), run in
 order and tracked with `PRAGMA user_version`. A failed migration rolls back and leaves the
 database as it was. Changes are additive so the previous release still works on newer data; the
-rules are in [DEVELOPMENT.md](../DEVELOPMENT.md#database-changes). User schema history: 1
+rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schema history: 1
 initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture.

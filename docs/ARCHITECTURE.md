@@ -17,8 +17,8 @@ This file is the overview. The details are in [architecture/](architecture/):
 
 These describe what Snaffle does now. Planned work is in the
 [GitHub issues](https://github.com/sevanko90/snaffle/issues) (e.g. [sharing by link](https://github.com/sevanko90/snaffle/issues/17)); when it ships, the docs here are
-updated to match. How to install and run it is in [README.md](README.md); how to work on it, in
-[DEVELOPMENT.md](DEVELOPMENT.md); how it looks, in [DESIGN.md](DESIGN.md).
+updated to match. How to install and run it is in [README.md](../README.md); how to work on it, in
+[DEVELOPMENT.md](../DEVELOPMENT.md); how it looks, in [DESIGN.md](DESIGN.md).
 
 ## Use cases
 

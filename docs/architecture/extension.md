@@ -3,7 +3,7 @@
 Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Built with WXT for Chrome, Edge and Safari
 (`extension/`). Entry points: `popup/`, `options/`, `background.ts` (the service worker),
 `capture.content.ts`; the capture itself is `utils/capture.ts`. Building and releasing:
-[DEVELOPMENT.md](../DEVELOPMENT.md).
+[DEVELOPMENT.md](../../DEVELOPMENT.md).
 
 ## Options
 
