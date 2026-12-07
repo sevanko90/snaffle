@@ -35,10 +35,10 @@ services:
     ports:
       - "${DEV_PORT:-8787}:${DEV_PORT:-8787}"
       # Extension dev server (npm run ext:dev), for hot reload of the extension
-      - "${WXT_DEV_PORT:-3000}:${WXT_DEV_PORT:-3000}"
+      - "${WXT_DEV_PORT:-8788}:${WXT_DEV_PORT:-8788}"
     environment:
       - PORT=${DEV_PORT:-8787}
-      - WXT_DEV_PORT=${WXT_DEV_PORT:-3000}
+      - WXT_DEV_PORT=${WXT_DEV_PORT:-8788}
       - DATA_DIR=/data
       - PUBLIC_URL=http://localhost:${DEV_PORT:-8787}
       # Development-only key, so code reloads don't lock the server. The server refuses it on an
