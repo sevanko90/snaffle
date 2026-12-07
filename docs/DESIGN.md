@@ -70,3 +70,4 @@ the design never shows something the app no longer has.
 | `WebSignIn.dc.html` | Website: sign in |
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
 | `FolderPicker.dc.html` | Component: new folder popover |
+| `MultiFolder.dc.html` | Several folders per item: choosing folders (options A, B), several in the list (2a, 2b), selection bar |
