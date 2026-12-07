@@ -28,7 +28,7 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <div style="display: flex; gap: 40px; align-items: flex-start; min-height: 680px; padding: 24px; border-radius: 12px; border: 1px solid #e3dfd6; background: #ffffff">
 
 <div style="display: flex; flex-direction: column; gap: 12px; flex: none">
-<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Extension popup · list open</p>
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5c6066">Extension popup · list open (opens upwards)</p>
 <div style="width: 380px; box-sizing: border-box; padding: 12px; background: #f7f5f0; color: #1f2328; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,0.14); display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.45">
 <div style="display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #e3dfd6">
 <span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em"><span aria-hidden="true" style="flex: none; width: 20px; height: 20px; border-radius: 4px; background: #6b3a6e; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z" /><path d="M15 3h6v6h-6z" fill="currentColor" /></svg></span>Snaffle</span>
@@ -41,17 +41,11 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <input aria-label="Title" value="Outdoor tap kit with double check valve" style="height: 36px; box-sizing: border-box; border-radius: 6px; border: 1px solid #d9d4c8; background: #ffffff; color: #1f2328; padding: 0 10px; font: 600 15px system-ui, sans-serif" />
 </div>
 <textarea aria-label="Note" rows="4" placeholder="Why you're clipping this (optional)" style="border-radius: 6px; border: 1px solid #d9d4c8; background: #ffffff; color: #1f2328; padding: 8px 10px; font: 400 15px/1.45 system-ui, sans-serif; resize: none">Plumber to fit by the back door.</textarea>
-<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">Folders
+<div style="display: flex; flex-direction: column; gap: 8px">
 <div style="position: relative">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
-<sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #5c6066">No folder</span></sc-if>
-<sc-for list="{{chosen}}" as="f" hint-placeholder-count="3">
-<span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 2px 2px 4px; border-radius: 999px; border: 1px solid #d9d4c8; background: #f7f5f0; font-size: 13px; line-height: 1.5; white-space: nowrap"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: {{f.bg}}; color: {{f.fg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}" /></svg></span>{{f.name}}<button type="button" aria-label="{{f.removeLabel}}" onClick="{{f.remove}}" class="x" style="width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #5c6066; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button></span>
-</sc-for>
-<button type="button" aria-haspopup="listbox" aria-expanded="{{open}}" onClick="{{toggle}}" style="display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 6px; border-radius: 999px; border: 1px dashed {{addLine}}; background: #ffffff; color: #6b3a6e; font: 500 13px system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14" /></svg>Add folder</button>
-</div>
+<button type="button" aria-haspopup="listbox" aria-expanded="{{open}}" onClick="{{toggle}}" style="display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px dashed {{addLine}}; background: #ffffff; color: #6b3a6e; font: 500 15px system-ui, sans-serif; text-align: left; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg><span style="flex: 1">Choose folders</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6" /></svg></button>
 <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
-<div role="listbox" aria-multiselectable="true" aria-label="Folders" onClick="{{keep}}" style="position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; max-height: 300px; overflow: auto; padding: 4px; border-radius: 8px; border: 1px solid #d9d4c8; background: #ffffff; box-shadow: 0 10px 28px rgba(31,35,40,0.16)">
+<div role="listbox" aria-multiselectable="true" aria-label="Folders" onClick="{{keep}}" style="position: absolute; z-index: 30; bottom: calc(100% + 4px); left: 0; right: 0; max-height: 250px; overflow: auto; padding: 4px; border-radius: 8px; border: 1px solid #d9d4c8; background: #ffffff; box-shadow: 0 10px 28px rgba(31,35,40,0.16)">
 <sc-for list="{{options}}" as="o" hint-placeholder-count="6">
 <div role="option" aria-selected="{{o.on}}" class="opt" style="display: flex; align-items: center; height: 36px; border-radius: 6px">
 <button type="button" role="checkbox" aria-checked="{{o.on}}" aria-label="{{o.name}}, keep the menu open" onClick="{{o.tick}}" style="flex: none; width: 34px; height: 36px; padding: 0; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><span aria-hidden="true" style="width: 18px; height: 18px; box-sizing: border-box; border-radius: 4px; border: 1.5px solid {{o.boxLine}}; background: {{o.boxBg}}; color: #ffffff; display: inline-flex; align-items: center; justify-content: center"><sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></sc-if></span></button>
@@ -62,6 +56,12 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <button type="button" class="opt" style="display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #6b3a6e; font: inherit; text-align: left; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14" /></svg>New folder…</button>
 </div>
 </sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<sc-if value="{{none}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #5c6066">No folder</span></sc-if>
+<sc-for list="{{chosen}}" as="f" hint-placeholder-count="3">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 2px 2px 4px; border-radius: 999px; border: 1px solid #d9d4c8; background: #f7f5f0; font-size: 13px; line-height: 1.5; white-space: nowrap"><span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 5px; background: {{f.bg}}; color: {{f.fg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}" /></svg></span>{{f.name}}<button type="button" aria-label="{{f.removeLabel}}" onClick="{{f.remove}}" class="x" style="width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #5c6066; display: inline-flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button></span>
+</sc-for>
 </div>
 </div>
 <button type="button" style="height: 36px; border-radius: 6px; border: 1px solid #6b3a6e; background: #6b3a6e; color: #ffffff; font: 600 15px system-ui, sans-serif">Clip page</button>
@@ -94,13 +94,15 @@ a{color:#6b3a6e}a:hover{color:#532b56}
 <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #3d4147">
 <h3 style="margin: 0; font-size: 17px; color: #1f2328">How it behaves</h3>
 <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px">
-<li>Each folder the item is in is a chip; × takes it out.</li>
-<li>“Add folder” opens the list of all folders, with a tick box beside the ones it’s in.</li>
+<li>Each folder the item is in is a chip; × takes it out. No chips reads “No folder”.</li>
+<li>Popup: “Choose folders”, where the folder dropdown was, opens the list <strong>upwards</strong> from its top edge, which never moves, so the list stays put while the chips below it wrap. Taller than the room above, it scrolls.</li>
+<li>Clip page: “Add folder” on the folder line opens the list over that line, downwards.</li>
+<li>The list has every folder, with a tick box beside the ones the item is in.</li>
 <li><strong>Tick box:</strong> adds or removes that folder (the chips update) and the list stays open, so several can be ticked in a row.</li>
 <li><strong>Folder name or icon:</strong> adds or removes it and closes the list: one click for the usual single folder.</li>
 <li>Clicking anywhere else, or Escape, closes the list.</li>
-<li>No chips reads “No folder”. “New folder…” creates one and adds the item to it.</li>
-<li>Popup: starts with the last folders used, or those of this page’s latest clip. The open list overlays the button, as today’s dropdown does.</li>
+<li>“New folder…” creates one and adds the item to it.</li>
+<li>Popup: starts with the last folders used, or those of this page’s latest clip.</li>
 <li>“Already clipped” names the latest clip’s first folder, then “+N”.</li>
 </ul>
 </div>
