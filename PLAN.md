@@ -2,23 +2,29 @@
 
 A self-hosted web clipper: clip full web pages from the browser, add a note, file them in
 folders, and search everything from a website. One server hosts a small, invite-only group; each
-person's clips are private to them.
+person's clips are private to them unless they share a folder or a clip by link.
 
 ## Use cases
 
 1. **Clip a page** (primary input). From the browser extension: saves a full snapshot of the page
    (styles inlined; images, fonts and backgrounds archived as files), so it still renders if the
-   original disappears, plus its readable text for search. While clipping you add a note and pick a folder, or leave it in "No folder".
+   original disappears, plus its readable text for search. While clipping you add a note and pick one or more folders, or leave it in "No folder".
 2. **Search clips** (primary view). The website searches titles, notes, page text and URLs, with
    highlighted snippets. Filter by folder.
 3. **Ad-hoc notes** (secondary). Written on the website, with no web page attached. Searchable
    and themable like clips.
 4. **Research on a subject or project**, e.g. "Trip planning": a folder groups related clips and
-   notes. General clips of interest stay in "No folder".
-5. **Organise**: move clips and notes between folders, edit notes, delete items, rename and
-   delete folders on the website.
+   notes. A clip can be in several folders ("Kitchen" and "For the plumber"). General clips of
+   interest stay in "No folder".
+5. **Organise**: add clips and notes to folders and take them out, edit notes, delete items,
+   rename and delete folders on the website.
 6. **Host friends** (admin): invite people by link, watch space used per person, reset
    passwords, disable or delete accounts, back up the server. The admin can't see their clips.
+7. **Share by link**, e.g. a list of things for a tradesman, or a collection to show a friend:
+   share a folder (it stays live: what you add to the folder appears on the link) or one clip.
+   Whoever has the link sees a read-only copy, can comment, and needs no account. You stay in
+   control: you see every link you've made, when it was last opened, and can revoke it. See
+   [Sharing](#sharing).
 
 ## Architecture
 
@@ -40,8 +46,8 @@ Website (any browser, phone too)  ──cookie─▶  └─ /data volume: users
   users. Item ids are per user. User databases are opened on first use and kept open.
 - **Why not one shared database or Postgres:** separate databases make isolation structural and
   per-user delete/export a folder operation; SQLite copes with a small group in one container.
-  Sharing between users (shared clips, joint collections) stays possible later through a shared
-  database or `ATTACH`, since separation is at the application level.
+  Sharing (see [Sharing](#sharing)) needs no shared database: a share lives in its owner's
+  database, and `users.db` only maps a link to its owner.
 - **Archived files** (images, fonts, backgrounds, video posters) are stored once per user in
   `assets/ab/cd/<id>`, where the id is an HMAC of the content keyed with the user's asset key:
   identical files are deduplicated across that user's clips, and nobody without the key can
@@ -50,7 +56,8 @@ Website (any browser, phone too)  ──cookie─▶  └─ /data volume: users
   `/u/<user>/items/<clip>/page`, so they resolve to `/u/<user>/items/<clip>/asset/<id>`, served
   only for files that clip uses. That route needs no cookie (sandboxed pages can't send it):
   the unguessable fingerprint is the credential. Deleting a clip deletes files no other clip
-  of that user uses.
+  of that user uses. **To change before sharing:** a fingerprint seen once works for ever, so
+  a revoked share could still fetch files this way. See [Sharing](#sharing), "Saved pages".
 - **The viewer shows only the archive.** A saved page's policy blocks every request to other
   sites, so it looks exactly as archived (and viewing it tells no one). Parts that couldn't be
   archived (too big, failed download, video, embedded frames) are recorded with the reason and
@@ -101,12 +108,21 @@ Each user's `clips.db`:
 | Table | Purpose |
 |---|---|
 | `folders` | id, name (unique), description, color, icon (`themes` before schema 3: kept for one release so rollback works, then removed) |
-| `items` | id, kind (`clip` or `note`), folder_id (nullable), title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing (JSON), timestamps |
+| `items` | id, kind (`clip` or `note`), folder_id (nullable; see below), title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing (JSON), timestamps |
+| `item_folders` | which folders an item is in (item_id, folder_id, added_at); no rows = "No folder" |
+| `shares` | a folder or one clip shared by link (see [Sharing](#sharing)) |
+| `share_notes` | the note shown for a clip in one share, instead of your own note |
+| `share_comments` | the comment thread of a share |
 | `assets` | id (keyed content fingerprint), mime, bytes |
 | `item_assets` | which clip uses which archived file, and the URL it came from |
 | `items_fts` | FTS5 index over title, note, url, text |
 
-Deleting a folder moves its items to "No folder"; it never deletes clips.
+Deleting a folder takes its items out of it (those in no other folder end up in "No folder");
+it never deletes clips. It also ends the folder's share, if it has one.
+
+**Several folders per item** (schema 6): `item_folders` is filled from `items.folder_id`.
+`items.folder_id` stays, and the code keeps it set to the item's longest-held folder (or null),
+so the previous release still shows each item in one sensible folder after a rollback.
 
 ## Auth
 
@@ -134,6 +150,10 @@ Deleting a folder moves its items to "No folder"; it never deletes clips.
 | `/?folder=ID` / `/?folder=none` | items in a folder / items in no folder |
 | `/items/:id` | item detail: edit title and note, move folder, delete, view saved page |
 | `/u/:user/items/:id/page` | the saved snapshot (sandboxed; owner only) |
+| `/shares` | your share links: what each shares, created, expires, last opened, new comments; copy, revoke |
+| `/s/:token` | a share: read-only list and reading pane, comments (no account needed) |
+| `/s/:token/items/:id` | one clip of a share in the pane (the whole page on a phone) |
+| `/s/:token/items/:id/page` | its saved snapshot (sandboxed) |
 | `/notes/new` | new ad-hoc note |
 | `/folders` | create, rename, restyle, delete folders |
 | `/settings` | change password, passkeys, extension tokens |
@@ -154,14 +174,15 @@ escaped. The detail page shows the note this way until Edit swaps in the textare
 |---|---|---|
 | POST | `/api/auth/token` | username + password + device name → API token |
 | GET | `/api/me` | check token |
-| GET | `/api/folders` | list folders for the popup |
+| GET | `/api/folders` | list folders for the popup (with whether each is shared) |
 | POST | `/api/folders` | create a folder from the popup |
-| POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file |
+| POST | `/api/clips` | save a clip (multipart): `meta` JSON (`folder_ids`, or the older single `folder_id`, which keeps working for older extensions), `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file |
 
 ## Extension
 
-- **Popup**: page title (editable), folder picker (remembers the last one used, with "No folder"
-  and "New folder…"), note box, Clip button. Shortcut: Alt+Shift+S opens it.
+- **Popup**: page title (editable), folder picker (several can be chosen; remembers the last
+  ones used, with "No folder" and "New folder…"; shared folders are marked), note box, Clip
+  button. Shortcut: Alt+Shift+S opens it.
 - **Capture** (runs in the page on demand, via `activeTab` + `scripting`): runs Readability on a
   copy of the page for title and text; clones the DOM, removes scripts and event handlers,
   makes URLs absolute, fixes lazy-loaded images, and inlines stylesheets. Images, fonts and
@@ -175,6 +196,92 @@ escaped. The detail page shows the note this way until Edit swaps in the textare
   as declarative shadow DOM (shared component styles archived once), except those more than 3
   screens away. Anything left out is reported on the clip with the reason.
 - **Options**: server URL, sign in, sign out.
+
+## Sharing
+
+A share is something the owner makes on purpose and can see and end at any time. Server users
+are trusted not to share foolishly, so there's no admin approval; the admin can turn link
+sharing off for the whole server (`SHARING=off`).
+
+### What can be shared
+
+- **A folder**: the share is live. Adding a clip to the folder puts it on the link; taking it
+  out removes it. This is how a hand-picked list is made: make a folder ("For the plumber"),
+  add clips to it, share it. A shared folder is marked as shared everywhere folders appear
+  (sidebar, chips, pickers), because adding to it publishes.
+- **One clip**: the same view with one entry.
+- A folder or clip has at most one active share. "Shared" is not a stored flag: it means "has a
+  share that isn't revoked or expired". Revoking and sharing again makes a new link, so the old
+  one stays dead.
+
+### Data
+
+In the owner's `clips.db`:
+
+| Table | Columns |
+|---|---|
+| `shares` | id, folder_id or item_id (one of them), token (the link's secret; the owner can copy the link again), title, message, allow_comments, created_at, expires_at (nullable), revoked_at, last_opened_at, comments_seen_at |
+| `share_notes` | share_id, item_id, note: shown on the link instead of the owner's own note |
+| `share_comments` | id, share_id, item_id (nullable: the clip it's about), name, body, created_at |
+
+In `users.db`: `share_links` (token hash, user_id, share_id), to find whose database a link
+belongs to. Written and deleted with the share.
+
+- **Your own note is never shown on a link.** Each clip can have a share note instead, edited
+  from the pane while viewing the shared folder ("Note for this share").
+- Order on the link is the folder's order (newest first). Hand ordering, if wanted later, is a
+  `position` column on `item_folders`.
+- Deleting a clip deletes its share notes and nulls its comments' item_id. Deleting a folder or
+  clip ends its share. Deleting an account deletes its `share_links`. Shares are in the owner's
+  database, so backup, restore and per-user export include them.
+
+### Reading a share safely
+
+Viewing a share runs as its owner (`runAs`), which can see the whole library. So the share
+routes never call the general store functions with values from the request. They go through a
+small, separate module (`store/shares.ts`): `shareByToken`, `shareItems(share)`,
+`shareItem(share, itemId)`, `shareAsset(share, itemId, assetId)`. Each checks that the item is
+in the share (in the shared folder, or the shared clip) and returns only what a share shows.
+
+`last_opened_at` is updated at most once an hour. Share routes are throttled per address.
+
+### The share page (`/s/:token`)
+
+The library's list and reading pane, scoped to the share, read-only:
+- **Banner** across the top: "Shared by Bob · 3 Dec", the share's title and message, and
+  "Archived copies, not the live pages".
+- **List**: the shared clips as standard rows (site icon, title, site, date). No sidebar,
+  search, selection bar or folder column.
+- **Reading pane**: the clip view in a viewer mode: title, site, link to the original, date,
+  share note, saved page or readable text. No editing, folders, delete or export. A
+  one-clip share opens with the pane showing it.
+- **Comments** below the list (a tab on a phone): one thread for the share. A comment can point
+  at a clip: one written while a clip is open in the pane is about that clip (removable), shown
+  as a chip that opens it, and the pane shows "2 comments about this" from the same thread.
+  Name and comment; the name is remembered in the browser. No editing; the owner can delete
+  comments. Limits: 2,000 characters a comment, 500 a share, throttled per address.
+- **Phone**: the list, then the clip as the whole page, with back to the list. A share link is
+  likely to be opened on a phone, so this is designed first, not squeezed down.
+- Expired or revoked links show "This link has ended", with nothing about what was shared.
+
+The owner sees new comments on `/shares` and on the shared folder ("3 new comments").
+
+### Saved pages
+
+A snapshot can't send a cookie, so its archived files are fetched without one. Today the file's
+fingerprint is the credential, and it never expires. Before sharing, the page and its files move
+under a capability in the path:
+- Owner: `/u/:user/items/:id/v/:sig/page`, with files at `…/v/:sig/asset/:id`, where `:sig` is an
+  HMAC of user, clip and an expiry a day ahead, made when the owner opens the clip.
+- Share: `/s/:token/items/:id/page` and `…/asset/:id`, checked against a live share on every
+  request, so revoking cuts off files too.
+
+The old `/u/:user/items/:id/asset/:id` route goes. The print and PDF view use the owner's form.
+Site icons and main pictures in library rows use that route today too; they load from the
+website itself, not the sandbox, so they move to a route that needs the session cookie (and to
+share routes on the share page).
+The snapshot is shown sandboxed, as now, inside the share page, so the banner can't be covered
+or restyled by the clipped page.
 
 ## Hosting
 
@@ -190,6 +297,12 @@ escaped. The detail page shows the note this way until Edit swaps in the textare
 
 1. **Scaffold** (this commit): environment, server, website, auth incl. passkeys, extension.
 2. **Shake-down**: install, create user, clip real pages, tune capture on awkward sites.
-3. **Nice to have**: bulk select/move, clip a text selection only, Markdown in notes, tags,
+3. **Nice to have**: bulk select/move, clip a text selection only, Markdown in notes,
    Firefox build check, plain export (HTML + JSON) for leaving Snaffle entirely, scheduled
    offsite backups, key rotation command, Google sign-in (optional, env-gated).
+4. **Sharing**, in this order, each shippable on its own:
+   1. Several folders per item: schema 6, website (chips, picker, selection bar, folder page)
+      and extension popup, with the artboards updated first.
+   2. Saved pages and files under a capability (see [Sharing](#sharing), "Saved pages").
+   3. Shares: `/shares`, the share page, share notes, `SHARING=off`.
+   4. Comments.
