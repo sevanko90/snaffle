@@ -3,7 +3,7 @@
 Self-hosted web clipper: clip full pages from the browser with a note, file them in folders,
 search everything from a website. One server can host a small group (friends, family): the
 first account is the admin, who invites the others. Everyone's clips are private to them. See
-[ARCHITECTURE.md](ARCHITECTURE.md) for how it works.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
 
 ## Quick start
 

@@ -1,7 +1,7 @@
 # Operations
 
 Part of [ARCHITECTURE.md](../ARCHITECTURE.md). How to install, configure and update is in
-[README.md](../README.md); this is how the server behaves.
+[README.md](../../README.md); this is how the server behaves.
 
 ## Container
 
