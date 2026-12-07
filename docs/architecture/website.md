@@ -37,7 +37,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 - **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,
   then the second and "+N" (hover for the rest) on the next line. Below the title: the search
   snippet when searching, else the note, else the start of the page. A checkbox on each row;
-  ticking any shows the floating **selection bar**: Add to folder, Remove from folder (only the
+  ticking any shows the floating **selection bar**: Add to folder (or to a new one: "New folder…"
+  asks for its name in the bar), Remove from folder (only the
   folders the ticked items are in, with "2 of 3" counts), Delete.
 - **Reading pane** (wide screens, 1100 px and up; a remembered choice): a clip opens beside the
   list, Outlook style, with previous and next. Its links and forms stay in the pane (`hx-boost`),

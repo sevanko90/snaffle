@@ -128,7 +128,8 @@ webRoutes.post('/items/bulk', async (c) => {
   const action = typeof body.action === 'string' ? body.action : '';
   if (ids.length && action === 'delete') deleteItems(ids);
   else if (ids.length && action === 'add') {
-    const folder = parseFolderId(body.add_folder);
+    const name = typeof body.new_folder === 'string' ? body.new_folder.trim().slice(0, 120) : '';
+    const folder = body.add_folder === 'new' ? (name ? createFolder(name).id : null) : parseFolderId(body.add_folder);
     if (folder) addToFolder(ids, folder);
   } else if (ids.length && action === 'remove') {
     const folder = parseFolderId(body.remove_folder);
