@@ -690,7 +690,7 @@ function closePane() {
   if (pane) pane.innerHTML = paneEmpty;
 }
 function reloadList() {
-  // From the search form, so its hx-select-oob updates the count too.
+  // From the search form, so its hx-select-oob updates the count and the sidebar's folders too.
   htmx.ajax('GET', location.pathname + location.search, { source: document.querySelector('form.search'), target: '#results', select: '#results', swap: 'outerHTML' });
 }
 

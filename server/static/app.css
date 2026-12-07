@@ -177,10 +177,13 @@ a.pager-num:hover, a.pager-step:hover { background: var(--hover); color: var(--i
 .selection-bar .bar-delete:hover { color: var(--bar-danger); }
 .selection-bar .bar-clear { width: 34px; padding: 0; background: transparent; }
 .selection-bar .folder-select { position: relative; }
-.selection-bar .folder-select.enhanced + .add-submit, .selection-bar .folder-select.enhanced + .remove-submit { display: none; }
+/* The menus submit by themselves; Add shows only beside a new folder's name. */
+.selection-bar .bar-new-folder[hidden] + .add-submit, .selection-bar .folder-select.enhanced + .remove-submit { display: none; }
 .selection-bar .ts-list { min-width: 260px; }
 .selection-bar .bar-new-folder { width: 200px; height: 34px; border: 0; border-radius: 999px; padding: 0 14px;
-  background: var(--surface); color: var(--ink); font-size: 0.875rem; }
+  background: var(--bar-soft); color: var(--bar-ink); font-size: 0.875rem; }
+.selection-bar .bar-new-folder::placeholder { color: var(--bar-ink); opacity: 0.6; }
+.selection-bar .bar-new-folder:focus { box-shadow: 0 0 0 2px var(--bar-ink); }
 .selection-bar .ts-note { flex: none; color: var(--muted); font-size: 0.8125rem; }
 .selection-bar .ts-list { top: auto; bottom: calc(100% + 10px); color: var(--ink); white-space: normal; }
 /* Note on a clip or note page: reading view with links until Edit is pressed. */
@@ -322,7 +325,7 @@ html:not(.js) .chip-x { display: none; }
 .folder-edit-form h3 { margin: 0; font-size: 1rem; }
 .folder-edit-form p { margin: 0; font-size: 0.875rem; }
 .folder-edit-form .row > input[name=name] { flex: 1; min-width: 0; font-weight: 600; }
-button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 3px 0 var(--danger-soft-ink); }
+button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: var(--surface); box-shadow: 0 3px 0 var(--danger-soft-ink); }
 button.danger-fill:active { box-shadow: none; }
 .look-button { cursor: pointer; border-radius: var(--radius); }
 .look-edit[open] > .card { width: 320px; }

@@ -323,7 +323,8 @@ function FolderHeading({ folder, query, matching }: { folder: NonNullable<HomePr
   );
 }
 
-export function HomePage(props: HomeProps) {
+/** The sidebar's folders, with counts. Live search and pane saves replace it (hx-select-oob). */
+export function FoldersNav(props: Pick<HomeProps, 'folders' | 'total' | 'unfiled' | 'query' | 'folderParam'>) {
   const link = (folder: string) => {
     const p = new URLSearchParams();
     if (folder) p.set('folder', folder);
@@ -332,26 +333,32 @@ export function HomePage(props: HomeProps) {
     return s ? `/?${s}` : '/';
   };
   return (
+    <nav class="folders-nav" id="folders-nav" aria-label="Folders">
+      <a href={link('')} class={props.folderParam === '' ? 'active' : ''} title="Everything">
+        <span class="tile" aria-hidden="true"><Icon name="library" /></span>
+        <span class="name">Everything</span> <span class="count">{props.total}</span>
+      </a>
+      <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''} title="No folder">
+        <span class="tile" aria-hidden="true"><Icon name="inbox" /></span>
+        <span class="name">No folder</span> <span class="count">{props.unfiled}</span>
+      </a>
+      <h2>Folders</h2>
+      {props.folders.map((t) => (
+        <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
+          <Tile folder={t} />
+          <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function HomePage(props: HomeProps) {
+  return (
     <Layout title={props.heading} user={props.user} nav="library">
       <div class="home">
         <aside class="sidebar">
-          <nav class="folders-nav" aria-label="Folders">
-            <a href={link('')} class={props.folderParam === '' ? 'active' : ''} title="Everything">
-              <span class="tile" aria-hidden="true"><Icon name="library" /></span>
-              <span class="name">Everything</span> <span class="count">{props.total}</span>
-            </a>
-            <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''} title="No folder">
-              <span class="tile" aria-hidden="true"><Icon name="inbox" /></span>
-              <span class="name">No folder</span> <span class="count">{props.unfiled}</span>
-            </a>
-            <h2>Folders</h2>
-            {props.folders.map((t) => (
-              <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
-                <Tile folder={t} />
-                <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
-              </a>
-            ))}
-          </nav>
+          <FoldersNav {...props} />
           <details class="new-folder popover">
             <summary class="button dashed">New folder…</summary>
             <NewFolderForm idPrefix="sidebar" />
@@ -381,7 +388,7 @@ export function HomePage(props: HomeProps) {
             hx-get="/"
             hx-target="#results"
             hx-select="#results"
-            hx-select-oob="#list-count"
+            hx-select-oob="#list-count,#folders-nav"
             hx-swap="outerHTML"
             hx-push-url="true"
             hx-trigger="input delay:250ms, submit"
