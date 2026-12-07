@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt';
 // Dev server for `npm run dev` (hot reload). It runs inside the dev container, so it binds to
 // all interfaces there, and the browser on your machine reaches it through the port that
 // docker-compose.yml publishes.
-const devPort = Number(process.env.WXT_DEV_PORT ?? 3000);
+const devPort = Number(process.env.WXT_DEV_PORT ?? 8788);
 // File events don't always cross into the container (common on Windows/WSL2 with the code on
 // the Windows drive). CHOKIDAR_USEPOLLING=true in .env switches every watcher to polling.
 const polling = /^(1|true)$/i.test(process.env.CHOKIDAR_USEPOLLING ?? '');

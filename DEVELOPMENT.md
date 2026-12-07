@@ -61,7 +61,7 @@ Then in Chrome: `chrome://extensions` → turn on **Developer mode** → **Load 
 choose `extension/.output/chrome-mv3-dev` (it shows as "Snaffle (dev)"). Open the extension's
 options, enter `http://localhost:8787` and your login. Keep `ext:dev` running while you work;
 reload the web page you're clipping after content-script changes. The dev server listens on
-port 3000 (`WXT_DEV_PORT`), published by docker-compose.yml.
+port 8788 (`WXT_DEV_PORT`), published by docker-compose.yml.
 
 For a normal build instead (no dev server), run `npm run ext:build` and load
 `extension/.output/chrome-mv3`; after changes, rebuild and click the reload icon on the card.
@@ -70,6 +70,18 @@ For a normal build instead (no dev server), run `npm run ext:build` and load
 on the Windows drive. If saves aren't picked up, set `CHOKIDAR_USEPOLLING=true` in `.env` and
 run `docker compose up -d`. This switches both the server and the extension dev server to
 polling. Keeping the code inside WSL (`\\wsl$\...`) avoids the problem and is faster.
+
+**"Ports are not available" on Windows:** if `docker compose up` fails with
+`bind: An attempt was made to access a socket in a way forbidden by its access permissions`,
+Windows (Hyper-V/WinNAT, used by WSL2 and Docker Desktop) has reserved a block of ports that
+includes one of ours. The blocks are picked at random, often at boot, so it comes and goes. See
+them with `netsh interface ipv4 show excludedportrange protocol=tcp`, then either:
+
+- set `DEV_PORT` or `WXT_DEV_PORT` in `.env` to a port outside those blocks, or
+- in an admin terminal, run `net stop winnat` then `net start winnat` to release them. To stop
+  it coming back, reserve our ports for yourself while WinNAT is stopped (reserved ports stay
+  usable by Docker):
+  `netsh int ipv4 add excludedportrange protocol=tcp startport=8787 numberofports=2`
 
 ## Safari (on a Mac with Xcode)
 
