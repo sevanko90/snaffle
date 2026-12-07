@@ -1,0 +1,60 @@
+# Extension
+
+Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Built with WXT for Chrome, Edge and Safari
+(`extension/`). Entry points: `popup/`, `options/`, `background.ts` (the service worker),
+`capture.content.ts`; the capture itself is `utils/capture.ts`. Building and releasing:
+[DEVELOPMENT.md](../DEVELOPMENT.md).
+
+## Options
+
+A list of servers, each with its own address, sign-in (username, password, device name) and
+token. The first one keeps the storage keys from before there could be several, so old
+sign-ins carry over. With more than one, the popup chooses where clips go.
+
+## Popup
+
+Opened from the toolbar button or Alt+Shift+S.
+- **Server** chooser (with several servers); the server's name opens its website. If the active
+  server isn't signed in, it offers the options page. Clipping Snaffle's own website is refused.
+- **Title** (editable; the cursor starts in the note, since the title is almost always right).
+- **Folder** picker with colours and icons, "No folder" and "New folder…". Remembers the last
+  folder used; clipping a page again starts in the folder its latest clip is in.
+- **"Already clipped"**: if this page was clipped before, says when (and how many times), with a
+  link to open it. Clipping again saves a new copy.
+- **Note**, then **Clip**. A progress bar follows reading, downloading and uploading.
+- **Large files**: if any file is still over 5 MB after shrinking, the popup lists them with a
+  thumbnail and size, unticked; only ticked ones are kept. Closing the popup leaves them out.
+  Rare in practice, since images are shrunk first (see below).
+
+The clip runs in the background worker, so it finishes if the popup closes; the toolbar badge
+shows the result.
+
+## Capture
+
+Runs in the page on demand (`activeTab` + `scripting`):
+- **Text**: Readability on a copy of the page, for title, byline, excerpt and searchable text.
+- **Snapshot**: clones the DOM; removes scripts, event handlers, frames, `<base>` and files
+  other extensions added; makes addresses absolute; fixes lazy-loaded images; keeps carousels and
+  scrolled elements where they were. Stylesheets are inlined; one over 2 KB is stored as a file
+  instead (when the server supports it), so the same stylesheet in many clips is stored once.
+- **Web components** are saved as declarative shadow DOM (`<template shadowrootmode>`), except
+  those more than 3 screens away. Stylesheets shared by many components are archived once.
+  Snaffle never scrolls: an endless feed is saved as far as it had loaded.
+- **Files** (images, fonts, backgrounds, video posters) are downloaded by the background worker,
+  which isn't bound by the page's CORS rules, and uploaded with the clip as separate parts.
+  Fonts the page didn't use aren't kept. Video, audio and embedded frames aren't archived.
+- **Budget**: clips are for what's on screen plus a little either side. Stylesheets and fonts
+  come first, then images nearest the screen first, up to 10 MB per clip; 50 MB per file at
+  most. Large files the user ticks come on top. Anything left out is recorded on the clip with
+  the reason.
+- **Image shrinking**: each image is kept at the size it's shown at, twice over for sharp screens
+  and print (at least 320 px); images the copy can't show (other carousel slides, hidden tabs)
+  get a 480 px copy. JPEG, PNG, WebP and AVIF are shrunk; animated ones aren't. PNGs over 100 KB
+  are re-saved as JPEG (or WebP if transparent; Safari: JPEG on the colour behind) when that at
+  least halves them, so photos shrink and graphics stay PNG.
+- **Main picture**: the product photo or lead image: large, near the top, in the page's content;
+  a carousel's shown slide and the page's `og:image` count for more; logos, banners and anything
+  in the header, navigation or footer don't. Uploaded as is, or as a 160 px copy if over 100 KB
+  (the library shows it small).
+- **Site icon**: the best of the page's declared icons (largest), the Apple touch icon, then
+  `/favicon.ico`; archived with the clip.
