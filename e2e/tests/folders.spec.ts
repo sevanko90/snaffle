@@ -85,6 +85,30 @@ test('the selection bar adds to a folder and removes from one, listing only fold
   expect(await folderIdsOf(page, x)).toEqual([b]);
 });
 
+test('"New folder…" in the selection bar adds the ticked items to a new folder', async ({ page, request }) => {
+  const x = await clip(request, `New one ${tag()}`, []);
+  const y = await clip(request, `New two ${tag()}`, []);
+  const name = `Fresh ${tag()}`;
+  await signIn(page);
+  await page.check(`#item-${x} .item-check`);
+  await page.check(`#item-${y} .item-check`);
+  const add = '#bulk .folder-select:not(.remove-menu)';
+  // Escape goes back to the menu and keeps the ticks.
+  await page.click(`${add} .ts-button`);
+  await page.click(`${add} .ts-option.new`);
+  await expect(page.locator('.bar-new-folder')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.bar-new-folder')).toBeHidden();
+  await expect(page.locator(`#item-${x} .item-check`)).toBeChecked();
+  // A name and Enter: made, and both items are in it.
+  await page.click(`${add} .ts-button`);
+  await page.click(`${add} .ts-option.new`);
+  await page.fill('.bar-new-folder', name);
+  await Promise.all([page.waitForLoadState('load'), page.press('.bar-new-folder', 'Enter')]);
+  await expect(page.locator(`#item-${x} .folder-chip`)).toHaveText(name);
+  await expect(page.locator(`#item-${y} .folder-chip`)).toHaveText(name);
+});
+
 test("deleting a folder from its heading keeps its items, in their other folders or in No folder", async ({ page, request }) => {
   const gone = await folder(request, 'Gone');
   const kept = await folder(request, 'Kept');

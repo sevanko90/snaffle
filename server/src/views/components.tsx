@@ -406,8 +406,11 @@ export function SelectionBar({ folders, back }: { folders: Folder[]; back: strin
           {folders.map((t) => (
             <option value={String(t.id)} data-icon={t.icon} data-color={t.color}>{t.name}</option>
           ))}
+          <option value="new" data-icon="plus" data-color="" data-new="1">New folder…</option>
         </select>
       </div>
+      {/* "New folder…": a name, then Enter adds the ticked items to a new folder (app.js). */}
+      <input name="new_folder" class="bar-new-folder" placeholder="New folder name" aria-label="New folder name, then Enter" autocomplete="off" hidden />
       <button type="submit" name="action" value="add" class="add-submit">Add</button>
       <div class="folder-select remove-menu" data-folder-select="menu" data-menu-icon="folder-minus">
         <select name="remove_folder" aria-label="Remove from folder">

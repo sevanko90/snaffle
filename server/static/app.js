@@ -245,7 +245,7 @@ function enhanceFolderSelect(wrapper) {
 
   const options = [...select.options].map((option, i) => {
     const li = document.createElement('li');
-    li.className = 'ts-option';
+    li.className = option.dataset.new ? 'ts-option new' : 'ts-option';
     li.id = `${listId}-${i}`;
     li.setAttribute('role', 'option');
     li.dataset.value = option.value;
@@ -590,11 +590,43 @@ document.addEventListener('change', (event) => {
     updateSelection();
   } else if (target.classList?.contains('item-check')) {
     updateSelection();
+  } else if (target.closest?.('#bulk') && target.name === 'add_folder' && target.value === 'new') {
+    // "New folder…": ask for its name in the bar.
+    showBarNewFolder(target.form, true);
   } else if (target.closest?.('#bulk') && (target.name === 'add_folder' || target.name === 'remove_folder')) {
     // Chose a folder in "Add to folder" or "Remove from folder": do it straight away.
     const bar = target.form;
     bar.requestSubmit(bar.querySelector(target.name === 'add_folder' ? '.add-submit' : '.remove-submit'));
   }
+});
+function showBarNewFolder(bar, show) {
+  const input = bar.querySelector('.bar-new-folder');
+  const menu = bar.querySelector('[name=add_folder]').closest('.folder-select');
+  input.hidden = !show;
+  menu.hidden = show;
+  if (show) {
+    input.value = '';
+    input.focus();
+  } else {
+    bar.querySelector('[name=add_folder]').selectedIndex = -1;
+    menu.querySelector('.ts-button')?.focus();
+  }
+}
+document.addEventListener('keydown', (event) => {
+  const input = event.target;
+  if (!input.classList?.contains('bar-new-folder')) return;
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    if (input.value.trim()) input.form.requestSubmit(input.form.querySelector('.add-submit'));
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopImmediatePropagation(); // back to the menu, keeping the ticks
+    showBarNewFolder(input.form, false);
+  }
+});
+document.addEventListener('focusout', (event) => {
+  const input = event.target;
+  if (input.classList?.contains('bar-new-folder') && !input.hidden && !input.value.trim()) showBarNewFolder(input.form, false);
 });
 document.addEventListener('click', (event) => {
   if (!event.target.closest?.('[data-clear-selection]')) return;
