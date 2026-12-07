@@ -1,0 +1,71 @@
+# Security
+
+Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/crypto.ts`, `server/src/auth/`,
+`server/src/app.ts` (headers), `server/src/routes/web.tsx` (saved pages and files).
+
+## Encryption at rest
+
+One secret, `ENCRYPTION_KEY` (the server key), protects everything:
+- `users.db` is keyed with the server key directly.
+- Each user has a random secret, stored in `users.db` wrapped (AES-256-GCM) with a key derived
+  from the server key. It keys their database, and keys derived from it (HKDF) encrypt their
+  saved pages and archived files and fingerprint those files.
+- Databases and their WAL use SQLite3 Multiple Ciphers (ChaCha20-Poly1305, via
+  `better-sqlite3-multiple-ciphers`, so FTS5 search still works). Pages and files use
+  AES-256-GCM. SQLite temp files are kept in memory.
+
+So one key unlocks the whole server (backups, restore), while each user's data has its own keys:
+files can't be mixed between users, and per-user export or re-keying stays possible. This was
+chosen over password-locked per-user keys, which would block admin password resets and future
+sharing; the server key holder can decrypt everything. Losing the key means losing the data.
+
+- **First start without a key**: the server creates one in memory and shows it on the setup page
+  (after the setup code). The owner adds it to the host's settings. Until then a restart
+  can't read the data, so the server starts locked (see [operations.md](operations.md)).
+- `REPLACE_ME` (the value in `deploy/.env.example`) counts as no key. Keys under 32 characters
+  are refused, and the development key is refused when `PUBLIC_URL` is HTTPS.
+- Backup manifests carry a short fingerprint of the key, to explain a mismatch on restore.
+
+Protects against volume snapshots, disk access at the host and leaked backups. Not against
+someone controlling the running server, which must decrypt to search and display.
+
+## Signing in
+
+- **First-run setup**: while no account exists, every page redirects to `/setup`, which creates
+  the admin account. It first asks for a one-time code printed in the server log, so whoever
+  reaches a fresh server first can't claim it. Setup can instead restore a backup.
+- **Passwords**: scrypt. Sign-in is throttled: after 8 failures for an address or a username
+  within 15 minutes, further attempts are refused until the window passes.
+- **Invite-only sign-up**: the admin creates a link (`/invite/<token>`, single use, 7 days); the
+  invite is used up in the same transaction that creates the account.
+- **Forgotten passwords**: the admin makes a reset link (`/reset/<token>`, single use, 24 hours),
+  or uses the command-line tool (`create-user`, `set-password`).
+- **Disabling** an account deletes its sessions and extension tokens and blocks sign-in.
+- **Passkeys** via `@simplewebauthn/server` and the browser's WebAuthn JSON helpers. No identity
+  provider: the server is its own relying party, so it needs HTTPS and a stable hostname
+  (`localhost` works for development). Added from Settings after a password sign-in.
+- **Extension**: signs in once with username and password and receives a per-device API token
+  (Bearer). Tokens are listed and revocable in Settings; signing out in the extension revokes it.
+- **Session cookie**: HttpOnly, SameSite=Lax, Secure when `PUBLIC_URL` is HTTPS, 30 days. Every
+  form post has its Origin checked. Forms also work over plain HTTP at a network address (a
+  NAS on the home network).
+
+## Saved pages are untrusted HTML
+
+- Scripts and event handlers are removed at capture, and pages are served with a
+  `Content-Security-Policy: sandbox` header, so nothing in a clipped page can run as the website.
+  The policy allows only what was archived: nothing loads from the original site.
+  `Referrer-Policy: no-referrer`.
+- The page is served at `/u/<user>/items/<clip>/page`, owner only, so its `asset/<id>` addresses
+  resolve to `/u/<user>/items/<clip>/asset/<id>`. That route is mounted before the sign-in check
+  and needs no cookie, because the sandboxed page (an opaque origin) can't send one: the
+  unguessable fingerprint is the credential, and it's served only for a file that clip uses.
+  The library's site icons and main pictures load from the same route.
+- Archived files are untrusted too (an SVG can contain scripts): served with their own sandbox
+  policy and `nosniff`.
+- The "page as saved" export runs one script, Snaffle's own, pinned by its hash in the page's
+  policy; anything in the snapshot still can't run.
+
+## Crawlers
+
+`robots.txt` disallows everything and every response carries `X-Robots-Tag: noindex, nofollow, noarchive, noai, noimageai`.
