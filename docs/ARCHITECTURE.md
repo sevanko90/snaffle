@@ -56,10 +56,14 @@ Website (any browser, phone too)  ──cookie─▶  └─ /data volume: users
   the data code only ever sees that user's database, keys and folders, so a missing filter can't
   leak data between users. Item ids are per user. User databases are opened on first use and
   kept open. See [data-model.md](architecture/data-model.md).
-- **Why not one shared database or Postgres:** separate databases make isolation structural and
-  per-user delete/export a folder operation; SQLite copes with a small group in one container.
-  Separation is at the application level (one server key unlocks everything, see
-  [security.md](architecture/security.md)), so sharing between users stays possible.
+- **Why SQLite, not Postgres:** Postgres is too heavy for the job. It's another service to run,
+  configure and back up, it makes cloud hosting harder (a second container, or a paid managed
+  database, where now one container and one volume will do), and nothing needs it: a small group's
+  clips are a modest amount of data, well within what SQLite handles in one process.
+- **Why a database per user, not one shared one:** separate databases make isolation structural
+  and per-user delete/export a folder operation. Separation is at the application level (one
+  server key unlocks everything, see [security.md](architecture/security.md)), so sharing between
+  users stays possible.
 - **The viewer shows only the archive.** A saved page is untrusted HTML served in a sandbox, and
   its policy blocks every request to other sites, so it looks exactly as archived (and viewing
   it tells no one). Parts that couldn't be archived (too big, failed download, video, embedded
