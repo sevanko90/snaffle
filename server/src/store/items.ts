@@ -31,13 +31,15 @@ export type Item = {
 
 export type MissingAsset = { url: string; reason: string };
 
+/** A folder as an item shows it. */
+export type FolderRef = { id: number; name: string; color: string; icon: string };
+
 export type ItemSummary = Pick<
   Item,
-  'id' | 'kind' | 'folder_id' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'icon_asset' | 'hero_asset' | 'created_at'
+  'id' | 'kind' | 'title' | 'url' | 'site_name' | 'excerpt' | 'note' | 'icon_asset' | 'hero_asset' | 'created_at'
 > & {
-  folder_name: string | null;
-  folder_color: string | null;
-  folder_icon: string | null;
+  /** The item's folders, the one it has been in longest first. */
+  folders: FolderRef[];
   /** Search snippet with matches wrapped in \u0001 ... \u0002 (escape, then highlight). */
   snippet: string | null;
   /** Roughly how many words the whole note has (the summary carries only its start). */
@@ -82,9 +84,9 @@ export function toFtsQuery(input: string): string | null {
 
 function folderClause(folder: FolderFilter, params: (string | number)[]) {
   if (folder === undefined) return '';
-  if (folder === null) return ' AND i.folder_id IS NULL';
+  if (folder === null) return ' AND NOT EXISTS (SELECT 1 FROM item_folders x WHERE x.item_id = i.id)';
   params.push(folder);
-  return ' AND i.folder_id = ?';
+  return ' AND i.id IN (SELECT item_id FROM item_folders WHERE folder_id = ?)';
 }
 
 function kindClause(kind: ItemKind | undefined, params: (string | number)[]) {
@@ -101,7 +103,14 @@ const WORDS = (col: string) => {
   return `CASE WHEN trim(coalesce(${col}, '')) = '' THEN 0 ELSE length(${x}) - length(replace(${x}, ' ', '')) + 1 END`;
 };
 
-const SUMMARY_COLUMNS = `i.id, i.kind, i.folder_id, t.name AS folder_name, t.color AS folder_color, t.icon AS folder_icon, i.title, i.url, i.site_name,
+/** An item's folders as JSON, in the order FOLDER_ORDER gives (read with parseFolders). */
+const FOLDERS_JSON = (itemId: string) => `(SELECT json_group_array(json_object('id', id, 'name', name, 'color', color, 'icon', icon))
+  FROM (SELECT f.id, f.name, f.color, f.icon FROM item_folders x JOIN folders f ON f.id = x.folder_id
+        WHERE x.item_id = ${itemId} ORDER BY x.added_at, x.folder_id))`;
+
+const parseFolders = (json: string | null): FolderRef[] => (json ? (JSON.parse(json) as FolderRef[]) : []);
+
+const SUMMARY_COLUMNS = `i.id, i.kind, ${FOLDERS_JSON('i.id')} AS folders, i.title, i.url, i.site_name,
   i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.hero_asset, i.created_at,
   ${WORDS('i.note')} AS note_words`;
 
@@ -118,12 +127,10 @@ export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMor
     params.push(fts);
     from = `FROM items_fts f
            JOIN items i ON i.id = f.rowid
-           LEFT JOIN folders t ON t.id = i.folder_id
            WHERE items_fts MATCH ?`;
     order = ' ORDER BY bm25(items_fts, 10.0, 5.0, 2.0, 1.0)';
   } else {
-    from = `FROM items i LEFT JOIN folders t ON t.id = i.folder_id
-           WHERE 1 = 1`;
+    from = `FROM items i WHERE 1 = 1`;
     order = ' ORDER BY i.created_at DESC, i.id DESC';
   }
   from += folderClause(opts.folder, params) + kindClause(opts.kind, params);
@@ -131,12 +138,15 @@ export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMor
   const sql = `SELECT ${SUMMARY_COLUMNS}, ${snippet} AS snippet ${from}${order} LIMIT ? OFFSET ?`;
 
   const total = (udb().prepare(`SELECT count(*) AS n ${from}`).get(...params) as { n: number }).n;
-  const rows = udb().prepare(sql).all(...params, limit + 1, offset) as ItemSummary[];
-  return { items: rows.slice(0, limit), hasMore: rows.length > limit, total };
+  const rows = udb().prepare(sql).all(...params, limit + 1, offset) as (Omit<ItemSummary, 'folders'> & { folders: string })[];
+  const items = rows.slice(0, limit).map((r) => ({ ...r, folders: parseFolders(r.folders) }));
+  return { items, hasMore: rows.length > limit, total };
 }
 
 export function countUnfiled(): number {
-  return (udb().prepare('SELECT count(*) AS n FROM items WHERE folder_id IS NULL').get() as { n: number }).n;
+  return (
+    udb().prepare('SELECT count(*) AS n FROM items i WHERE NOT EXISTS (SELECT 1 FROM item_folders x WHERE x.item_id = i.id)').get() as { n: number }
+  ).n;
 }
 
 export function countAll(): number {
@@ -147,13 +157,84 @@ export function getItem(id: number): Item | undefined {
   return udb().prepare('SELECT * FROM items WHERE id = ?').get(id) as Item | undefined;
 }
 
+/** The item's folders, the one it has been in longest first. */
+export function itemFolders(id: number): FolderRef[] {
+  return parseFolders((udb().prepare(`SELECT ${FOLDERS_JSON('?')} AS j`).get(id) as { j: string }).j);
+}
+
+/** The ids that name folders, without repeats, in the order given. */
+function existingFolders(ids: readonly (number | null | undefined)[]): number[] {
+  const has = udb().prepare('SELECT 1 FROM folders WHERE id = ?');
+  return [...new Set(ids)].filter((id): id is number => typeof id === 'number' && !!has.get(id));
+}
+
+/** Keeps items.folder_id (read by the previous release) on the folder each item has been in longest. */
+function syncFolderColumn(ids: readonly number[]) {
+  const stmt = udb().prepare(
+    `UPDATE items SET folder_id = (SELECT folder_id FROM item_folders WHERE item_id = items.id ORDER BY added_at, folder_id LIMIT 1)
+     WHERE id = ?`,
+  );
+  for (const id of ids) stmt.run(id);
+}
+
+function linkFolders(itemId: number, folderIds: readonly number[]) {
+  // One after another, so the order chosen is the order kept (added_at is in whole seconds).
+  const now = Math.floor(Date.now() / 1000);
+  const add = udb().prepare('INSERT OR IGNORE INTO item_folders (item_id, folder_id, added_at) VALUES (?, ?, ?)');
+  folderIds.forEach((f, n) => add.run(itemId, f, now + n));
+}
+
+/** Puts an item in exactly these folders (none: "No folder"). Folders it stays in keep their place. */
+export function setItemFolders(id: number, folderIds: readonly number[]) {
+  const keep = existingFolders(folderIds);
+  tx(() => {
+    const current = (udb().prepare('SELECT folder_id FROM item_folders WHERE item_id = ?').all(id) as { folder_id: number }[]).map((r) => r.folder_id);
+    const drop = udb().prepare('DELETE FROM item_folders WHERE item_id = ? AND folder_id = ?');
+    for (const f of current) if (!keep.includes(f)) drop.run(id, f);
+    linkFolders(id, keep.filter((f) => !current.includes(f)));
+    syncFolderColumn([id]);
+    udb().prepare('UPDATE items SET updated_at = unixepoch() WHERE id = ?').run(id);
+  });
+}
+
+/** Adds the items to a folder (they keep their other folders). */
+export function addToFolder(ids: readonly number[], folderId: number) {
+  if (!existingFolders([folderId]).length) return;
+  tx(() => {
+    for (const id of ids) if (getItem(id)) linkFolders(id, [folderId]);
+    syncFolderColumn(ids);
+  });
+}
+
+/** Takes the items out of a folder (they keep their other folders). */
+export function removeFromFolder(ids: readonly number[], folderId: number) {
+  tx(() => {
+    const drop = udb().prepare('DELETE FROM item_folders WHERE item_id = ? AND folder_id = ?');
+    for (const id of ids) drop.run(id, folderId);
+    syncFolderColumn(ids);
+  });
+}
+
+/** For "Remove from folder": the folders the items are in, with how many of them each holds. */
+export function foldersOfItems(ids: readonly number[]): (FolderRef & { count: number })[] {
+  if (!ids.length) return [];
+  return udb()
+    .prepare(
+      `SELECT f.id, f.name, f.color, f.icon, count(*) AS count
+       FROM item_folders x JOIN folders f ON f.id = x.folder_id
+       WHERE x.item_id IN (SELECT value FROM json_each(?))
+       GROUP BY f.id ORDER BY f.name COLLATE NOCASE`,
+    )
+    .all(JSON.stringify(ids)) as (FolderRef & { count: number })[];
+}
+
 export type UploadedAsset = { ref: string; url: string; mime: string; content: Buffer };
 
 export type NewClip = {
   url: string;
   title: string;
   note?: string;
-  folderId?: number | null;
+  folderIds?: number[];
   siteName?: string | null;
   byline?: string | null;
   excerpt?: string | null;
@@ -209,13 +290,14 @@ export function createClip(clip: NewClip): number {
   const page = html ? savePage(html) : null;
   try {
     return tx(() => {
+      const folderIds = existingFolders(clip.folderIds ?? []);
       const { lastInsertRowid } = udb()
         .prepare(
           `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset, hero_asset)
            VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
-          clip.folderId ?? null,
+          folderIds[0] ?? null,
           clip.title.trim() || clip.url,
           clip.note?.trim() ?? '',
           clip.url,
@@ -231,6 +313,7 @@ export function createClip(clip: NewClip): number {
           heroAsset,
         );
       const id = Number(lastInsertRowid);
+      linkFolders(id, folderIds);
       const link = udb().prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');
       for (const a of byRef.values()) link.run(id, a.id, a.url.slice(0, 4096));
       return id;
@@ -256,11 +339,16 @@ export function itemAssetStats(itemId: number): { count: number; bytes: number }
     .get(itemId) as { count: number; bytes: number };
 }
 
-export function createNote(note: { title: string; note: string; folderId?: number | null }): number {
-  const { lastInsertRowid } = udb()
-    .prepare(`INSERT INTO items (kind, folder_id, title, note) VALUES ('note', ?, ?, ?)`)
-    .run(note.folderId ?? null, note.title.trim() || 'Untitled note', note.note);
-  return Number(lastInsertRowid);
+export function createNote(note: { title: string; note: string; folderIds?: number[] }): number {
+  return tx(() => {
+    const folderIds = existingFolders(note.folderIds ?? []);
+    const { lastInsertRowid } = udb()
+      .prepare(`INSERT INTO items (kind, folder_id, title, note) VALUES ('note', ?, ?, ?)`)
+      .run(folderIds[0] ?? null, note.title.trim() || 'Untitled note', note.note);
+    const id = Number(lastInsertRowid);
+    linkFolders(id, folderIds);
+    return id;
+  });
 }
 
 export function updateItem(id: number, fields: { title: string; note: string }) {
@@ -269,13 +357,6 @@ export function updateItem(id: number, fields: { title: string; note: string }) 
     fields.note,
     id,
   );
-}
-
-export function moveItems(ids: number[], folderId: number | null) {
-  tx(() => {
-    const stmt = udb().prepare('UPDATE items SET folder_id = ?, updated_at = unixepoch() WHERE id = ?');
-    for (const id of ids) stmt.run(folderId, id);
-  });
 }
 
 export function deleteItems(ids: number[]) {
@@ -307,17 +388,17 @@ export function findClipsOfUrl(url: string, limit = 5) {
   if (!key) return { count: 0, clips: [] };
   // The url index narrows it to addresses starting with the page's path; keys decide.
   const range = udb().prepare(
-    `SELECT i.id, i.url, i.created_at, f.id AS folder_id, f.name AS folder_name, f.color AS folder_color, f.icon AS folder_icon
-     FROM items i LEFT JOIN folders f ON f.id = i.folder_id
+    `SELECT i.id, i.url, i.created_at, ${FOLDERS_JSON('i.id')} AS folders
+     FROM items i
      WHERE i.kind = 'clip' AND i.url >= ? AND i.url < ?`,
   );
   const seen = new Set<number>();
-  const matches: { id: number; created_at: number; folder_id: number | null; folder_name: string | null; folder_color: string | null; folder_icon: string | null }[] = [];
+  const matches: { id: number; created_at: number; folders: FolderRef[] }[] = [];
   for (const prefix of urlPrefixes(url)) {
-    for (const r of range.all(prefix, `${prefix}\uffff`) as (typeof matches[number] & { url: string })[]) {
+    for (const r of range.all(prefix, `${prefix}\uffff`) as { id: number; url: string; created_at: number; folders: string }[]) {
       if (seen.has(r.id) || urlKey(r.url) !== key) continue;
       seen.add(r.id);
-      matches.push(r);
+      matches.push({ id: r.id, created_at: r.created_at, folders: parseFolders(r.folders) });
     }
   }
   matches.sort((a, b) => b.created_at - a.created_at || b.id - a.id);

@@ -24,8 +24,10 @@ document.addEventListener('click', (event) => {
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 });
 
-// Clip and note pages: Save and Cancel show once something is changed; choosing a folder saves.
+// Clip and note pages: Save and Cancel show once something is changed.
 document.addEventListener('input', (event) => {
+  // (Folders save themselves when their list closes.)
+  if (event.target.closest?.('.folder-picker')) return;
   event.target.closest?.('.clip-head-form')?.classList.add('dirty');
 });
 document.addEventListener('change', (event) => {
@@ -252,7 +254,9 @@ function enhanceFolderSelect(wrapper) {
     name.textContent = option.textContent.trim();
     const check = icon('check');
     check.classList.add('ts-check');
-    li.append(tile(option.dataset.color, option.dataset.icon), name, check);
+    const note = document.createElement('span');
+    note.className = 'ts-note';
+    li.append(tile(option.dataset.color, option.dataset.icon), name, note, check);
     li.addEventListener('click', () => choose(i));
     list.append(li);
     return li;
@@ -275,8 +279,20 @@ function enhanceFolderSelect(wrapper) {
     button.replaceChildren(tile(option.dataset.color, option.dataset.icon), current, icon('chevron-down'));
     options.forEach((li, i) => li.setAttribute('aria-selected', String(i === select.selectedIndex)));
   }
-  function setActive(i) {
-    active = Math.max(0, Math.min(options.length - 1, i));
+  // Options can be hidden (and given a note) while the page runs: call wrapper.refresh() after.
+  wrapper.refresh = () => {
+    options.forEach((li, i) => {
+      li.hidden = select.options[i].hidden;
+      li.querySelector('.ts-note').textContent = select.options[i].dataset.note || '';
+    });
+  };
+  function setActive(i, step = 1) {
+    const shown = (j) => j >= 0 && j < options.length && !options[j].hidden;
+    let j = Math.max(0, Math.min(options.length - 1, i));
+    while (j >= 0 && j < options.length && !shown(j)) j += step;
+    if (!shown(j)) j = options.findIndex((li) => !li.hidden);
+    if (j < 0) return;
+    active = j;
     options.forEach((li, j) => li.classList.toggle('active', j === active));
     button.setAttribute('aria-activedescendant', options[active].id);
     options[active].scrollIntoView({ block: 'nearest' });
@@ -306,13 +322,14 @@ function enhanceFolderSelect(wrapper) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!isOpen) return open();
-      setActive(active + (event.key === 'ArrowDown' ? 1 : -1));
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive(active + step, step);
     } else if (event.key === 'Home' && isOpen) {
       event.preventDefault();
       setActive(0);
     } else if (event.key === 'End' && isOpen) {
       event.preventDefault();
-      setActive(options.length - 1);
+      setActive(options.length - 1, -1);
     } else if ((event.key === 'Enter' || event.key === ' ') && isOpen) {
       event.preventDefault();
       choose(active);
@@ -384,6 +401,105 @@ document.addEventListener('toggle', (event) => {
   }
 }, true);
 
+// --- choosing folders (FolderPicker): ticking a box keeps the list open; clicking a folder's name
+// ticks it and closes the list. The chips follow the boxes; × takes a folder off. On the clip page
+// (data-folder-picker="save") a change is saved when the list closes, or straight away for ×.
+
+function renderPicked(picker) {
+  const chips = picker.querySelector('.fp-chips');
+  const boxes = [...picker.querySelectorAll('input[name=folders]:checked')];
+  if (!boxes.length) {
+    const none = document.createElement('span');
+    none.className = 'muted fp-none';
+    none.textContent = 'No folder';
+    chips.replaceChildren(none);
+    return;
+  }
+  chips.replaceChildren(...boxes.map((box) => {
+    const chip = document.createElement('span');
+    chip.className = 'folder-chip picked';
+    chip.dataset.folder = box.value;
+    const name = document.createElement('span');
+    name.textContent = box.dataset.name;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'chip-x';
+    x.title = 'Take out of this folder';
+    x.setAttribute('aria-label', `Take out of ${box.dataset.name}`);
+    x.append(icon('x', 12));
+    chip.append(tile(box.dataset.color, box.dataset.icon, 'sm'), name, x);
+    return chip;
+  }));
+}
+function pickerState(picker) {
+  return [...picker.querySelectorAll('input[name=folders]:checked')].map((b) => b.value).join(' ');
+}
+function savePicker(picker) {
+  if (picker.dataset.folderPicker !== 'save') return;
+  if (pickerState(picker) === picker.dataset.saved) return;
+  picker.dataset.saved = pickerState(picker);
+  picker.closest('form')?.requestSubmit();
+}
+function initPickers(root) {
+  root.querySelectorAll('[data-folder-picker]').forEach((picker) => {
+    if (picker.dataset.ready) return;
+    picker.dataset.ready = '1';
+    picker.dataset.saved = pickerState(picker);
+    const details = picker.querySelector('details');
+    details.addEventListener('toggle', () => {
+      if (details.open) picker.querySelector('input[name=folders]')?.focus();
+      else savePicker(picker);
+    });
+  });
+}
+document.addEventListener('click', (event) => {
+  const x = event.target.closest?.('.folder-picker .chip-x');
+  if (x) {
+    const picker = x.closest('.folder-picker');
+    const box = picker.querySelector(`input[name=folders][value="${x.closest('.picked').dataset.folder}"]`);
+    if (box) box.checked = false;
+    renderPicked(picker);
+    savePicker(picker);
+    return;
+  }
+  const name = event.target.closest?.('.folder-picker .fp-name');
+  if (name) {
+    // The label ticks the box; then close the list (after the change is seen).
+    const details = name.closest('details');
+    setTimeout(() => (details.open = false));
+  }
+});
+document.addEventListener('change', (event) => {
+  const box = event.target;
+  if (box.name !== 'folders' || !box.closest?.('.folder-picker')) return;
+  renderPicked(box.closest('.folder-picker'));
+});
+// "New folder…" in the list: Enter saves the form with it (the server creates it and adds it).
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.target.name !== 'new_folder' || !event.target.value.trim()) return;
+  event.preventDefault();
+  event.target.form?.requestSubmit();
+});
+
+// Edit folder: "Delete folder" asks inside the popover first, saying what happens to the items.
+document.addEventListener('click', (event) => {
+  const ask = event.target.closest?.('[data-ask-delete]');
+  const cancel = event.target.closest?.('[data-cancel-delete]');
+  if (!ask && !cancel) return;
+  event.preventDefault();
+  const form = (ask || cancel).closest('form');
+  form.querySelector('.edit-step').hidden = !!ask;
+  form.querySelector('.delete-step').hidden = !ask;
+  form.querySelector(ask ? '.delete-step [type=submit]' : '[data-ask-delete]')?.focus();
+});
+document.addEventListener('toggle', (event) => {
+  const d = event.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('folder-edit') || d.open) return;
+  // Closed: next time it opens on the fields again.
+  d.querySelector('.edit-step').hidden = false;
+  d.querySelector('.delete-step').hidden = true;
+}, true);
+
 // --- saved-page preview: show the page as it looks on a laptop, scaled to fit the card ---------
 // Sites are responsive, so a card-width frame would get their tablet layout. On wide screens the
 // frame renders at desktop width and is scaled down; on narrow ones (phones) it renders at the
@@ -418,6 +534,7 @@ function initSnapshots(root) {
 function enhance(root) {
   root.querySelectorAll('[data-folder-select]').forEach(enhanceFolderSelect);
   initLookPickers(root);
+  initPickers(root);
   initSnapshots(root);
 }
 enhance(document);
@@ -443,6 +560,22 @@ function updateSelection() {
   bar.querySelector('.selection-count').textContent = `${n} selected`;
   bar.querySelector('.bar-delete').dataset.confirm =
     `Delete ${n === 1 ? 'this clip or note' : `these ${n} clips and notes`}? This can't be undone.`;
+  // "Remove from folder" lists only the folders the ticked items are in, with how many of them.
+  const counts = new Map();
+  for (const b of boxes) {
+    if (!b.checked) continue;
+    for (const id of (b.closest('.item')?.dataset.folders || '').split(' ').filter(Boolean)) counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  const remove = bar.querySelector('.remove-menu');
+  if (remove) {
+    for (const option of remove.querySelector('select').options) {
+      const c = counts.get(option.value) || 0;
+      option.hidden = c === 0;
+      option.dataset.note = n > 1 && c ? `${c} of ${n}` : '';
+    }
+    remove.refresh?.();
+    remove.hidden = counts.size === 0;
+  }
   const all = document.querySelector('.select-page');
   if (all) {
     all.checked = n > 0 && n === boxes.length;
@@ -456,10 +589,10 @@ document.addEventListener('change', (event) => {
     updateSelection();
   } else if (target.classList?.contains('item-check')) {
     updateSelection();
-  } else if (target.closest?.('#bulk') && target.name === 'folder') {
-    // Chose a folder in "Move to folder": move straight away.
+  } else if (target.closest?.('#bulk') && (target.name === 'add_folder' || target.name === 'remove_folder')) {
+    // Chose a folder in "Add to folder" or "Remove from folder": do it straight away.
     const bar = target.form;
-    bar.requestSubmit(bar.querySelector('.move-submit'));
+    bar.requestSubmit(bar.querySelector(target.name === 'add_folder' ? '.add-submit' : '.remove-submit'));
   }
 });
 document.addEventListener('click', (event) => {
