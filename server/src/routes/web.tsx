@@ -31,7 +31,7 @@ import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
-import { ClipDetails, ClipView, PaneEmpty, ListCount, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
+import { ClipDetails, ClipView, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
@@ -95,6 +95,7 @@ webRoutes.get('/', (c) => {
     return c.html(
       <>
         <ListCount query={p.q} matching={list.matching} />
+        <FoldersNav folders={folders} total={countAll()} unfiled={countUnfiled()} query={p.q} folderParam={p.folderParam} />
         <Results matchedFolders={matchedFolders} query={p.q} {...list} />
       </>,
     );
