@@ -269,7 +269,7 @@ function FolderHeading({ folder, query, matching }: { folder: NonNullable<HomePr
         <ListCount query={query} matching={matching} />
       </div>
       <details class="popover folder-edit">
-        <summary class="button small quiet" aria-label="Edit folder" title="Edit folder">
+        <summary class="button small" aria-label="Edit folder" title="Edit folder">
           <Icon name="pencil" size={15} />
           <span class="label">Edit folder</span>
         </summary>
@@ -376,7 +376,7 @@ export function HomePage(props: HomeProps) {
               </div>
             )}
             {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
-            <button type="button" class="small quiet pane-toggle" aria-pressed="false" hidden>
+            <button type="button" class="small pane-toggle" aria-pressed="false" hidden>
               <Icon name="panel-right" />
               Reading pane
             </button>
