@@ -38,7 +38,11 @@ apiRoutes.use('/*', async (c, next) => {
 
 // features: what the extension may rely on. "stylesheet-files": stylesheets sent as files may
 // refer to the clip's other files (fonts, images), which the server resolves (Server 0.2.9).
-apiRoutes.get('/me', (c) => c.json({ username: c.var.user.username, version: VERSION, features: ['stylesheet-files'] }));
+// "several-folders": a clip can be saved into several folders (meta.folderIds), and earlier clips
+// list theirs (folders) (Server 0.3.0).
+apiRoutes.get('/me', (c) =>
+  c.json({ username: c.var.user.username, version: VERSION, features: ['stylesheet-files', 'several-folders'] }),
+);
 
 apiRoutes.post('/auth/logout', (c) => {
   const token = (c.req.header('Authorization') ?? '').slice(7).trim();
@@ -68,7 +72,8 @@ apiRoutes.get('/clips', (c) => {
     id: r.id,
     url: `${config.origin}/items/${r.id}`,
     createdAt: r.created_at,
-    folder: r.folder_name ? { id: r.folder_id, name: r.folder_name, color: r.folder_color, icon: r.folder_icon } : null,
+    folders: r.folders,
+    folder: r.folders[0] ?? null, // the one folder, for extensions before 0.4.0
   }));
   return c.json({ count: found.count, clips });
 });
@@ -118,9 +123,12 @@ apiRoutes.post(
     const url = cleanUrl(str(meta.url, 4096));
     if (!/^https?:\/\//i.test(url)) return c.json({ error: 'Only http and https pages can be clipped.' }, 400);
 
-    let folderId = parseFolderId(meta.folderId);
+    // folderIds (from Extension 0.4.0), or the one folderId of older extensions.
+    const folderIds = (Array.isArray(meta.folderIds) ? meta.folderIds.slice(0, 200) : [meta.folderId])
+      .map(parseFolderId)
+      .filter((id): id is number => id !== null);
     const newFolder = str(meta.newFolder, 120).trim();
-    if (newFolder) folderId = createFolder(newFolder).id;
+    if (newFolder) folderIds.push(createFolder(newFolder).id);
 
     const missing: MissingAsset[] = (Array.isArray(meta.missing) ? (meta.missing as Record<string, unknown>[]) : [])
       .slice(0, 500)
@@ -130,7 +138,7 @@ apiRoutes.post(
       url,
       title: str(meta.title, 500),
       note: str(meta.note, 100_000),
-      folderId,
+      folderIds,
       siteName: str(meta.siteName, 200) || null,
       byline: str(meta.byline, 200) || null,
       excerpt: str(meta.excerpt, 1000) || null,

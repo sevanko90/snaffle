@@ -114,6 +114,24 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE items ADD COLUMN hero_asset TEXT;
   `,
+  // 6: an item can be in several folders. item_folders is the list; items.folder_id stays as a copy
+  // of the folder the item has been in longest (or null), so the previous release still runs on
+  // this database. A clip that release saves into a folder is listed here by the trigger; folder
+  // changes it makes are not seen once this release runs again.
+  `
+  CREATE TABLE item_folders (
+    item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    added_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (item_id, folder_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX item_folders_folder ON item_folders(folder_id, item_id);
+  INSERT INTO item_folders (item_id, folder_id, added_at)
+    SELECT id, folder_id, created_at FROM items WHERE folder_id IS NOT NULL;
+  CREATE TRIGGER items_folder_ai AFTER INSERT ON items WHEN new.folder_id IS NOT NULL BEGIN
+    INSERT OR IGNORE INTO item_folders (item_id, folder_id) VALUES (new.id, new.folder_id);
+  END;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

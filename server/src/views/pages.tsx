@@ -1,9 +1,9 @@
-import type { Item, ItemSummary } from '../store/items.ts';
+import type { FolderRef, Item, ItemSummary } from '../store/items.ts';
 import type { Folder, FolderWithCount } from '../store/folders.ts';
 import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
-import { DefaultSubmit, Icon, ItemList, LookPicker, Pager, SelectionBar, Logo, FolderChip, FolderSelect, SiteIcon, Tile } from './components.tsx';
+import { DefaultSubmit, Icon, ItemList, LookPicker, Pager, SelectionBar, Logo, FolderPicker, SiteIcon, Tile } from './components.tsx';
 import { formatBytes, formatDate, formatDateTime, hostname, richText, timeAgo } from './util.ts';
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
@@ -156,6 +156,9 @@ export type HomeProps = {
   folderParam: string; // '' | 'none' | id
   kind: string; // '' | 'clip' | 'note'
   heading: string;
+  /** The folder being shown, with what deleting it would do; its heading manages it. */
+  openFolder?: Folder & { stats: { items: number; elsewhere: number } };
+  error?: string;
   /** Folders whose name or description matches the search; shown above the results. */
   matchedFolders: FolderWithCount[];
   items: ItemSummary[];
@@ -242,7 +245,86 @@ export function NewFolderForm({ idPrefix, cancel = true }: { idPrefix: string; c
   );
 }
 
-export function HomePage(props: HomeProps) {
+/**
+ * An open folder's heading: its tile, name, description and count, and Edit folder (name,
+ * description, colour and icon, and Delete, which asks first and says what happens to the items).
+ */
+function FolderHeading({ folder, query, matching }: { folder: NonNullable<HomeProps['openFolder']>; query: string; matching: number }) {
+  const { items, elsewhere } = folder.stats;
+  const rest = items - elsewhere;
+  const fate =
+    items === 0
+      ? 'It holds nothing.'
+      : elsewhere === 0
+        ? `${items === 1 ? 'Its item is kept, in' : `Its ${items} items are kept, in`} “No folder”.`
+        : rest === 0
+          ? `${items === 1 ? 'Its item is kept: it is' : `Its ${items} items are kept: they are all`} in other folders too.`
+          : `Its ${items} items are kept. ${elsewhere} ${elsewhere === 1 ? 'is' : 'are'} in other folders too; the other ${rest} ${rest === 1 ? 'goes' : 'go'} to “No folder”.`;
+  return (
+    <div class="folder-heading">
+      <Tile folder={folder} size="xl" />
+      <div class="folder-heading-text">
+        <h1>{folder.name}</h1>
+        {folder.description && <p class="folder-description">{folder.description}</p>}
+        <ListCount query={query} matching={matching} />
+      </div>
+      <details class="popover folder-edit">
+        <summary class="button small" aria-label="Edit folder" title="Edit folder">
+          <Icon name="pencil" size={15} />
+          <span class="label">Edit folder</span>
+        </summary>
+        <form method="post" action={`/folders/${folder.id}`} class="card stack folder-edit-form" role="dialog" aria-label="Edit folder">
+          <div class="edit-step stack">
+            <DefaultSubmit />
+            <div class="row">
+              <details class="popover look-edit">
+                <summary class="look-button" aria-label="Colour and icon" title="Change colour and icon">
+                  <span class="tile lg look-preview" data-color={folder.color} aria-hidden="true">
+                    <Icon name={folder.icon} />
+                  </span>
+                </summary>
+                <div class="card">
+                  <LookPicker color={folder.color} icon={folder.icon} idPrefix={`folder-${folder.id}`} />
+                </div>
+              </details>
+              <input name="name" value={folder.name} aria-label="Folder name" required />
+            </div>
+            <input name="description" value={folder.description} placeholder="Description (optional)" aria-label="Description" />
+            <div class="row">
+              <button
+                type="submit"
+                formaction={`/folders/${folder.id}/delete`}
+                formnovalidate
+                class="small danger"
+                data-ask-delete
+                data-confirm={`Delete the folder “${folder.name}”? ${fate}`}
+              >
+                <Icon name="trash" size={15} />
+                Delete folder
+              </button>
+              <span class="spacer"></span>
+              <button type="button" class="small" data-close-popover>Cancel</button>
+              <button type="submit" class="small primary">Save</button>
+            </div>
+          </div>
+          <div class="delete-step stack" hidden>
+            <h3>Delete the folder “{folder.name}”?</h3>
+            <p>{fate}</p>
+            <div class="row end">
+              <button type="button" class="small" data-cancel-delete>Cancel</button>
+              <button type="submit" formaction={`/folders/${folder.id}/delete`} formnovalidate class="small primary danger-fill">
+                Delete folder
+              </button>
+            </div>
+          </div>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+/** The sidebar's folders, with counts. Live search and pane saves replace it (hx-select-oob). */
+export function FoldersNav(props: Pick<HomeProps, 'folders' | 'total' | 'unfiled' | 'query' | 'folderParam'>) {
   const link = (folder: string) => {
     const p = new URLSearchParams();
     if (folder) p.set('folder', folder);
@@ -251,37 +333,48 @@ export function HomePage(props: HomeProps) {
     return s ? `/?${s}` : '/';
   };
   return (
+    <nav class="folders-nav" id="folders-nav" aria-label="Folders">
+      <a href={link('')} class={props.folderParam === '' ? 'active' : ''} title="Everything">
+        <span class="tile" aria-hidden="true"><Icon name="library" /></span>
+        <span class="name">Everything</span> <span class="count">{props.total}</span>
+      </a>
+      <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''} title="No folder">
+        <span class="tile" aria-hidden="true"><Icon name="inbox" /></span>
+        <span class="name">No folder</span> <span class="count">{props.unfiled}</span>
+      </a>
+      <h2>Folders</h2>
+      {props.folders.map((t) => (
+        <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
+          <Tile folder={t} />
+          <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function HomePage(props: HomeProps) {
+  return (
     <Layout title={props.heading} user={props.user} nav="library">
       <div class="home">
         <aside class="sidebar">
-          <nav class="folders-nav" aria-label="Folders">
-            <a href={link('')} class={props.folderParam === '' ? 'active' : ''} title="Everything">
-              <span class="tile" aria-hidden="true"><Icon name="library" /></span>
-              <span class="name">Everything</span> <span class="count">{props.total}</span>
-            </a>
-            <a href={link('none')} class={props.folderParam === 'none' ? 'active' : ''} title="No folder">
-              <span class="tile" aria-hidden="true"><Icon name="inbox" /></span>
-              <span class="name">No folder</span> <span class="count">{props.unfiled}</span>
-            </a>
-            <h2>Folders</h2>
-            {props.folders.map((t) => (
-              <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
-                <Tile folder={t} />
-                <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
-              </a>
-            ))}
-          </nav>
+          <FoldersNav {...props} />
           <details class="new-folder popover">
             <summary class="button dashed">New folder…</summary>
             <NewFolderForm idPrefix="sidebar" />
           </details>
         </aside>
         <section class="content">
+          <Flash error={props.error} />
           <div class="page-head">
-            <div>
-              <h1>{props.heading}</h1>
-              <ListCount query={props.query} matching={props.matching} />
-            </div>
+            {props.openFolder ? (
+              <FolderHeading folder={props.openFolder} query={props.query} matching={props.matching} />
+            ) : (
+              <div>
+                <h1>{props.heading}</h1>
+                <ListCount query={props.query} matching={props.matching} />
+              </div>
+            )}
             {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
             <button type="button" class="small quiet pane-toggle" aria-pressed="false" hidden>
               <Icon name="panel-right" />
@@ -295,7 +388,7 @@ export function HomePage(props: HomeProps) {
             hx-get="/"
             hx-target="#results"
             hx-select="#results"
-            hx-select-oob="#list-count"
+            hx-select-oob="#list-count,#folders-nav"
             hx-swap="outerHTML"
             hx-push-url="true"
             hx-trigger="input delay:250ms, submit"
@@ -304,8 +397,8 @@ export function HomePage(props: HomeProps) {
               type="search"
               name="q"
               value={props.query}
-              placeholder="Search clips and notes"
-              aria-label="Search"
+              placeholder={props.openFolder ? `Search in ${props.openFolder.name}` : 'Search clips and notes'}
+              aria-label={props.openFolder ? `Search in ${props.openFolder.name}` : 'Search'}
               autofocus
             />
             <select name="kind" aria-label="Type">
@@ -337,6 +430,8 @@ type ClipViewProps = {
   user: User;
   item: Item;
   folders: Folder[];
+  /** The item's folders, the one it has been in longest first. */
+  itemFolders: FolderRef[];
   archived: { count: number; bytes: number };
   view?: string;
   message?: string;
@@ -353,10 +448,10 @@ export function ItemPage(props: ClipViewProps) {
 /** A clip or note: the clip page, and the library's reading pane (`pane`: previous, next and close
  * instead of the back link). */
 export function ClipView(props: ClipViewProps & { pane?: boolean }) {
-  const { user, item, folders, archived, message, pane } = props;
+  const { user, item, folders, itemFolders, archived, message, pane } = props;
   const isClip = item.kind === 'clip';
   const pageUrl = `/u/${user.id}/items/${item.id}/page`;
-  const folder = item.folder_id ? folders.find((t) => t.id === item.folder_id) : undefined;
+  const folder = itemFolders[0];
   const host = hostname(item.url);
   let missing: { url: string; reason: string }[] = [];
   try {
@@ -435,9 +530,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                   </span>
                 )}
               </p>
-            </div>
-            <div class="clip-folder" data-autosubmit>
-              <FolderSelect folders={folders} selected={item.folder_id} label="Folder" />
+              <FolderPicker folders={folders} selected={itemFolders.map((f) => f.id)} saveOnClose />
             </div>
           </div>
           {isClip && (
@@ -547,8 +640,8 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
  * The clip's details for the top of an export: title, site, date, folder, address and note.
  * iconSrc: where the site icon loads from (differs between the print page and the saved page).
  */
-export function ClipDetails(props: { item: Item; folder?: Folder; iconSrc: string | null }) {
-  const { item, folder, iconSrc } = props;
+export function ClipDetails(props: { item: Item; folders: FolderRef[]; iconSrc: string | null }) {
+  const { item, folders, iconSrc } = props;
   const isClip = item.kind === 'clip';
   const host = hostname(item.url);
   const site = item.site_name || host;
@@ -568,7 +661,7 @@ export function ClipDetails(props: { item: Item; folder?: Folder; iconSrc: strin
         )}
         {item.byline && <span>By {item.byline}</span>}
         <span>{isClip ? 'Clipped' : 'Written'} {formatDate(item.created_at)}</span>
-        {folder && <span>Folder: {folder.name}</span>}
+        {folders.length > 0 && <span>{folders.length === 1 ? 'Folder' : 'Folders'}: {folders.map((f) => f.name).join(', ')}</span>}
       </p>
       {isClip && item.url && (
         <p class="cd-url">
@@ -606,8 +699,8 @@ export function PrintToolbar(props: { itemId: number; current: 'readable' | 'sav
 }
 
 /** Readable export: the clip's details, then its text (a note's text for notes). Opens the print dialog. */
-export function PrintPage(props: { item: Item; folder?: Folder; savedPageUrl: string | null }) {
-  const { item, folder, savedPageUrl } = props;
+export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null }) {
+  const { item, folders, savedPageUrl } = props;
   const isClip = item.kind === 'clip';
   const paragraphs = (isClip ? item.text : '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
   return (
@@ -626,7 +719,7 @@ export function PrintPage(props: { item: Item; folder?: Folder; savedPageUrl: st
         <body>
           <PrintToolbar itemId={item.id} current="readable" savedUrl={savedPageUrl} />
           <main class="print-body">
-            <ClipDetails item={item} folder={folder} iconSrc={item.icon_asset ? `/items/${item.id}/icon` : null} />
+            <ClipDetails item={item} folders={folders} iconSrc={item.icon_asset ? `/items/${item.id}/icon` : null} />
             <div class="print-text">
               {isClip ? (
                 paragraphs.length ? paragraphs.map((p) => <p>{p}</p>) : <p class="print-empty">No text was saved with this clip.</p>
@@ -643,7 +736,7 @@ export function PrintPage(props: { item: Item; folder?: Folder; savedPageUrl: st
 
 // --- new note --------------------------------------------------------------------------------
 
-export function NewNotePage({ user, folders, folderId, error }: { user: User; folders: Folder[]; folderId: number | null; error?: string }) {
+export function NewNotePage({ user, folders, folderIds, error }: { user: User; folders: Folder[]; folderIds: number[]; error?: string }) {
   return (
     <Layout title="New note" user={user} nav="library">
       <section class="item-page">
@@ -653,72 +746,11 @@ export function NewNotePage({ user, folders, folderId, error }: { user: User; fo
           <input name="title" placeholder="Title" class="title-input" aria-label="Title" required autofocus />
           <textarea name="note" rows={14} placeholder="Write anything…" aria-label="Note text"></textarea>
           <div class="row">
-            <label class="inline-label">
-              Folder <FolderSelect folders={folders} selected={folderId} />
-            </label>
+            <FolderPicker folders={folders} selected={folderIds} />
             <span class="spacer"></span>
             <button type="submit" class="primary">Save note</button>
           </div>
         </form>
-      </section>
-    </Layout>
-  );
-}
-
-// --- folders ----------------------------------------------------------------------------------
-
-export function FoldersPage({ user, folders, error, message }: { user: User; folders: FolderWithCount[]; error?: string; message?: string }) {
-  return (
-    <Layout title="Folders" user={user} nav="folders">
-      <section class="narrow stack">
-        <div class="page-head">
-          <h1>Folders</h1>
-          <p class="muted">A folder groups clips and notes on one subject or project. Deleting a folder keeps its items; they move to "No folder".</p>
-        </div>
-        <Flash error={error} message={message} />
-        <details class="new-folder popover">
-          <summary class="button primary">
-            <Icon name="plus" stroke={2.5} />
-            New folder
-          </summary>
-          <NewFolderForm idPrefix="folders-new" />
-        </details>
-        <ul class="folder-list">
-          {folders.map((t) => (
-            <li class="card">
-              <form method="post" action={`/folders/${t.id}`} class="stack">
-                <DefaultSubmit />
-                <div class="row">
-                  <details class="popover look-edit">
-                    <summary class="look-button" aria-label={`Colour and icon for ${t.name}`} title="Change colour and icon">
-                      <span class="tile lg look-preview" data-color={t.color} aria-hidden="true">
-                        <Icon name={t.icon} />
-                      </span>
-                    </summary>
-                    <div class="card">
-                      <LookPicker color={t.color} icon={t.icon} idPrefix={`folder-${t.id}`} />
-                    </div>
-                  </details>
-                  <input name="name" value={t.name} aria-label="Folder name" required />
-                  <a href={`/?folder=${t.id}`} class="count-link">{t.item_count} items</a>
-                </div>
-                <input name="description" value={t.description} placeholder="Description (optional)" aria-label="Description" />
-                <div class="row">
-                  <button
-                    type="submit"
-                    formaction={`/folders/${t.id}/delete`}
-                    class="danger"
-                    data-confirm={`Delete the folder "${t.name}"? Its ${t.item_count} items will be kept, in "No folder".`}
-                  >
-                    Delete folder
-                  </button>
-                  <span class="spacer"></span>
-                  <button type="submit" class="primary">Save</button>
-                </div>
-              </form>
-            </li>
-          ))}
-        </ul>
       </section>
     </Layout>
   );

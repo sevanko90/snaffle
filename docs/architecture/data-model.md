@@ -1,0 +1,82 @@
+# Data model
+
+Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/db.ts` (accounts),
+`server/src/userdata.ts` (each user's data), `server/src/store/` (clips, folders, pages, files).
+
+## The data folder
+
+```
+/data (DATA_DIR)
+  users.db                          accounts (encrypted with the server key)
+  userdata/<user id>/clips.db       one user's clips, notes and folders (encrypted with their key)
+  userdata/<user id>/pages/         their saved pages: <uuid>.html.gz, encrypted
+  userdata/<user id>/assets/ab/cd/  their archived files, encrypted, named by keyed fingerprint
+  logs/snaffle.log                  the server log (see operations.md)
+```
+
+A data folder from the single-user version (a `clips.db` at the top) is refused at startup.
+
+## `users.db`
+
+| Table | Columns |
+|---|---|
+| `users` | username (unique, any case), scrypt password hash, WebAuthn user id, role (`admin` or `member`), disabled, `data_key` (the user's secret, wrapped with the server key), created, last seen |
+| `sessions` | website sign-ins: token hash, user, expiry (30 days) |
+| `api_tokens` | extension sign-ins: name (the device), token hash, last used; revocable in Settings |
+| `passkeys` | WebAuthn credentials: id, public key, counter, transports, name, last used |
+| `invites` | sign-up links: token hash, note (who it's for), created by, expiry (7 days), used at/by |
+| `reset_links` | password-reset links made by the admin: token hash, user, expiry (24 hours) |
+
+Tokens and links are stored only as hashes. Deleting a user cascades to their sessions, tokens,
+passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
+
+## Each user's `clips.db`
+
+| Table | Columns |
+|---|---|
+| `folders` | name (unique, any case), description, color, icon (names from `server/src/shared/icons.ts`) |
+| `items` | kind (`clip` or `note`), folder_id (a copy of the folder the item has been in longest, or null; see below), title, note, url, host (without `www.`, for browsing by site), site_name, byline, excerpt, text (readable text, for search), page_file and page_bytes (the saved page), missing (JSON `[{url, reason}]` of what couldn't be archived), icon_asset (site icon), hero_asset (main picture), timestamps |
+| `item_folders` | which folders each item is in (any number; none is "No folder"), and when it was added |
+| `assets` | id (keyed content fingerprint), mime, bytes |
+| `item_assets` | which clip uses which archived file, and the address it came from |
+| `items_fts` | FTS5 index over title, note, url, text; kept in step by triggers |
+| `themes` | folders before schema 3, and `items.theme_id`; no longer used, kept so the previous release still ran; to be removed |
+
+- **Search**: FTS5 with the porter stemmer, ignoring accents. Ranked title > note > URL > page
+  text (bm25 weights 10, 5, 2, 1). Snippets come from the index with matches highlighted. Folders
+  whose name matches the search are shown as their own row above the results.
+- **Several folders**: an item is in every folder `item_folders` lists for it, shown in the order
+  they were added. `items.folder_id` follows the first of them, only so the previous release (one
+  folder per item) still runs; a trigger lists a clip that release saves. Folder changes made
+  while running the previous release are lost on upgrading again.
+- **Deleting a folder** keeps its items: they stay in their other folders, and items in no other
+  folder go to "No folder". It never deletes clips. A new folder gets
+  the least-used colour, so folders look distinct. Creating a folder that exists (any case)
+  returns the existing one.
+- **"Already clipped"**: addresses are compared ignoring http/https, `www.`, a trailing slash,
+  the fragment, query order and tracking parameters (`utm_*`, `fbclid`…); a new clip's address
+  is saved without tracking parameters or fragment (`server/src/urlkey.ts`).
+
+## Saved pages and archived files
+
+- **Saved pages** live as files beside the database, not in it, so it stays small: gzipped, then
+  encrypted with the user's page key (`store/pages.ts`).
+- **Archived files** (images, fonts, backgrounds, video posters, large stylesheets) are stored
+  once per user in `assets/ab/cd/<id>`, where the id is an HMAC of the content keyed with the
+  user's asset key: identical files are deduplicated across that user's clips, and nobody
+  without the key can test whether a known file is in the archive. Two-level folders keep folder
+  sizes small at millions of files. Text formats are compressed before encrypting; images and
+  fonts already are (`store/assets.ts`).
+- The snapshot refers to its files as `asset/<id>`. Deleting a clip deletes the files no other
+  clip of that user uses. The site icon and main picture are archived files of the clip too.
+
+How saved pages and their files are served: [security.md](security.md#saved-pages-are-untrusted-html).
+
+## Migrations
+
+Each database has its own list of migrations (`MIGRATIONS` in `db.ts` and `userdata.ts`), run in
+order and tracked with `PRAGMA user_version`. A failed migration rolls back and leaves the
+database as it was. Changes are additive so the previous release still works on newer data; the
+rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schema history: 1
+initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture, 6 several
+folders per item.
