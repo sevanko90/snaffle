@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library that fits the window</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
+.scroll{scrollbar-width:thin;scrollbar-color:{{c.control}} transparent}
+</style>
+</helmet>
+<div style="width:1480px;height:1000px;box-sizing:border-box;padding:20px;background:{{c.canvas}};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;color:{{c.ink}}">
+<div style="height:60px">
+<h2 style="margin:0;font:700 22px/1.3 system-ui;color:{{c.ink}}">Library that fits the window (built)</h2>
+<p style="margin:2px 0 0;font-size:15px;color:{{c.muted}}">The page no longer scrolls as a whole. Top bar, folder heading, search and pager stay put; only the list scrolls. In the reading pane, the clip's title, folders and note stay put; only the saved page scrolls. 15 per page, not 20. Try it: open a clip, page through, scroll each part.</p>
+</div>
+
+<div style="margin-top:20px;width:1440px;height:880px;border-radius:12px;overflow:hidden;border:1px solid {{c.line}};background:{{c.bg}};display:flex;flex-direction:column">
+
+<header style="flex:none;height:56px;box-sizing:border-box;display:flex;align-items:center;gap:20px;padding:0 24px;background:{{c.surface}};border-bottom:1px solid {{c.line}}">
+<div style="display:flex;align-items:center;gap:10px;font:700 18px system-ui;color:{{c.ink}}"><span aria-hidden="true" style="width:26px;height:26px;border-radius:6px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/><path d="M9 9v6h6"/></svg></span>Snaffle</div>
+<span style="flex:1"></span>
+<nav aria-label="Main" style="display:flex;align-items:center;gap:18px;font-size:15px">
+<a href="#" style="color:{{c.ink}};font-weight:600">Library</a><a href="#" style="color:{{c.muted}}">Settings</a><a href="#" style="color:{{c.muted}}">Admin</a><a href="#" style="color:{{c.muted}}">Sign out</a>
+</nav>
+<button type="button" style="height:36px;padding:0 14px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 15px system-ui;cursor:pointer">New note</button>
+</header>
+
+<div style="flex:1;min-height:0;display:flex;gap:24px;padding:20px 24px">
+
+<aside class="scroll" style="flex:none;width:210px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;font-size:15px">
+<a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{c.accentSoft}};color:{{c.accentSoftInk}};font-weight:600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span style="flex:1">Everything</span><span style="font-size:13px">37</span></a>
+<a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;color:{{c.ink}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span style="flex:1">No folder</span><span style="font-size:13px;color:{{c.muted}}">14</span></a>
+<div style="margin:14px 10px 4px;font:600 12px system-ui;letter-spacing:.06em;color:{{c.muted}}">FOLDERS</div>
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="6">
+<a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;color:{{c.ink}}"><span aria-hidden="true" style="flex:none;width:24px;height:24px;border-radius:6px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{f.name}}</span><span style="font-size:13px;color:{{c.muted}}">{{f.count}}</span></a>
+</sc-for>
+<div style="margin-top:10px;height:38px;box-sizing:border-box;border:1px dashed {{c.control}};border-radius:6px;display:flex;align-items:center;padding:0 10px;color:{{c.muted}};font-size:14px">New folder…</div>
+</aside>
+
+<section style="width:{{listWidth}};flex:{{listFlex}};min-width:0;display:flex;flex-direction:column;gap:14px">
+<div style="flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
+<div><h1 style="margin:0;font:700 26px/1.25 system-ui;color:{{c.ink}}">Everything</h1><div style="font-size:13px;color:{{c.muted}}">37 clips and notes</div></div>
+<button type="button" aria-pressed="{{paneOn}}" onClick="{{togglePane}}" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:6px;border:1px solid {{paneBtnLine}};background:{{paneBtnBg}};color:{{paneBtnInk}};font:500 14px system-ui;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>Reading pane</button>
+</div>
+<div style="flex:none;display:flex;gap:10px">
+<input type="search" aria-label="Search" placeholder="Search clips and notes" style="flex:1;min-width:0;height:40px;box-sizing:border-box;padding:0 12px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};font:15px system-ui">
+<button type="button" style="flex:none;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};font:15px system-ui;cursor:pointer">Clips and notes<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+</div>
+
+<div style="flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid {{c.line}};border-radius:12px;overflow:hidden;background:{{c.surface}}">
+<div style="flex:none;display:grid;grid-template-columns:{{gridCols}};gap:12px;align-items:center;padding:8px 16px;background:{{c.band}};border-bottom:1px solid {{c.line}};font:600 12px system-ui;letter-spacing:.05em;color:{{c.muted}}">
+<input type="checkbox" aria-label="Select all on this page" style="width:18px;height:18px;margin:0;accent-color:{{c.accent}}">
+<span>TITLE</span>
+<sc-if value="{{showFolderCol}}" hint-placeholder-val="{{ true }}"><span>FOLDERS</span></sc-if>
+<span style="text-align:right">SAVED</span>
+</div>
+
+<div class="scroll" style="flex:1;min-height:0;overflow-y:auto">
+<sc-for list="{{rows}}" as="item" hint-placeholder-count="15">
+<div style="display:grid;grid-template-columns:{{gridCols}};gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid {{c.line}};background:{{item.rowBg}};box-shadow:{{item.rowMark}}">
+<input type="checkbox" aria-label="Select {{item.title}}" style="width:18px;height:18px;margin:0;accent-color:{{c.accent}}">
+<div style="min-width:0;display:flex;flex-direction:column;gap:1px">
+<div style="display:flex;align-items:center;gap:8px;min-width:0"><span aria-hidden="true" style="flex:none;width:16px;height:16px;border-radius:4px;background:{{item.brand}};color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font:700 10px/1 system-ui">{{item.letter}}</span><button type="button" onClick="{{item.open}}" style="flex:1;min-width:0;padding:0;border:0;background:transparent;text-align:left;font:600 15px/1.4 system-ui;color:{{c.ink}};cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{item.title}}</button></div>
+<div style="font-size:13px;color:{{item.siteInk}}">{{item.siteLabel}}</div>
+<div style="font-size:13px;line-height:1.4;color:{{c.inkSoft}};overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{item.note}}</div>
+</div>
+<sc-if value="{{showFolderCol}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+<sc-for list="{{item.chips}}" as="f" hint-placeholder-count="1">
+<span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 4px;border-radius:999px;border:1px solid {{c.line}};font-size:13px;color:{{c.ink}};max-width:200px"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:5px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{f.name}}</span></span>
+</sc-for>
+<sc-if value="{{item.more}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:{{c.muted}}">{{item.more}}</span></sc-if>
+</div>
+</sc-if>
+<div style="font-size:13px;color:{{c.muted}};text-align:right;white-space:nowrap">{{item.date}}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;border-top:1px solid {{c.line}};background:{{c.band}};font-size:14px">
+<span style="color:{{c.muted}}"><strong style="color:{{c.ink}};font-weight:600">{{rangeText}}</strong> of 37</span>
+<div style="display:inline-flex;align-items:center;gap:2px">
+<button type="button" onClick="{{prevPage}}" aria-label="Previous page" style="display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:{{prevInk}};font:14px system-ui;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>{{prevLabel}}</button>
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{p.go}}" aria-label="Page {{p.n}}" style="min-width:32px;height:32px;padding:0 8px;border:0;border-radius:6px;background:{{p.bg}};color:{{p.ink}};font:{{p.weight}} 14px system-ui;cursor:pointer">{{p.n}}</button>
+</sc-for>
+<button type="button" onClick="{{nextPage}}" aria-label="Next page" style="display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:{{nextInk}};font:14px system-ui;cursor:pointer">{{nextLabel}}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+</div>
+</div>
+</div>
+</section>
+
+<sc-if value="{{paneOn}}" hint-placeholder-val="{{ true }}">
+<article style="flex:1;min-width:0;display:flex;flex-direction:column;border:1px solid {{c.line}};border-radius:12px;overflow:hidden;background:{{c.surface}}">
+<div style="flex:none;display:flex;align-items:center;gap:4px;padding:8px 12px;border-bottom:1px solid {{c.line}}">
+<button type="button" onClick="{{prevItem}}" aria-label="Previous" title="Previous" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:0;background:transparent;color:{{c.ink}};cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button>
+<button type="button" onClick="{{nextItem}}" aria-label="Next" title="Next" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:0;background:transparent;color:{{c.ink}};cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+<a href="#" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;color:{{c.ink}};font:500 14px system-ui"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Open as page</a>
+<span style="flex:1"></span>
+<button type="button" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};font:500 14px system-ui;cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Export PDF</button>
+<button type="button" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:{{c.danger}};font:500 14px system-ui;cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Delete</button>
+<button type="button" onClick="{{togglePane}}" aria-label="Close the reading pane" title="Close" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:6px;border:0;background:transparent;color:{{c.muted}};cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+</div>
+
+<div style="flex:none;padding:14px 18px 12px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:10px;align-items:flex-start">
+<span aria-hidden="true" style="flex:none;margin-top:3px;width:20px;height:20px;border-radius:4px;background:{{sel.brand}};color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 system-ui">{{sel.letter}}</span>
+<div style="min-width:0;flex:1">
+<div style="font:700 18px/1.35 system-ui;color:{{c.ink}}">{{sel.title}}</div>
+<div style="font-size:13px;color:{{c.muted}};display:flex;flex-wrap:wrap;gap:2px 12px"><span style="color:{{sel.siteInk}}">{{sel.siteLabel}}</span><span>Saved {{sel.date}} 2026, 00:33</span><span>{{sel.size}}</span></div>
+</div>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+<button type="button" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;border:1px dashed {{c.accent}};background:transparent;color:{{c.accent}};font:500 13px system-ui;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Choose folders<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+<sc-for list="{{sel.allChips}}" as="f" hint-placeholder-count="1">
+<span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 4px;border-radius:999px;border:1px solid {{c.line}};font-size:13px;color:{{c.ink}}"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:5px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>{{f.name}}<span aria-hidden="true" style="color:{{c.muted}};padding:0 2px">×</span></span>
+</sc-for>
+<sc-if value="{{sel.noFolder}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:{{c.muted}}">No folder</span></sc-if>
+</div>
+<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:{{c.noteBg}};border:1px solid {{c.noteLine}}">
+<p style="margin:0;flex:1;font-size:15px;line-height:1.5;color:{{c.ink}}">{{sel.noteText}}</p>
+<button type="button" aria-label="Edit note" title="Edit note" style="flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;border:0;background:transparent;color:{{c.muted}};cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></button>
+</div>
+</div>
+
+<div style="flex:1;min-height:0;margin:0 18px 18px;display:flex;flex-direction:column;border:1px solid {{c.line}};border-radius:10px;overflow:hidden">
+<div style="flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px;background:{{c.band}};border-bottom:1px solid {{c.line}}">
+<div role="tablist" aria-label="View" style="display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:{{c.hover}}">
+<span role="tab" aria-selected="true" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:{{c.surface}};color:{{c.ink}};font:600 13px system-ui"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>Page as saved</span>
+<span role="tab" aria-selected="false" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;color:{{c.muted}};font:500 13px system-ui"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Readable text</span>
+</div>
+<span style="flex:1"></span>
+<a href="#" style="display:inline-flex;align-items:center;gap:6px;font-size:13px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>Open full size</a>
+</div>
+<div class="scroll" style="flex:1;min-height:0;overflow-y:auto;background:#ffffff">
+<div style="height:40px;background:{{sel.brand}};display:flex;align-items:center;padding:0 18px;color:#ffffff;font:700 15px system-ui;letter-spacing:.02em">{{sel.siteName}}</div>
+<div style="display:flex;gap:22px;padding:22px 24px">
+<div style="flex:1.1;height:300px;border-radius:6px;background:#e8e8e4;display:flex;align-items:center;justify-content:center;color:#6b7076;font-size:13px">Main picture</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px">
+<div style="font:700 18px/1.3 system-ui;color:#222222">{{sel.title}}</div>
+<div style="height:34px;border-radius:4px;background:{{sel.brand}};width:60%"></div>
+<div style="height:10px;border-radius:3px;background:#ececec;width:90%"></div>
+<div style="height:10px;border-radius:3px;background:#ececec;width:74%"></div>
+<div style="height:10px;border-radius:3px;background:#ececec;width:82%"></div>
+</div>
+</div>
+<div style="padding:0 24px 30px;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{mockLines}}" as="l" hint-placeholder-count="30">
+<div style="height:10px;border-radius:3px;background:#ececec;width:{{l.w}}"></div>
+</sc-for>
+</div>
+</div>
+</div>
+</article>
+</sc-if>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":1480,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { paneOn: true, page: 1, sel: 0 };
+  }
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const c = dark ? {
+      canvas: '#101214', bg: '#16181b', surface: '#1f2226', band: '#1a1c20', ink: '#e8e6e1', inkSoft: '#c9c7c2', muted: '#a3a7ae',
+      line: '#33373d', control: '#3b3f45', accent: '#cf9fd2', accentInk: '#1f0f21', accentSoft: '#3a2a3b', accentSoftInk: '#ecd6ed',
+      danger: '#f2827a', noteBg: '#29251b', noteLine: '#463d27', hover: '#2a2d32'
+    } : {
+      canvas: '#ffffff', bg: '#f7f5f0', surface: '#ffffff', band: '#efece4', ink: '#1f2328', inkSoft: '#3d4147', muted: '#5c6066',
+      line: '#e3dfd6', control: '#d9d4c8', accent: '#6b3a6e', accentInk: '#ffffff', accentSoft: '#efe4f0', accentSoftInk: '#532b56',
+      danger: '#b3261e', noteBg: '#fbf6e9', noteLine: '#efe3c4', hover: '#e7e3da'
+    };
+    const tones = {
+      blue: ['#dce5fd', '#2446a8'], green: ['#dcefd9', '#2c6124'], pink: ['#f8d3f0', '#9c1a78'],
+      amber: ['#f6e6c8', '#7a4f0a'], purple: ['#e8e0f5', '#53378a'], red: ['#fbdcd2', '#a3301b']
+    };
+    const folderDefs = [
+      ['Garden', 'green', 4], ['Kitchen refit', 'blue', 16], ['Recipes', 'pink', 3],
+      ['Home', 'amber', 4], ['Reading list', 'purple', 2], ['Travel', 'red', 2]
+    ];
+    const tone = {};
+    const folders = folderDefs.map(([name, col, count]) => {
+      const [a, b] = tones[col];
+      tone[name] = dark ? { bg: b, fg: a } : { bg: a, fg: b };
+      return { name, count, bg: tone[name].bg, fg: tone[name].fg };
+    });
+    const K = 'Kitchen refit';
+    // title, site (null = a note), brand colour, note, folders, date, size
+    const data = [
+      ['Single lever kitchen mixer tap, brushed steel - KM2040', 'homestore.example.com', '#3f6f8a', 'Fits the small sink. Check the tap hole is 35 mm before ordering.', [K, 'Home'], '8 Dec', '1.4 MB'],
+      ['Pull-out spray kitchen tap with two spray settings', 'homestore.example.com', '#3f6f8a', 'Cheaper option; matt black available.', [K], '8 Dec', '1.2 MB'],
+      ['Stainless steel sink waste kit with overflow', 'homestore.example.com', '#3f6f8a', 'Matches the tap. Check it fits a sink without an overflow.', [K], '7 Dec', '980 KB'],
+      ['White 18 W LED ceiling light, IP44', 'homestore.example.com', '#3f6f8a', 'Fine over the sink.', [K], '7 Dec', '870 KB'],
+      ['Questions for the fitter', null, '#5c6066', 'Where the pipes come up; can the boiler stay; lead time.', [K], '7 Dec', '2 KB'],
+      ['Worktop offcut sizes', null, '#5c6066', '600 × 400 for the corner; keep the end piece for a chopping board.', [K], '6 Dec', '2 KB'],
+      ['Cordless drill and driver set, 18 V', 'toolshop.example.com', '#b4541e', 'Same battery as the strimmer.', ['Home'], '6 Dec', '2.1 MB'],
+      ['Town square reopens after a year of building work', 'news.example.com', '#8a1c1c', 'Market on Saturdays again.', ['Reading list'], '6 Dec', '1.1 MB'],
+      ['Wall cabinet, 600 mm, matt white', 'homestore.example.com', '#3f6f8a', 'Only 300 mm deep: fits above the fridge.', [K], '6 Dec', '1.1 MB'],
+      ['Anti-slip vinyl flooring, grey oak effect', 'floorshop.example.com', '#7a4b2a', '12 m² should do it with offcuts.', [K], '5 Dec', '1.4 MB'],
+      ['Extractor hood, 60 cm, recirculating', 'homestore.example.com', '#3f6f8a', 'Needs carbon filters every six months.', [K], '5 Dec', '1.0 MB'],
+      ['Paint colour samples: warm whites', 'paints.example.com', '#1d3b2a', 'Sample pots first; one looks pink in the evening.', [K], '5 Dec', '920 KB'],
+      ['Cupboard handles, brushed brass, pack of ten', 'homestore.example.com', '#3f6f8a', 'Match the tap if we go for brass.', [K], '5 Dec', '610 KB'],
+      ['Under-cabinet LED strip kit', 'homestore.example.com', '#3f6f8a', 'Warm white, 2700 K.', [K], '4 Dec', '760 KB'],
+      ['Raised bed kit, 2 m × 1 m', 'gardenstore.example.com', '#4b6b2a', 'Two of these by the fence.', ['Garden', 'Home'], '4 Dec', '1.3 MB'],
+      ['Slow-cooker tomato and lentil soup', 'recipes.example.com', '#00796b', 'Freezes well. Double the garlic.', ['Recipes'], '4 Dec', '1.6 MB'],
+      ['Dishwasher, slimline, 45 cm', 'homestore.example.com', '#3f6f8a', 'Quiet one: under 44 dB.', [K], '4 Dec', '1.1 MB'],
+      ['Splashback tiles, white gloss, 10 × 20 cm', 'tiles.example.com', '#5a4b8a', '2 m² plus spares.', [K], '3 Dec', '1.4 MB'],
+      ['Open shelving brackets, black steel', 'homestore.example.com', '#3f6f8a', 'Three pairs for the alcove.', [K], '3 Dec', '1.0 MB'],
+      ['Sink, inset, one and a half bowl', 'homestore.example.com', '#3f6f8a', 'Reversible; drainer on the left.', [K], '3 Dec', '690 KB'],
+      ['Pantry storage ideas for small kitchens', 'homeideas.example.com', '#222222', 'Pull-out baskets in the corner.', [K], '3 Dec', '2.4 MB'],
+      ['Bin with two compartments, 40 L', 'homestore.example.com', '#3f6f8a', 'Fits under the sink.', [K], '2 Dec', '610 KB'],
+      ['Fitter’s quote', null, '#5c6066', 'Two days, plus making good. Booked for the 14th.', [K], '2 Dec', '2 KB'],
+      ['Herb planter for a windowsill', 'gardenstore.example.com', '#4b6b2a', 'Basil, parsley, chives.', ['Garden'], '2 Dec', '1.1 MB'],
+      ['Weekend in the hills: walks under 10 km', 'walks.example.com', '#2f5d2a', 'The lake loop is flat and buggy-friendly.', ['Travel'], '1 Dec', '2.0 MB'],
+      ['Grout pen, white, pack of two', 'toolshop.example.com', '#b4541e', 'For the old tiles too.', [], '1 Dec', '520 KB'],
+      ['Shed base: plastic grid vs concrete', 'gardenstore.example.com', '#4b6b2a', 'Grid is cheaper and drains better.', ['Garden'], '1 Dec', '1.3 MB'],
+      ['Bread starter in five days', null, '#5c6066', 'Feed at 1:1:1; keep it somewhere warm.', ['Recipes'], '30 Nov', '3 KB'],
+      ['Cordless leaf blower comparison', 'reviews.example.com', '#8a1c1c', 'Best buy uses the same battery as the drill.', ['Garden'], '30 Nov', '1.8 MB'],
+      ['Radiator valves explained', 'heating.example.com', '#c2410c', 'Fit to every room except the hall.', ['Home'], '29 Nov', '1.0 MB'],
+      ['Bike storage for small front gardens', 'gardenstore.example.com', '#4b6b2a', 'Measure the gap by the bins first.', [], '29 Nov', '1.2 MB'],
+      ['Draught excluder for the back door', 'toolshop.example.com', '#b4541e', 'Brush type, 914 mm.', [], '28 Nov', '480 KB'],
+      ['Gift ideas', null, '#5c6066', 'Gardening gloves; the cookbook from the market.', [], '28 Nov', '2 KB'],
+      ['LED bulbs: which colour temperature?', 'reviews.example.com', '#8a1c1c', '2700 K for living rooms, 4000 K for the kitchen.', [], '27 Nov', '1.1 MB'],
+      ['Wooden coat hooks, set of five', 'homestore.example.com', '#3f6f8a', 'For the hall, oak.', [], '27 Nov', '1.3 MB'],
+      ['A city break by train', 'travel.example.com', '#1d4ed8', 'Two nights; the old town is walkable.', ['Travel', 'Reading list'], '26 Nov', '2.2 MB'],
+      ['Chickpea and spinach curry', 'recipes.example.com', '#00796b', 'Mild enough for everyone.', ['Recipes'], '26 Nov', '1.5 MB']
+    ];
+    const items = data.map(([title, site, brand, note, fs, date, size], i) => {
+      const chips = fs.map((n) => ({ name: n, bg: tone[n].bg, fg: tone[n].fg }));
+      return {
+        i, title, brand, note, date, size,
+        letter: (site ?? 'N')[0].toUpperCase(),
+        siteLabel: site ? site + ' ↗' : 'Note you wrote',
+        siteInk: site ? c.accent : c.muted,
+        siteName: site ?? 'Your note',
+        allChips: chips,
+        chips: chips.slice(0, 2),
+        more: chips.length > 2 ? '+' + (chips.length - 2) : '',
+        noFolder: chips.length === 0,
+        noteText: note
+      };
+    });
+    const per = 15;
+    const lastPage = Math.ceil(items.length / per);
+    const { paneOn, page } = this.state;
+    const selIndex = Math.min(this.state.sel, items.length - 1);
+    const goTo = (i) => {
+      const j = Math.max(0, Math.min(items.length - 1, i));
+      this.setState({ sel: j, page: Math.floor(j / per) + 1 });
+    };
+    const start = (page - 1) * per;
+    const rows = items.slice(start, start + per).map((it) => ({
+      ...it,
+      rowBg: paneOn && it.i === selIndex ? c.accentSoft : 'transparent',
+      rowMark: paneOn && it.i === selIndex ? 'inset 3px 0 0 ' + c.accent : 'none',
+      open: () => this.setState({ sel: it.i, paneOn: true })
+    }));
+    const setPage = (p) => this.setState({ page: Math.max(1, Math.min(lastPage, p)) });
+    const mockLines = [];
+    for (let k = 0; k < 40; k++) mockLines.push({ w: [92, 78, 86, 64, 95, 70, 88, 40][k % 8] + '%' });
+    return {
+      c, folders, rows, mockLines,
+      paneOn,
+      sel: items[selIndex],
+      showFolderCol: !paneOn,
+      gridCols: paneOn ? '18px minmax(0,1fr) 60px' : '18px minmax(0,1fr) 230px 70px',
+      listWidth: paneOn ? '470px' : 'auto',
+      listFlex: paneOn ? 'none' : '1',
+      paneBtnLine: paneOn ? c.accent : c.control,
+      paneBtnBg: paneOn ? c.accentSoft : c.surface,
+      paneBtnInk: paneOn ? c.accentSoftInk : c.ink,
+      togglePane: () => this.setState({ paneOn: !paneOn, sel: paneOn ? selIndex : Math.max(selIndex, start) }),
+      prevItem: () => goTo(selIndex - 1),
+      nextItem: () => goTo(selIndex + 1),
+      rangeText: (start + 1) + '–' + Math.min(start + per, items.length),
+      prevPage: () => setPage(page - 1),
+      nextPage: () => setPage(page + 1),
+      prevInk: page > 1 ? c.ink : c.muted,
+      nextInk: page < lastPage ? c.ink : c.muted,
+      prevLabel: paneOn ? '' : 'Previous',
+      nextLabel: paneOn ? '' : 'Next',
+      pages: Array.from({ length: lastPage }, (_, k) => ({
+        n: k + 1,
+        go: () => setPage(k + 1),
+        bg: k + 1 === page ? c.accent : 'transparent',
+        ink: k + 1 === page ? c.accentInk : c.ink,
+        weight: k + 1 === page ? '600' : '400'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -310,7 +310,8 @@ export function ItemRow({ item }: { item: ItemSummary }) {
 }
 
 /** The list: column headings (with a box that ticks the whole page), then the rows. */
-export function ItemList({ items }: { items: ItemSummary[] }) {
+/** The list, with the pager (children) as its footer. */
+export function ItemList({ items, children }: { items: ItemSummary[]; children?: Child }) {
   return (
     <div class="item-list">
       <div class="items-head">
@@ -324,6 +325,7 @@ export function ItemList({ items }: { items: ItemSummary[] }) {
           <ItemRow item={item} />
         ))}
       </ul>
+      {children}
     </div>
   );
 }

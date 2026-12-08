@@ -45,7 +45,9 @@ Runs in the page on demand (`activeTab` + `scripting`):
   Snaffle never scrolls: an endless feed is saved as far as it had loaded.
 - **Files** (images, fonts, backgrounds, video posters) are downloaded by the background worker,
   which isn't bound by the page's CORS rules, and uploaded with the clip as separate parts.
-  Fonts the page didn't use aren't kept. Video, audio and embedded frames aren't archived.
+  Fonts the page didn't use aren't kept: a font is in use if its file is in the browser's list of
+  files the page loaded, or its face (family, weight, style, alphabet) is one the page has loaded
+  (`document.fonts`; some sites clear that list). Video, audio and embedded frames aren't archived.
 - **Budget**: clips are for what's on screen plus a little either side. Stylesheets and fonts
   come first, then images nearest the screen first, up to 10 MB per clip; 50 MB per file at
   most. Large files the user ticks come on top. Anything left out is recorded on the clip with

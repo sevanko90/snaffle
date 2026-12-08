@@ -16,6 +16,8 @@ type Budget = {
   shown?: Set<string>;
   /** Files the page has loaded (fonts among them), and whether that list may be cut short. */
   loaded?: { urls: Set<string>; full: boolean };
+  /** The page's font faces that have loaded (see loadedFaces). */
+  faces?: Set<string>;
 };
 
 /** The browser's list of files the page loaded. It stops at 250 entries unless the site asks for
@@ -26,13 +28,51 @@ function loadedFiles(): Budget['loaded'] {
   return { urls: new Set(entries.map((e) => e.name)), full: entries.length >= 250 };
 }
 
+/** A font face as family, weight, style and alphabet (unicode-range), in one comparable string. */
+function faceKey(family: string, weight: string, style: string, range: string): string {
+  const w = weight.trim().toLowerCase().replace(/^normal$/, '400').replace(/^bold$/, '700');
+  // As numbers: stylesheets write "U+0000-00FF", the browser "U+0-FF".
+  const r =
+    range
+      .toLowerCase()
+      .split(',')
+      .map((t) => t.trim().replace(/[0-9a-f]+/g, (hex) => parseInt(hex, 16).toString(16)))
+      .filter(Boolean)
+      .join(',') || 'u+0-10ffff';
+  return [family.trim().replace(/^['"]|['"]$/g, '').toLowerCase(), w || '400', style.trim().toLowerCase() || 'normal', r].join('|');
+}
+
+/** The page's font faces that have loaded. The list of files the page loaded can miss fonts (some
+ * sites clear it, and fonts loaded early may not be in it), but the browser knows which faces it
+ * is using. */
+function loadedFaces(): Set<string> {
+  const faces = new Set<string>();
+  try {
+    document.fonts.forEach((f) => {
+      if (f.status === 'loaded') faces.add(faceKey(f.family, f.weight, f.style, f.unicodeRange));
+    });
+  } catch {
+    /* no font list: rely on the list of files */
+  }
+  return faces;
+}
+
+/** The key of a @font-face rule's descriptors (see faceKey). */
+function ruleFaceKey(face: string): string {
+  const get = (name: string) => face.match(new RegExp(`(?:^|[;{\\s])${name}\\s*:\\s*([^;}]+)`, 'i'))?.[1] ?? '';
+  return faceKey(get('font-family'), get('font-weight'), get('font-style'), get('unicode-range'));
+}
+
 /** Which of a @font-face's files to keep: the ones the page loaded (sites list several formats
- * and alphabets; the browser fetches only what it needs). None loaded: the font isn't in use,
- * unless the list was cut short; then the first format a current browser would use. */
-function fontFilesToKeep(urls: string[], loaded: Budget['loaded']): string[] {
-  if (!loaded) return urls;
-  const used = urls.filter((url) => loaded.urls.has(url));
-  if (used.length || !loaded.full) return used;
+ * and alphabets; the browser fetches only what it needs). None in the list of files: if the page
+ * is using the face, or the list was cut short, the first format a current browser would use;
+ * otherwise the font isn't in use. */
+function fontFilesToKeep(urls: string[], face: string, budget: Budget): string[] {
+  const { loaded, faces } = budget;
+  if (!loaded && !faces?.size) return urls;
+  const used = loaded ? urls.filter((url) => loaded.urls.has(url)) : [];
+  if (used.length) return used;
+  if (!loaded?.full && !faces?.has(ruleFaceKey(face))) return [];
   const first = urls.find((url) => !/\.(eot|svg)([?#]|$)/i.test(url));
   return first ? [first] : [];
 }
@@ -126,7 +166,7 @@ async function inlineCss(css: string, baseUrl: string, budget: Budget, depth = 0
   for (const face of css.match(FONT_FACE) ?? []) {
     const urls = [...face.matchAll(CSS_URL)].map((m) => absolute(m[2], baseUrl)).filter((u): u is string => !!u && /^https?:/i.test(u));
     urls.forEach((u) => fonts.add(u));
-    fontFilesToKeep(urls, budget.loaded).forEach((u) => keptFonts.add(u));
+    fontFilesToKeep(urls, face, budget).forEach((u) => keptFonts.add(u));
   }
   const refs = new Set<string>();
   for (const m of css.matchAll(CSS_URL)) {
@@ -930,7 +970,7 @@ async function siteIcon(): Promise<string | null> {
 }
 
 export async function capturePage(): Promise<CapturedPage> {
-  const budget: Budget = { missing: [], shown: shownCssImages(), loaded: loadedFiles() };
+  const budget: Budget = { missing: [], shown: shownCssImages(), loaded: loadedFiles(), faces: loadedFaces() };
   const article = readable();
   heroCandidates.length = 0;
   const [html, icon] = await Promise.all([snapshot(budget), siteIcon().catch(() => null)]);

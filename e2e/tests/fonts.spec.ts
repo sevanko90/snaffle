@@ -37,3 +37,23 @@ test("with a full list of loaded files, one usable format of each font is kept",
   expect(saved.html).not.toContain('http://127.0.0.1:4401/gen/maybe-first.ttf');
   expect(saved.html).toContain('http://127.0.0.1:4401/gen/maybe-second.ttf');
 });
+
+test('a font the page is using is kept even when the list of loaded files has lost it', async ({ clip }) => {
+  // Extension 0.4.2: theregister.com's fonts were left out (a script there clears the list).
+  const saved = await clip('/fonts/fonts-cleared.html', {
+    before: (page) => page.waitForFunction(async () => {
+      await document.fonts.ready;
+      return !performance.getEntriesByType('resource').some((e) => e.name.includes('cleared'));
+    }),
+  });
+  // Kept: the first format (the others stay as they were, not loaded by the saved copy).
+  expect(saved.html).not.toContain('http://127.0.0.1:4401/gen/cleared-first.ttf');
+  expect(saved.html).toContain('http://127.0.0.1:4401/gen/cleared-second.ttf');
+  // The alphabet the page doesn't use isn't.
+  expect(saved.html).toContain('http://127.0.0.1:4401/gen/cleared-cyrillic.ttf');
+  const used = await saved.page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some((f) => f.family.includes('Cleared Face') && f.status === 'loaded');
+  });
+  expect(used).toBe(true);
+});

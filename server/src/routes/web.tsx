@@ -49,7 +49,7 @@ export const webRoutes = new Hono<Env>();
  */
 export const assetRoutes = new Hono<Env>();
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 15;
 
 // --- search / browse -------------------------------------------------------------------------
 

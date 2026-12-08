@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Fonts, list of loaded files cleared</title>
+<style>
+  /* Used. The range is written zero-padded, as Google Fonts does; the browser shortens it. */
+  @font-face { font-family: "Cleared Face"; font-weight: 400; unicode-range: U+0000-00FF, U+0131;
+    src: url("http://127.0.0.1:4401/gen/cleared-first.ttf") format("truetype"), url("http://127.0.0.1:4401/gen/cleared-second.ttf") format("truetype"); }
+  /* The same family for another alphabet, which the page doesn't use: not loaded, not kept. */
+  @font-face { font-family: "Cleared Face"; font-weight: 400; unicode-range: U+0400-045F;
+    src: url("http://127.0.0.1:4401/gen/cleared-cyrillic.ttf") format("truetype"); }
+  body { font: 18px system-ui, sans-serif; }
+  .used { font-family: "Cleared Face", serif; font-size: 32px; }
+</style></head>
+<body>
+  <h1>Fonts</h1>
+  <p class="used" id="sample">The quick brown fox jumps over the lazy dog</p>
+  <script>
+    // As some sites' scripts do: the browser's list of loaded files no longer names the font.
+    document.fonts.ready.then(() => performance.clearResourceTimings());
+  </script>
+</body></html>

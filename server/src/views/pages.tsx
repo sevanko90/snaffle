@@ -196,8 +196,9 @@ export function Results(
         </p>
       ) : (
         <>
-          <ItemList items={props.items} />
-          <Pager page={props.page} pageSize={props.pageSize} total={props.matching} href={props.pageHref} />
+          <ItemList items={props.items}>
+            <Pager page={props.page} pageSize={props.pageSize} total={props.matching} href={props.pageHref} />
+          </ItemList>
         </>
       )}
     </div>
