@@ -5,9 +5,16 @@ import { keySource } from '../crypto.ts';
 import { IconSprite, Logo } from './components.tsx';
 
 export type Section = 'library' | 'settings' | 'admin';
-type Props = { title: string; user?: { username: string; role?: string } | null; nav?: Section; children?: Child };
+type Props = {
+  title: string;
+  user?: { username: string; role?: string } | null;
+  nav?: Section;
+  /** Page controls shown in the top bar, between the logo and the links (the library's). */
+  toolbar?: Child;
+  children?: Child;
+};
 
-export function Layout({ title, user, nav, children }: Props) {
+export function Layout({ title, user, nav, toolbar, children }: Props) {
   const link = (section: Section, href: string, label: string) => (
     <a href={href} class={nav === section ? 'current' : undefined} aria-current={nav === section ? 'page' : undefined}>
       {label}
@@ -24,6 +31,8 @@ export function Layout({ title, user, nav, children }: Props) {
           <link rel="icon" href={staticUrl('icon.svg')} type="image/svg+xml" />
           <link rel="stylesheet" href={staticUrl('snaffle.css')} />
           <link rel="stylesheet" href={staticUrl('app.css')} />
+          {/* Before the page draws, so the sidebar doesn't jump: folders as icons (see app.js). */}
+          {raw(`<script>if (localStorage.getItem('snaffle:sidebar') === 'rail') document.documentElement.classList.add('sidebar-rail');</script>`)}
           <script src={staticUrl('htmx.min.js')} defer></script>
           <script src={staticUrl('app.js')} defer></script>
           {/* Without JavaScript the note's Edit button can't work, so show the textarea. */}
@@ -36,10 +45,12 @@ export function Layout({ title, user, nav, children }: Props) {
               <div class="topbar-inner">
                 <a class="brand" href="/">
                   <Logo />
-                  Snaffle
+                  <span class="brand-name">Snaffle</span>
                 </a>
+                {toolbar}
                 <nav>
-                  {link('library', '/', 'Library')}
+                  {/* In the library, the logo leads there. */}
+                  {nav !== 'library' && link('library', '/', 'Library')}
                   {link('settings', '/settings', 'Settings')}
                   {user.role === 'admin' && link('admin', '/admin', 'Admin')}
                   <form method="post" action="/logout" class="inline">

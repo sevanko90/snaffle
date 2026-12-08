@@ -31,7 +31,7 @@ import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
-import { ClipDetails, ClipView, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
+import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
@@ -113,7 +113,7 @@ webRoutes.get('/', (c) => {
       folderParam={p.folderParam}
       kind={p.kind ?? ''}
       heading={heading}
-      openFolder={open && { ...open, stats: folderDeleteStats(open.id) }}
+      openFolder={open}
       error={error}
       matchedFolders={matchedFolders}
       {...list}
@@ -343,22 +343,44 @@ webRoutes.post('/folders', async (c) => {
   return c.redirect(`/?folder=${folder.id}`);
 });
 
+/** The library page a folder's dialog was opened from (only a library address), else the folder. */
+function backTo(back: string | undefined, fallback: string): URL {
+  const base = 'http://snaffle';
+  if (back && back.startsWith('/') && !back.startsWith('//')) {
+    const url = new URL(back, base);
+    if (url.origin === base && url.pathname === '/') return url;
+  }
+  return new URL(fallback, base);
+}
+const local = (url: URL) => url.pathname + url.search;
+
+/** The Edit folder dialog, for a folder's menu in the sidebar (?delete: open on the question). */
+webRoutes.get('/folders/:id/edit', (c) => {
+  const id = parseId(c.req.param('id'));
+  const folder = id ? getFolder(id) : undefined;
+  if (!folder) return c.notFound();
+  return c.html(<FolderDialog folder={folder} stats={folderDeleteStats(folder.id)} deleting={c.req.query('delete') !== undefined} />);
+});
+
 webRoutes.post('/folders/:id', async (c) => {
   const id = parseId(c.req.param('id'));
   if (!id || !getFolder(id)) return c.notFound();
   const f = await form(c);
+  const back = backTo(f.back, `/?folder=${id}`);
   try {
-    updateFolder(id, f.name ?? '', f.description ?? '', { color: f.color, icon: f.icon });
-    return c.redirect(`/?folder=${id}`);
+    updateFolder(id, f.name ?? '', (f.description ?? '').replace(/\s+/g, ' '), { color: f.color, icon: f.icon });
   } catch {
-    return c.redirect(`/?folder=${id}&error=name-taken`);
+    back.searchParams.set('error', 'name-taken');
   }
+  return c.redirect(local(back));
 });
 
-webRoutes.post('/folders/:id/delete', (c) => {
+webRoutes.post('/folders/:id/delete', async (c) => {
   const id = parseId(c.req.param('id'));
   if (id) deleteFolder(id);
-  return c.redirect('/');
+  // Back where the menu was used, unless that was the folder itself.
+  const back = backTo((await form(c)).back, '/');
+  return c.redirect(back.searchParams.get('folder') === String(id) ? '/' : local(back));
 });
 
 // --- settings --------------------------------------------------------------------------------

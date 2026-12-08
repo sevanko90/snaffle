@@ -72,5 +72,6 @@ the design never shows something the app no longer has.
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
 | `FolderPicker.dc.html` | Component: new folder popover |
 | `MultiFolder.dc.html` | Several folders per item (chosen): chips with a tick-box menu, rows with two folders and "+N", selection bar |
-| `FolderHeading.dc.html` | Website: a folder in the library: its heading, Edit folder popover and delete (desktop), bottom sheet (phone); replaces the Folders page |
+| `FolderHeading.dc.html` | Website: a folder in the library: its heading, Edit folder popover and delete (desktop), bottom sheet (phone); replaces the Folders page (heading and Edit folder since moved: see HeaderToolbar) |
 | `ScrollLayout.dc.html` | Website: library that fits the window (built): only the list scrolls, pager as its footer, 15 per page; in the reading pane only the saved page scrolls |
+| `HeaderToolbar.dc.html` | Website: library controls in the top bar (built): folder heading, search and Reading pane beside the logo, lined up with the sidebar and list; a folder's ⋮ menu in the sidebar and its Edit folder dialog; folders as icons; window widths to try |

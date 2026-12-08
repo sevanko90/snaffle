@@ -482,24 +482,43 @@ document.addEventListener('keydown', (event) => {
   event.target.form?.requestSubmit();
 });
 
-// Edit folder: "Delete folder" asks inside the popover first, saying what happens to the items.
-document.addEventListener('click', (event) => {
-  const ask = event.target.closest?.('[data-ask-delete]');
-  const cancel = event.target.closest?.('[data-cancel-delete]');
-  if (!ask && !cancel) return;
-  event.preventDefault();
-  const form = (ask || cancel).closest('form');
-  form.querySelector('.edit-step').hidden = !!ask;
-  form.querySelector('.delete-step').hidden = !ask;
-  form.querySelector(ask ? '.delete-step [type=submit]' : '[data-ask-delete]')?.focus();
-});
+// A folder's menu in the sidebar opens below its button, placed in the window (it is fixed, so
+// the sidebar's scrolling doesn't cut it off), or above it near the bottom.
 document.addEventListener('toggle', (event) => {
   const d = event.target;
-  if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('folder-edit') || d.open) return;
-  // Closed: next time it opens on the fields again.
-  d.querySelector('.edit-step').hidden = false;
-  d.querySelector('.delete-step').hidden = true;
+  if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('folder-menu') || !d.open) return;
+  const list = d.querySelector('.folder-menu-list');
+  const r = d.querySelector('summary').getBoundingClientRect();
+  const below = r.bottom + 4 + list.offsetHeight <= window.innerHeight;
+  list.style.top = `${below ? r.bottom + 4 : r.top - 4 - list.offsetHeight}px`;
+  list.style.left = `${Math.max(8, r.right - list.offsetWidth)}px`;
 }, true);
+
+// A folder's menu in the sidebar: Edit folder… and Delete folder load the folder's dialog
+// (/folders/<id>/edit) into #folder-dialog and open it. Saving or deleting comes back here.
+document.addEventListener('click', async (event) => {
+  const opener = event.target.closest?.('[data-folder-dialog]');
+  if (!opener) return;
+  const dialog = document.getElementById('folder-dialog');
+  if (!dialog) return;
+  opener.closest('details')?.removeAttribute('open');
+  const res = await fetch(opener.dataset.folderDialog, { headers: { 'HX-Request': 'true' } });
+  if (!res.ok) return;
+  dialog.innerHTML = await res.text();
+  dialog.querySelector('input[name=back]').value = location.pathname + location.search;
+  dialog.showModal();
+  const first = dialog.querySelector('.edit-step:not([hidden]) input[name=name], .delete-step:not([hidden]) [type=submit]');
+  first?.focus();
+  if (first instanceof HTMLInputElement) first.select();
+});
+document.addEventListener('click', (event) => {
+  const dialog = event.target.closest?.('dialog.folder-dialog');
+  if (!dialog) return;
+  // Cancel, or a click on the backdrop (outside the dialog's box).
+  const r = dialog.getBoundingClientRect();
+  const outside = event.target === dialog && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom);
+  if (event.target.closest('[data-close-dialog]') || outside) dialog.close();
+});
 
 // --- saved-page preview: show the page as it looks on a laptop, scaled to fit the card ---------
 // Sites are responsive, so a card-width frame would get their tablet layout. On wide screens the
@@ -713,6 +732,23 @@ function reloadList() {
   // From the search form, so its hx-select-oob updates the count and the sidebar's folders too.
   htmx.ajax('GET', location.pathname + location.search, { source: document.querySelector('form.search'), target: '#results', select: '#results', swap: 'outerHTML' });
 }
+
+// The sidebar's folders as icons (a rail), for a wider list: remembered, like the pane. The
+// class is set before the page draws (layout.tsx); this keeps the button in step.
+const RAIL_KEY = 'snaffle:sidebar';
+function setRail(on) {
+  document.documentElement.classList.toggle('sidebar-rail', on);
+  localStorage.setItem(RAIL_KEY, on ? 'rail' : 'full');
+  document.querySelectorAll('.rail-toggle').forEach((b) => {
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Show folder names' : 'Folders as icons';
+  });
+}
+document.querySelectorAll('.rail-toggle').forEach((b) => (b.hidden = false));
+setRail(localStorage.getItem(RAIL_KEY) === 'rail');
+document.addEventListener('click', (event) => {
+  if (event.target.closest?.('.rail-toggle')) setRail(!document.documentElement.classList.contains('sidebar-rail'));
+});
 
 if (pane) {
   document.querySelectorAll('.pane-toggle').forEach((b) => (b.hidden = false));
