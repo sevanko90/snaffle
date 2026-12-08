@@ -2,7 +2,7 @@ import { raw } from 'hono/html';
 import type { Child } from 'hono/jsx';
 import type { Folder } from '../store/folders.ts';
 import { DEFAULT_ICON, folderIconLabel, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS, type FolderIcon } from '../shared/icons.ts';
-import type { FolderRef, ItemSummary } from '../store/items.ts';
+import { HIGHLIGHT_START, type FolderRef, type ItemSummary } from '../store/items.ts';
 import { formatDate, hostname, richText } from './util.ts';
 
 /** Every icon as an SVG symbol, so app.js can draw them (<svg><use href="#i-name"/></svg>). */
@@ -235,6 +235,27 @@ function notePreview(note: string, words: number): { text: string; more: number 
 }
 
 /**
+ * A search snippet as one run of text, starting shortly before the first match. Rows show two
+ * lines of it, so with the page's own line breaks kept (lists, headings) the match could fall on
+ * a hidden third line; line breaks become " · " instead (a space after a full stop).
+ */
+export function searchSnippet(snippet: string): string {
+  let text = snippet
+    .replace(/([.!?:;,])?\s*\n\s*/g, (_, stop: string | undefined) => (stop ? `${stop} ` : ' · '))
+    .replace(/[ \t\r\f\v]+/g, ' ')
+    .replace(/(^…?)\s*·\s*/, '$1')
+    .replace(/\s*·\s*(…?$)/, '$1');
+  const lead = 40; // characters kept before the first match
+  const first = text.indexOf(HIGHLIGHT_START);
+  if (first > lead + 20) {
+    const space = text.indexOf(' ', first - lead);
+    const from = space >= 0 && space < first ? space + 1 : first;
+    text = '…' + text.slice(from).replace(/^·\s*/, '');
+  }
+  return text;
+}
+
+/**
  * One clip or note in the library: a tick box (for the selection bar), the title with its site
  * icon, the site (or "Note you wrote") underneath, then the search match or the user's note.
  * Folder and date sit in their own columns.
@@ -247,7 +268,7 @@ export function ItemRow({ item }: { item: ItemSummary }) {
   if (item.snippet) {
     preview = (
       <p class="item-preview">
-        <span class="text">{richText(item.snippet)}</span>
+        <span class="text">{richText(searchSnippet(item.snippet))}</span>
       </p>
     );
   } else if (item.note) {

@@ -36,7 +36,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   row above the results. 15 items a page; the pager is the list's footer.
 - **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,
   then the second and "+N" (hover for the rest) on the next line. Below the title: the search
-  snippet when searching, else the note, else the start of the page. A checkbox on each row;
+  snippet when searching (one run of text, line breaks shown as " · ", starting shortly before the
+  first match, so the match is within the two lines shown), else the note, else the start of the page. A checkbox on each row;
   ticking any shows the floating **selection bar**: Add to folder (or to a new one: "New folder…"
   asks for its name in the bar), Remove from folder (only the
   folders the ticked items are in, with "2 of 3" counts), Delete.
