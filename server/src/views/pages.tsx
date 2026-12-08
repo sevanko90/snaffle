@@ -411,6 +411,15 @@ export function HomePage(props: HomeProps) {
             <summary class="button dashed">New folder…</summary>
             <NewFolderForm idPrefix="sidebar" />
           </details>
+          {/* Folders by their tiles alone, for a wider list (app.js remembers it; 900 px and up). */}
+          <button type="button" class="rail-toggle quiet" aria-pressed="false" aria-label="Folders as icons" title="Folders as icons" hidden>
+            <span class="rail-off">
+              <Icon name="panel-left-close" />
+            </span>
+            <span class="rail-on">
+              <Icon name="panel-left-open" />
+            </span>
+          </button>
         </aside>
         <section class="content">
           <Flash error={props.error} />

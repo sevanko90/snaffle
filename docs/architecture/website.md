@@ -38,6 +38,10 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   description, colour and icon; or the question whether to delete, saying how many items are in
   other folders too and how many go to "No folder". Saving or deleting comes back to the same page
   (Everything, if the deleted folder was shown). Search in a folder says "Search in <folder>".
+- **Folders as icons** (900 px and up; a remembered choice, `snaffle:sidebar` in the browser):
+  the button under New folder… shrinks the sidebar to a rail of folder tiles (names on hover) for
+  a wider list, and the logo above it to its mark. With the pane open between 1100 and 1399 px the
+  sidebar is a rail anyway, and the button is hidden.
 - **Search as you type**: htmx replaces the count and results. Folders matching the search get a
   row above the results. 15 items a page; the pager is the list's footer.
 - **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,

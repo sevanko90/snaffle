@@ -114,3 +114,32 @@ test('switching the reading pane on and off moves neither the top bar nor the li
   expect(on).toEqual(off);
   expect(await where()).toEqual(off);
 });
+
+test('the sidebar can shrink to folder icons for a wider list, and stays that way', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const folder = await folderOfClips(request, 'Rail', 2);
+  await signIn(page);
+  await page.evaluate(() => localStorage.removeItem('snaffle:sidebar'));
+  await page.goto(`${SERVER_URL}/?folder=${folder}`);
+  const width = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().width);
+  const listBefore = await width('#results .item-list');
+  expect(await width('.sidebar')).toBe(220);
+
+  await page.click('.rail-toggle');
+  await expect(page.locator('.rail-toggle')).toHaveAttribute('aria-pressed', 'true');
+  expect(await width('.sidebar')).toBe(52);
+  expect(await width('#results .item-list')).toBe(listBefore + 168);
+  await expect(page.locator('.folders-nav .name').first()).toBeHidden();
+  await expect(page.locator('.topbar .brand-name')).toBeHidden();
+  // The bar still starts over the list.
+  const [bar, list] = await Promise.all([page.locator('.library-head').boundingBox(), page.locator('#results .item-list').boundingBox()]);
+  expect(Math.round(bar!.x)).toBe(Math.round(list!.x));
+  await page.screenshot({ path: test.info().outputPath('rail.png') });
+
+  // Remembered.
+  await page.reload();
+  expect(await width('.sidebar')).toBe(52);
+  await page.click('.rail-toggle');
+  expect(await width('.sidebar')).toBe(220);
+  await expect(page.locator('.folders-nav .name').first()).toBeVisible();
+});

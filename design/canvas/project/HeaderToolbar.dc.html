@@ -17,13 +17,15 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 .frow .kb:hover{background:{{c.hover}}}
 .mi:hover{background:{{c.hover}}}
 .scroll{scrollbar-width:thin;scrollbar-color:{{c.control}} transparent}
+.rail .nm,.rail .cnt,.rail .hd,.rail .kb,.rail .nf,.rail-on .bn{display:none!important}
+.rail .frow a,.rail > a{justify-content:center;padding:0 7px!important}
 </style>
 </helmet>
 <div style="width:1960px;height:1000px;box-sizing:border-box;padding:20px;background:{{c.canvas}};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;color:{{c.ink}}">
 <div style="height:60px;display:flex;align-items:flex-start;gap:24px">
 <div style="flex:1;min-width:0">
 <h2 style="margin:0;font:700 22px/1.3 system-ui;color:{{c.ink}}">Library controls in the top bar (built)</h2>
-<p style="margin:2px 0 0;font-size:15px;color:{{c.muted}}">Folder heading, search and Reading pane move up beside the logo; the list gets their height. The bar is as wide as the page: the logo lines up with the folders, New note with the right edge of the list or pane. Try: pick a folder, toggle the pane, change the window width.</p>
+<p style="margin:2px 0 0;font-size:15px;color:{{c.muted}}">Folder heading, search and Reading pane move up beside the logo; the list gets their height. The bar is as wide as the page: the logo lines up with the folders, New note with the right edge of the list or pane. Try: pick a folder, toggle the pane, shrink the folders to icons (the button under New folder…), change the window width.</p>
 </div>
 <div role="group" aria-label="Window width" style="flex:none;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:{{c.hover}};margin-top:4px">
 <sc-for list="{{widths}}" as="w" hint-placeholder-count="3">
@@ -45,7 +47,7 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" onClick="{{closeMenus}}" style="height:36px;padding:0 14px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};font:500 14px system-ui;cursor:pointer">Cancel</button><button type="button" onClick="{{closeMenus}}" style="height:36px;padding:0 16px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui;cursor:pointer">Save</button></div>
 </div></sc-if>
 <header style="flex:none;height:64px;box-sizing:border-box;display:flex;align-items:center;gap:24px;padding:0 24px;background:{{c.surface}};border-bottom:1px solid {{c.line}}">
-<div style="flex:none;width:210px;display:flex;align-items:center;gap:10px;font:700 18px system-ui;color:{{c.ink}}"><span aria-hidden="true" style="width:26px;height:26px;border-radius:6px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/><path d="M9 9v6h6"/></svg></span>Snaffle</div>
+<div class="{{railCls}}" style="flex:none;width:{{sideW}};overflow:hidden;display:flex;align-items:center;gap:10px;font:700 18px system-ui;color:{{c.ink}}"><span aria-hidden="true" style="width:26px;height:26px;border-radius:6px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="5" y="5" rx="2"/><path d="M9 9v6h6"/></svg></span><span class="bn">Snaffle</span></div>
 <div style="flex:1;min-width:0;display:flex;align-items:center;gap:10px">
 <div style="flex:0 1 300px;min-width:120px;display:flex;align-items:center;gap:10px">
 <sc-if value="{{inFolder}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex:none;width:32px;height:32px;border-radius:8px;background:{{head.bg}};color:{{head.fg}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span></sc-if>
@@ -65,13 +67,13 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 
 <div style="flex:1;min-height:0;display:flex;gap:24px;padding:20px 24px">
 
-<aside class="scroll" style="flex:none;width:210px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;font-size:15px">
-<a href="#" onClick="{{openAll}}" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{allBg}};color:{{allInk}};font-weight:{{allWeight}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span style="flex:1">Everything</span><span style="font-size:13px;color:{{allCount}}">37</span></a>
-<a href="#" onClick="{{openUnfiled}}" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{unBg}};color:{{unInk}};font-weight:{{unWeight}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span style="flex:1">No folder</span><span style="font-size:13px;color:{{unCount}}">{{unfiledCount}}</span></a>
-<div style="margin:14px 10px 4px;font:600 12px system-ui;letter-spacing:.06em;color:{{c.muted}}">FOLDERS</div>
+<aside class="scroll {{asideCls}}" style="flex:none;width:{{sideW}};overflow-y:auto;display:flex;flex-direction:column;gap:2px;font-size:15px">
+<a href="#" onClick="{{openAll}}" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{allBg}};color:{{allInk}};font-weight:{{allWeight}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg><span class="nm" style="flex:1">Everything</span><span class="cnt" style="font-size:13px;color:{{allCount}}">37</span></a>
+<a href="#" onClick="{{openUnfiled}}" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{unBg}};color:{{unInk}};font-weight:{{unWeight}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="nm" style="flex:1">No folder</span><span class="cnt" style="font-size:13px;color:{{unCount}}">{{unfiledCount}}</span></a>
+<div class="hd" style="margin:14px 10px 4px;font:600 12px system-ui;letter-spacing:.06em;color:{{c.muted}}">FOLDERS</div>
 <sc-for list="{{folders}}" as="f" hint-placeholder-count="6">
 <div class="frow {{f.cls}}" style="position:relative;flex:none">
-<a href="#" onClick="{{f.open}}" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{f.rowBg}};color:{{f.rowInk}};font-weight:{{f.weight}}"><span aria-hidden="true" style="flex:none;width:24px;height:24px;border-radius:6px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{f.name}}</span><span class="cnt" style="font-size:13px;color:{{f.countInk}}">{{f.count}}</span></a>
+<a href="#" onClick="{{f.open}}" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:6px;background:{{f.rowBg}};color:{{f.rowInk}};font-weight:{{f.weight}}"><span aria-hidden="true" style="flex:none;width:24px;height:24px;border-radius:6px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span class="nm" style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{f.name}}</span><span class="cnt" style="font-size:13px;color:{{f.countInk}}">{{f.count}}</span></a>
 <button type="button" class="kb" aria-label="Options for {{f.name}}" title="Folder options" aria-haspopup="menu" aria-expanded="{{f.menuOpen}}" onClick="{{f.toggleMenu}}" style="position:absolute;right:4px;top:5px;width:28px;height:28px;border-radius:6px;border:0;background:transparent;color:{{f.rowInk}};align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
 <sc-if value="{{f.menuOpen}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Close menu" tabindex="-1" onClick="{{closeMenus}}" style="position:fixed;inset:0;z-index:20;border:0;background:transparent;cursor:default"></button>
 <div role="menu" aria-label="{{f.name}}" style="position:absolute;right:0;top:40px;z-index:30;width:180px;box-sizing:border-box;padding:4px;border-radius:8px;border:1px solid {{c.control}};background:{{c.surface}};box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column">
@@ -80,7 +82,8 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 </div></sc-if>
 </div>
 </sc-for>
-<div style="margin-top:10px;height:38px;box-sizing:border-box;border:1px dashed {{c.control}};border-radius:6px;display:flex;align-items:center;padding:0 10px;color:{{c.muted}};font-size:14px">New folder…</div>
+<div class="nf" style="margin-top:10px;height:38px;box-sizing:border-box;border:1px dashed {{c.control}};border-radius:6px;display:flex;align-items:center;padding:0 10px;color:{{c.muted}};font-size:14px">New folder…</div>
+<button type="button" onClick="{{toggleRail}}" aria-pressed="{{rail}}" aria-label="Folders as icons" title="{{railTitle}}" style="flex:none;align-self:{{railAlign}};margin-top:8px;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;color:{{c.muted}};display:inline-flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="{{railArrow}}"/></svg></button>
 </aside>
 
 <section style="width:{{listWidth}};flex:{{listFlex}};min-width:0;display:flex;flex-direction:column;gap:14px">
@@ -199,7 +202,7 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { menu: null, edit: null, eCol: 0, eIc: 0, paneOn: true, page: 1, sel: 0, folder: 'Kitchen refit', width: 1440 };
+    this.state = { menu: null, edit: null, eCol: 0, eIc: 0, paneOn: true, page: 1, sel: 0, folder: 'Kitchen refit', width: 1440, rail: false };
   }
   renderVals() {
     const dark = this.props.dark ?? true;
@@ -343,6 +346,14 @@ class Component extends DCLogic {
       allBg: allN.bg, allInk: allN.ink, allWeight: allN.weight, allCount: allN.count,
       unBg: unN.bg, unInk: unN.ink, unWeight: unN.weight, unCount: unN.count,
       frameW: width + 'px',
+      rail: this.state.rail,
+      sideW: this.state.rail ? '52px' : '210px',
+      asideCls: this.state.rail ? 'rail' : '',
+      railCls: this.state.rail ? 'rail-on' : '',
+      railAlign: this.state.rail ? 'center' : 'flex-start',
+      railTitle: this.state.rail ? 'Show folder names' : 'Folders as icons',
+      railArrow: this.state.rail ? 'm14 9 3 3-3 3' : 'm16 15-3-3 3-3',
+      toggleRail: () => this.setState({ rail: !this.state.rail }),
       widths: [1280, 1440, 1920].map((w) => ({ label: w + ' px', on: w === width, go: () => this.setState({ width: w }),
         bg: w === width ? c.surface : 'transparent', ink: w === width ? c.ink : c.muted, weight: w === width ? 600 : 400 })),
       paneOn,

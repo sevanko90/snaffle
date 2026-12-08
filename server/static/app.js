@@ -733,6 +733,23 @@ function reloadList() {
   htmx.ajax('GET', location.pathname + location.search, { source: document.querySelector('form.search'), target: '#results', select: '#results', swap: 'outerHTML' });
 }
 
+// The sidebar's folders as icons (a rail), for a wider list: remembered, like the pane. The
+// class is set before the page draws (layout.tsx); this keeps the button in step.
+const RAIL_KEY = 'snaffle:sidebar';
+function setRail(on) {
+  document.documentElement.classList.toggle('sidebar-rail', on);
+  localStorage.setItem(RAIL_KEY, on ? 'rail' : 'full');
+  document.querySelectorAll('.rail-toggle').forEach((b) => {
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Show folder names' : 'Folders as icons';
+  });
+}
+document.querySelectorAll('.rail-toggle').forEach((b) => (b.hidden = false));
+setRail(localStorage.getItem(RAIL_KEY) === 'rail');
+document.addEventListener('click', (event) => {
+  if (event.target.closest?.('.rail-toggle')) setRail(!document.documentElement.classList.contains('sidebar-rail'));
+});
+
 if (pane) {
   document.querySelectorAll('.pane-toggle').forEach((b) => (b.hidden = false));
   setPane(localStorage.getItem(PANE_KEY) === '1');
