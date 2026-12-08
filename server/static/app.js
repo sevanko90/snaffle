@@ -670,14 +670,20 @@ function setPane(on) {
 function openFirstVisible() {
   if (!paneActive()) return;
   const rows = [...document.querySelectorAll('#results .item')];
-  const first = rows.find((r) => r.getBoundingClientRect().bottom > 0) ?? rows[0];
+  // The list scrolls by itself on wide screens: the first row showing in it.
+  const top = Math.max(0, document.querySelector('#results .items')?.getBoundingClientRect().top ?? 0);
+  const first = rows.find((r) => r.getBoundingClientRect().bottom > top) ?? rows[0];
   if (first) openInPane(first.id.slice(5));
 }
 const paneActive = () => !!pane && paneWide.matches && document.documentElement.classList.contains('pane-on');
 
 function markRow() {
   document.querySelectorAll('#results .item[aria-current]').forEach((r) => r.removeAttribute('aria-current'));
-  if (paneItem) document.getElementById(`item-${paneItem}`)?.setAttribute('aria-current', 'true');
+  const row = paneItem && document.getElementById(`item-${paneItem}`);
+  if (row) {
+    row.setAttribute('aria-current', 'true');
+    row.scrollIntoView({ block: 'nearest' });
+  }
 }
 function openInPane(id) {
   paneItem = String(id);
@@ -688,6 +694,20 @@ function closePane() {
   paneItem = null;
   markRow();
   if (pane) pane.innerHTML = paneEmpty;
+}
+/** Past the first or last row: the previous or next page of the list, opening its last or first row. */
+function stepPage(dir) {
+  const link = document.querySelector(`#results .pager a[rel=${dir > 0 ? 'next' : 'prev'}]`);
+  if (!link) return;
+  const href = link.href;
+  htmx
+    .ajax('GET', href, { source: document.querySelector('form.search'), target: '#results', select: '#results', swap: 'outerHTML' })
+    .then(() => {
+      history.pushState(null, '', href);
+      const rows = [...document.querySelectorAll('#results .item')];
+      const row = dir > 0 ? rows[0] : rows.at(-1);
+      if (row) openInPane(row.id.slice(5));
+    });
 }
 function reloadList() {
   // From the search form, so its hx-select-oob updates the count and the sidebar's folders too.
@@ -703,8 +723,10 @@ if (pane) {
     if (step) {
       const rows = [...document.querySelectorAll('#results .item')];
       const at = rows.findIndex((r) => r.id === `item-${paneItem}`);
-      const next = rows[at + Number(step.dataset.paneStep)];
+      const dir = Number(step.dataset.paneStep);
+      const next = rows[at + dir];
       if (next) openInPane(next.id.slice(5));
+      else stepPage(dir);
       return;
     }
     // Anywhere in a row opens it, except its own controls (tick box, site link, folder, "more words").

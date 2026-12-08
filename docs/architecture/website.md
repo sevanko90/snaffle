@@ -33,7 +33,7 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   how many items are in other folders too and how many go to "No folder". Search then says
   "Search in <folder>".
 - **Search as you type**: htmx replaces the count and results. Folders matching the search get a
-  row above the results. 20 items a page.
+  row above the results. 15 items a page; the pager is the list's footer.
 - **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,
   then the second and "+N" (hover for the rest) on the next line. Below the title: the search
   snippet when searching, else the note, else the start of the page. A checkbox on each row;
@@ -42,8 +42,13 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   folders the ticked items are in, with "2 of 3" counts), Delete.
 - **Reading pane** (wide screens, 1100 px and up; a remembered choice): a clip opens beside the
   list, Outlook style, with previous and next. Its links and forms stay in the pane (`hx-boost`),
-  and saving or deleting refreshes the list. The first row opens with the pane. On narrower
-  screens a row opens the clip page.
+  and saving or deleting refreshes the list. The first row opens with the pane. Previous and next
+  carry on to the page before or after. On narrower screens a row opens the clip page.
+- **Fits the window** (900 × 600 px and up): the page itself doesn't scroll. The top bar, heading,
+  search and sidebar stay put; only the list's rows scroll, between its column headings and the
+  pager (a long folder list scrolls in the sidebar). In the reading pane the toolbar, title,
+  folders and note stay put and only the saved page (its frame, or the readable text) scrolls.
+  Smaller windows and phones scroll the whole page.
 
 ## A clip or note (`/items/:id`)
 

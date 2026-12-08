@@ -148,9 +148,10 @@ form.inline { display: inline; }
 .item-folder .row-break { flex-basis: 100%; height: 0; }
 .item-date { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
 
-/* Pages: "Showing 21–40 of 248 · page 2 of 13", Previous, numbers, Next. */
+/* Pages: "Showing 16–30 of 248 · page 2 of 17", Previous, numbers, Next; the list's footer. */
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; font-size: 0.875rem; }
 .pager-count { color: var(--muted); }
+.item-list > .pager { padding: 8px 16px; border-top: 1px solid var(--line); background: var(--band); }
 .pager-count strong { color: var(--ink); font-weight: 600; }
 .pager-links { display: inline-flex; align-items: center; gap: 2px; }
 .pager-num, .pager-step { min-width: 32px; height: 32px; padding: 0 8px; box-sizing: border-box; display: inline-flex; align-items: center;
@@ -224,6 +225,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .pane-on .item { cursor: pointer; }
   .pane-on .item:hover { background: var(--hover); }
   .pane-on .item[aria-current] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  /* The narrower list: Edit folder by its pencil alone, the pager's arrows without their words. */
+  .pane-on .folder-edit > summary .label, .pane-on .pager-step > span { display: none; }
+  .pane-on .folder-edit > summary { width: 32px; padding: 0; justify-content: center; }
 }
 /* Not much room: the sidebar becomes a rail of folder tiles (names on hover). */
 @media (min-width: 1100px) and (max-width: 1399px) {
@@ -232,6 +236,37 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .pane-on .folders-nav .name, .pane-on .folders-nav .count, .pane-on .folders-nav h2, .pane-on .new-folder { display: none; }
 }
 .icon-only { width: 32px; padding: 0; justify-content: center; }
+
+/* --- the library fills the window (wide enough and tall enough) ---
+ * The page doesn't scroll: the top bar, heading, search and sidebar stay put and only the list's
+ * rows scroll, between its column headings and the pager. In the reading pane the clip's title,
+ * folders and note stay put and only the saved page scrolls (inside its frame). Smaller windows
+ * and phones scroll the whole page as before. */
+@media (min-width: 900px) and (min-height: 600px) {
+  body:has(.home) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body:has(.home) > :not(main) { flex: none; }
+  main:has(> .home) { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; padding-bottom: 20px; display: flex; flex-direction: column; }
+  .home { flex: 1; min-height: 0; flex-wrap: nowrap; align-items: stretch; }
+  .sidebar { position: static; min-height: 0; }
+  .folders-nav { min-height: 0; overflow-y: auto; }
+  .content { min-height: 0; }
+  .content > :not(#results), #results > :not(.item-list) { flex: none; }
+  #results { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .item-list { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .item-list > :not(.items) { flex: none; }
+  .items { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .pane-on .home { grid-template-rows: minmax(0, 1fr); }
+  .pane-on .reading-pane { position: static; height: auto; min-height: 0; }
+  .pane-on .reading-pane:has(> .item-page) { display: flex; flex-direction: column; }
+  .pane-on .reading-pane > .item-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane-on .reading-pane .item-page > :not(.snapshot) { flex: none; }
+  .pane-on .reading-pane .snapshot { flex: 1 0 280px; min-height: 280px; display: flex; flex-direction: column; }
+  .pane-on .reading-pane .snapshot > .clip-band { flex: none; }
+  .pane-on .reading-pane .snapshot .frame-viewport { flex: 1; height: auto; min-height: 0; }
+  .pane-on .reading-pane .saved-text { flex: 1; min-height: 0; overflow-y: auto; max-width: none; }
+}
 
 /* --- clip page --- */
 /* Details on the page's paper; the clip itself in a card below, its band (view switch, incomplete

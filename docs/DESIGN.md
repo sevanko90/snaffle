@@ -73,4 +73,4 @@ the design never shows something the app no longer has.
 | `FolderPicker.dc.html` | Component: new folder popover |
 | `MultiFolder.dc.html` | Several folders per item (chosen): chips with a tick-box menu, rows with two folders and "+N", selection bar |
 | `FolderHeading.dc.html` | Website: a folder in the library: its heading, Edit folder popover and delete (desktop), bottom sheet (phone); replaces the Folders page |
-| `ScrollLayout.dc.html` | Website: library that fits the window (proposal): only the list scrolls, pager pinned, 15 per page; in the reading pane only the saved page scrolls |
+| `ScrollLayout.dc.html` | Website: library that fits the window (built): only the list scrolls, pager as its footer, 15 per page; in the reading pane only the saved page scrolls |
