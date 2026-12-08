@@ -2,6 +2,42 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Extension 0.4.1 (8 December 2026)
+Tag `extension-v0.4.1`.
+
+Flat buttons.
+
+### Fixes
+- **Buttons are flat**, as the design has them: a border, and a softer background on hover. They had a raised lower edge that moved on hover and press.
+
+### Needs
+Server 0.2.3 or later. Server 0.3.0 for several folders.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.4.0...extension-v0.4.1
+
+## Server 0.3.1 (8 December 2026)
+Tag `server-v0.3.1`.
+
+Flat buttons, and a tidier folder heading. Goes with **Extension 0.4.1** (but works with 0.3.3 and later).
+
+### Fixes
+- **Buttons are flat**, as the design has them: a border, and a softer background on hover. They had a raised lower edge that moved on hover and press.
+- **Reading pane** is a bordered button whether it is on or off, with the accent colour when on. It was plain text when off.
+- **Edit folder** matches Reading pane and sits on the same line, level with the folder's name.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.3.1` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.3.0...server-v0.3.1
+
 ## Extension 0.4.0 (8 December 2026)
 Tag `extension-v0.4.0`.
 
