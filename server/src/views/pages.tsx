@@ -336,7 +336,7 @@ export function FoldersNav(props: Pick<HomeProps, 'folders' | 'total' | 'unfiled
           {/* Edit and delete open #folder-dialog (app.js). */}
           <details class="popover folder-menu">
             <summary class="icon-only" aria-label={`Options for ${t.name}`} title="Folder options">
-              <Icon name="ellipsis" />
+              <Icon name="ellipsis-vertical" />
             </summary>
             <div class="folder-menu-list card" role="menu" aria-label={t.name}>
               <button type="button" role="menuitem" class="menu-item" data-folder-dialog={`/folders/${t.id}/edit`}>

@@ -33,7 +33,7 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   ends at the right edge of the list or pane. Below 900 px the bar takes its own line under the
   logo. With the pane open and the sidebar a rail, the logo shows its mark alone.
 - **Sidebar**: Everything, No folder, and each folder with its icon, colour and count. A folder's
-  **⋯ menu** (on hover, in place of the count; always shown on touch screens) has Edit folder… and
+  **⋮ menu** (on hover, in place of the count; always shown on touch screens) has Edit folder… and
   Delete folder, which open a dialog beside the sidebar (a bottom sheet on phones): name,
   description, colour and icon; or the question whether to delete, saying how many items are in
   other folders too and how many go to "No folder". Saving or deleting comes back to the same page
