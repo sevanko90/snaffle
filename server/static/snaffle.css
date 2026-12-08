@@ -106,20 +106,14 @@ button, .button {
   height: var(--control-h); padding: 0 16px; white-space: nowrap; text-decoration: none;
   color: var(--ink); background: var(--surface);
   border: 1px solid var(--control-line); border-radius: var(--radius);
-  box-shadow: 0 3px 0 var(--control-line);
-  transition: transform 0.08s, box-shadow 0.08s;
+  transition: background 0.08s, border-color 0.08s;
 }
-button:hover, .button:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--control-line); color: var(--ink); }
-button:active, .button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--control-line); }
-.primary {
-  border: 0; font-weight: 600; background: var(--accent); color: var(--accent-ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 62%, #000);
-}
-.primary:hover { color: var(--accent-ink); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 62%, #000); }
-.primary:active { box-shadow: 0 0 0 color-mix(in srgb, var(--accent) 62%, #000); }
-/* Quiet buttons: no edge, for "Delete" and other secondary actions. */
-.quiet, .danger { background: transparent; border-color: transparent; box-shadow: none; padding: 0 12px; }
-.quiet:hover, .danger:hover, .quiet:active, .danger:active { transform: none; box-shadow: none; background: var(--hover); }
+button:hover, .button:hover { background: var(--hover); color: var(--ink); }
+.primary { border: 0; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+.primary:hover { background: var(--accent-strong); color: var(--accent-ink); }
+/* Quiet buttons: no border, for "Delete" and other secondary actions. */
+.quiet, .danger { background: transparent; border-color: transparent; padding: 0 12px; }
+.quiet:hover, .danger:hover { background: var(--hover); }
 .danger, .danger:hover { color: var(--danger); }
 .danger:hover { background: var(--danger-soft); }
 .link { height: auto; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); }
