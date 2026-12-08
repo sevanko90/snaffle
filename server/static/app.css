@@ -206,7 +206,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .home .page-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .home .page-head > div { display: flex; flex-direction: column; gap: 4px; }
 .reading-pane { display: none; }
-.pane-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.pane-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-ink); }
 @media (max-width: 1099px) { .pane-toggle { display: none; } }
 @media (min-width: 1100px) {
   .pane-on main:has(> .home), .pane-on .topbar-inner { max-width: 1840px; }
