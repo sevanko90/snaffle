@@ -2,6 +2,43 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Extension 0.4.2 (8 December 2026)
+Tag `extension-v0.4.2`.
+
+Fonts come out right on more sites.
+
+### Fixes
+- **Missing fonts in some clips.** The extension keeps only the fonts a page uses, judged by the browser's list of files the page loaded. Some sites clear that list (theregister.com, for one), so their fonts were left out and the saved copy showed fallback fonts. A font is now also kept when the page has loaded it, by its family, weight, style and alphabet. Still only fonts the page used: an alphabet it didn't show stays out.
+
+### Needs
+Server 0.2.3 or later. Server 0.3.0 for several folders.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.4.1...extension-v0.4.2
+
+## Server 0.3.2 (8 December 2026)
+Tag `server-v0.3.2`.
+
+The library fits the window. Goes with **Extension 0.4.2** (but works with 0.3.3 and later).
+
+### Changes
+- **Only the list scrolls.** On a window at least 900 × 600 px the library no longer scrolls as a whole: the top bar, heading, search and folders stay put, and only the list scrolls, between its column headings and the page numbers, which are now the list's footer. A long folder list scrolls by itself. Phones and small windows scroll the whole page as before.
+- **Reading pane:** the clip's title, folders and note stay put; only the saved page scrolls. Next and previous carry on to the next or previous page of the list.
+- **15 clips and notes a page**, down from 20, so a page fits on most screens.
+- With the reading pane open, Edit folder shows just its pencil and the page numbers their arrows, so the folder's name has room.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.3.2` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.3.1...server-v0.3.2
+
 ## Extension 0.4.1 (8 December 2026)
 Tag `extension-v0.4.1`.
 
