@@ -2,7 +2,7 @@ import { raw } from 'hono/html';
 import type { Child } from 'hono/jsx';
 import type { Folder } from '../store/folders.ts';
 import { DEFAULT_ICON, folderIconLabel, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS, type FolderIcon } from '../shared/icons.ts';
-import type { ItemSummary } from '../store/items.ts';
+import type { FolderRef, ItemSummary } from '../store/items.ts';
 import { formatDate, hostname, richText } from './util.ts';
 
 /** Every icon as an SVG symbol, so app.js can draw them (<svg><use href="#i-name"/></svg>). */
@@ -30,8 +30,8 @@ export function Logo({ size = 28 }: { size?: number }) {
 
 type Look = { color?: string | null; icon?: string | null };
 
-/** A folder's coloured tile with its icon. size: '' (26px, lists), 'md' (24), 'sm' (18, chips), 'lg' (36). */
-export function Tile({ folder, size = '' }: { folder: Look; size?: '' | 'sm' | 'md' | 'lg' }) {
+/** A folder's coloured tile with its icon. size: '' (26px, lists), 'md' (24), 'sm' (18, chips), 'lg' (36), 'xl' (44, headings). */
+export function Tile({ folder, size = '' }: { folder: Look; size?: '' | 'sm' | 'md' | 'lg' | 'xl' }) {
   return (
     <span class={`tile ${size}`.trim()} data-color={folder.color ?? 'grey'} aria-hidden="true">
       <Icon name={folder.icon ?? DEFAULT_ICON} />
@@ -43,7 +43,7 @@ export function FolderChip({ folder, href }: { folder: { id: number; name: strin
   return (
     <a class="folder-chip" href={href ?? `/?folder=${folder.id}`}>
       <Tile folder={folder} size="sm" />
-      {folder.name}
+      <span>{folder.name}</span>
     </a>
   );
 }
@@ -90,6 +90,86 @@ export function FolderSelect(props: {
         ))}
       </select>
     </div>
+  );
+}
+
+/**
+ * Choosing an item's folders: "Choose folders" opens a list of every folder with a tick box;
+ * the chosen ones show as chips after it. Without JavaScript it's a disclosure of tick boxes
+ * (named "folders"); app.js makes clicking a folder's name tick it and close the list, keeps the
+ * chips in step, and lets × take a folder off. `up`: the list opens upwards (the popup's way).
+ * `saveOnClose`: the form is submitted when the list closes with a change (the clip page).
+ */
+export function FolderPicker(props: { folders: Folder[]; selected: readonly number[]; saveOnClose?: boolean }) {
+  const chosen = props.folders.filter((f) => props.selected.includes(f.id));
+  return (
+    <div class="folder-picker" data-folder-picker={props.saveOnClose ? 'save' : ''}>
+      <input type="hidden" name="folders_sent" value="1" />
+      <details class="popover fp">
+        <summary class="fp-button">
+          <Icon name="folder" size={14} />
+          Choose folders
+          <Icon name="chevron-down" size={14} />
+        </summary>
+        <div class="fp-list" role="group" aria-label="Folders">
+          {props.folders.map((f) => (
+            <label class="fp-option">
+              <input
+                type="checkbox"
+                name="folders"
+                value={String(f.id)}
+                checked={props.selected.includes(f.id)}
+                data-name={f.name}
+                data-color={f.color}
+                data-icon={f.icon}
+              />
+              <span class="fp-name" title="Choose this folder and close the list">
+                <Tile folder={f} size="md" />
+                <span>{f.name}</span>
+              </span>
+            </label>
+          ))}
+          <label class="fp-new">
+            <Icon name="plus" />
+            <input name="new_folder" placeholder="New folder…" aria-label="New folder: type a name, then Enter" autocomplete="off" />
+          </label>
+        </div>
+      </details>
+      <span class="fp-chips">
+        {chosen.length ? chosen.map((f) => <PickedChip folder={f} />) : <span class="muted fp-none">No folder</span>}
+      </span>
+    </div>
+  );
+}
+
+function PickedChip({ folder }: { folder: FolderRef }) {
+  return (
+    <span class="folder-chip picked" data-folder={String(folder.id)}>
+      <Tile folder={folder} size="sm" />
+      <span>{folder.name}</span>
+      <button type="button" class="chip-x" aria-label={`Take out of ${folder.name}`} title="Take out of this folder">
+        <Icon name="x" size={12} stroke={2.5} />
+      </button>
+    </span>
+  );
+}
+
+/** A row's folders: the first, then the second and "+N" (hover for the rest) on the next line. */
+export function RowFolders({ folders }: { folders: FolderRef[] }) {
+  if (!folders.length) return <span class="muted">No folder</span>;
+  const rest = folders.slice(2);
+  return (
+    <>
+      <FolderChip folder={folders[0]!} />
+      {folders[1] && <span class="row-break" aria-hidden="true"></span>}
+      {folders[1] && <FolderChip folder={folders[1]} />}
+      {rest.length > 0 && (
+        <span class="more-folders" title={rest.map((f) => f.name).join(', ')}>
+          +{rest.length}
+          <span class="visually-hidden"> more: {rest.map((f) => f.name).join(', ')}</span>
+        </span>
+      )}
+    </>
   );
 }
 
@@ -191,7 +271,7 @@ export function ItemRow({ item }: { item: ItemSummary }) {
     );
   }
   return (
-    <li class="item" id={`item-${item.id}`}>
+    <li class="item" id={`item-${item.id}`} data-folders={item.folders.map((f) => f.id).join(' ')}>
       <input type="checkbox" class="item-check" name="ids" value={String(item.id)} form="bulk" aria-label={`Select “${title}”`} />
       <div class="item-main">
         <div class="item-head">
@@ -220,11 +300,7 @@ export function ItemRow({ item }: { item: ItemSummary }) {
         {item.hero_asset && <img class="item-hero" src={`/items/${item.id}/hero`} alt="" width={64} height={64} loading="lazy" />}
       </div>
       <div class="item-folder">
-        {item.folder_id && item.folder_name ? (
-          <FolderChip folder={{ id: item.folder_id, name: item.folder_name, color: item.folder_color, icon: item.folder_icon }} />
-        ) : (
-          <span class="muted">No folder</span>
-        )}
+        <RowFolders folders={item.folders} />
       </div>
       <time class="item-date" datetime={new Date(item.created_at * 1000).toISOString()}>
         {formatDate(item.created_at)}
@@ -240,7 +316,7 @@ export function ItemList({ items }: { items: ItemSummary[] }) {
       <div class="items-head">
         <input type="checkbox" class="select-page" aria-label="Select everything on this page" />
         <span>Title</span>
-        <span class="col-folder">Folder</span>
+        <span class="col-folder">Folders</span>
         <span class="col-date">Saved</span>
       </div>
       <ul class="items">
@@ -315,8 +391,9 @@ export function Pager(props: { page: number; pageSize: number; total: number; hr
 }
 
 /**
- * The bar that floats at the bottom of the library while clips are ticked: move them to a folder
- * or delete them. The tick boxes belong to its form (form="bulk"); app.js shows and hides it.
+ * The bar that floats at the bottom of the library while clips are ticked: add them to a folder,
+ * take them out of one, or delete them. The tick boxes belong to its form (form="bulk"); app.js
+ * shows and hides it, and limits "Remove from folder" to the folders the ticked items are in.
  */
 export function SelectionBar({ folders, back }: { folders: Folder[]; back: string }) {
   return (
@@ -324,15 +401,25 @@ export function SelectionBar({ folders, back }: { folders: Folder[]; back: strin
       <input type="hidden" name="back" value={back} />
       <strong class="selection-count" aria-live="polite">0 selected</strong>
       <span class="divider" aria-hidden="true"></span>
-      <div class="folder-select" data-folder-select="menu" data-menu-icon="folder-input">
-        <select name="folder" aria-label="Move to folder">
-          <option value="" data-icon="inbox" data-color="">No folder</option>
+      <div class="folder-select" data-folder-select="menu" data-menu-icon="folder-plus">
+        <select name="add_folder" aria-label="Add to folder">
+          {folders.map((t) => (
+            <option value={String(t.id)} data-icon={t.icon} data-color={t.color}>{t.name}</option>
+          ))}
+          <option value="new" data-icon="plus" data-color="" data-new="1">New folder…</option>
+        </select>
+      </div>
+      {/* "New folder…": a name, then Enter adds the ticked items to a new folder (app.js). */}
+      <input name="new_folder" class="bar-new-folder" placeholder="New folder name" aria-label="New folder name, then Enter" autocomplete="off" hidden />
+      <button type="submit" name="action" value="add" class="add-submit">Add</button>
+      <div class="folder-select remove-menu" data-folder-select="menu" data-menu-icon="folder-minus">
+        <select name="remove_folder" aria-label="Remove from folder">
           {folders.map((t) => (
             <option value={String(t.id)} data-icon={t.icon} data-color={t.color}>{t.name}</option>
           ))}
         </select>
       </div>
-      <button type="submit" name="action" value="move" class="move-submit">Move</button>
+      <button type="submit" name="action" value="remove" class="remove-submit">Remove</button>
       <button type="submit" name="action" value="delete" class="bar-delete" data-confirm="Delete the selected clips and notes? This can't be undone.">
         <Icon name="trash" size={15} />
         Delete

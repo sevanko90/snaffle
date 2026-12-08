@@ -4,7 +4,7 @@ import { raw } from 'hono/html';
 import { keySource } from '../crypto.ts';
 import { IconSprite, Logo } from './components.tsx';
 
-export type Section = 'library' | 'folders' | 'settings' | 'admin';
+export type Section = 'library' | 'settings' | 'admin';
 type Props = { title: string; user?: { username: string; role?: string } | null; nav?: Section; children?: Child };
 
 export function Layout({ title, user, nav, children }: Props) {
@@ -40,7 +40,6 @@ export function Layout({ title, user, nav, children }: Props) {
                 </a>
                 <nav>
                   {link('library', '/', 'Library')}
-                  {link('folders', '/folders', 'Folders')}
                   {link('settings', '/settings', 'Settings')}
                   {user.role === 'admin' && link('admin', '/admin', 'Admin')}
                   <form method="post" action="/logout" class="inline">

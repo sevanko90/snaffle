@@ -28,15 +28,8 @@
       </div>
       <!-- The note gets the cursor: the title is almost always the page's own. -->
       <textarea id="note" rows="4" aria-label="Note" placeholder="Why you're clipping this (optional)" autofocus></textarea>
-      <div class="field">
-        <span id="folder-label">Folder</span>
-        <div class="folder-select">
-          <select id="folder" aria-label="Folder">
-            <option value="" data-icon="inbox" data-color="">No folder</option>
-          </select>
-        </div>
-      </div>
-      <input id="new-folder" placeholder="New folder name" aria-label="New folder name" hidden />
+      <!-- "Choose folders": its list opens upwards; the chosen folders show as chips below it. -->
+      <div id="folder-picker" class="folder-picker"></div>
       <button id="clip" type="submit" class="primary">Clip page</button>
       <p class="meta hint">⌘/Ctrl + Enter to clip</p>
     </form>

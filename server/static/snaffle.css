@@ -199,6 +199,13 @@ button:disabled, .button[aria-disabled='true'] { opacity: 0.6; cursor: wait; tra
   border: 1px solid var(--control-line); background: var(--bg); color: var(--ink); font-size: 13px; text-decoration: none; line-height: 1.5; }
 a.folder-chip:hover { border-color: var(--accent); color: var(--ink); }
 .folder-chip .count { color: var(--muted); }
+/* A chosen folder, with × to take it off; "+N" for folders not shown (hover for their names). */
+.folder-chip.picked { padding-right: 2px; }
+.chip-x { width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  justify-content: center; box-shadow: none; }
+.chip-x:hover, .chip-x:active { background: var(--line); color: var(--ink); transform: none; box-shadow: none; }
+.more-folders { flex: none; padding: 0 8px; border-radius: 999px; background: var(--band); color: var(--muted);
+  font-size: 12px; font-weight: 600; line-height: 1.5; cursor: default; }
 
 /* --- site icons: a clip's archived favicon, or the site's first letter --- */
 .site-link { display: inline-flex; align-items: center; gap: 6px; }

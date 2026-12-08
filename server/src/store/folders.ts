@@ -1,4 +1,4 @@
-import { udb } from '../userdata.ts';
+import { tx, udb } from '../userdata.ts';
 import { DEFAULT_ICON, isFolderColor, isFolderIcon, FOLDER_COLORS, type FolderColor, type FolderIcon } from '../shared/icons.ts';
 
 export type Folder = { id: number; name: string; description: string; color: FolderColor; icon: FolderIcon; created_at: number };
@@ -18,8 +18,8 @@ export type FolderWithCount = Folder & { item_count: number };
 export function listFolders(): FolderWithCount[] {
   return udb()
     .prepare(
-      `SELECT t.*, count(i.id) AS item_count
-       FROM folders t LEFT JOIN items i ON i.folder_id = t.id
+      `SELECT t.*, count(x.item_id) AS item_count
+       FROM folders t LEFT JOIN item_folders x ON x.folder_id = t.id
        GROUP BY t.id ORDER BY t.name COLLATE NOCASE`,
     )
     .all() as FolderWithCount[];
@@ -60,9 +60,28 @@ export function updateFolder(id: number, name: string, description: string, look
     .run(clean, description.trim(), color, icon, id);
 }
 
-/** Deletes a folder. Its items are kept and move to "No folder" (ON DELETE SET NULL). */
+/** For the delete confirmation: how many items the folder holds, and how many are in other folders too. */
+export function folderDeleteStats(id: number): { items: number; elsewhere: number } {
+  return udb()
+    .prepare(
+      `SELECT count(*) AS items,
+              coalesce(sum(EXISTS (SELECT 1 FROM item_folders o WHERE o.item_id = x.item_id AND o.folder_id <> x.folder_id)), 0) AS elsewhere
+       FROM item_folders x WHERE x.folder_id = ?`,
+    )
+    .get(id) as { items: number; elsewhere: number };
+}
+
+/** Deletes a folder. Its items are kept: they stay in their other folders, or go to "No folder". */
 export function deleteFolder(id: number) {
-  udb().prepare('DELETE FROM folders WHERE id = ?').run(id);
+  tx(() => {
+    const items = (udb().prepare('SELECT item_id FROM item_folders WHERE folder_id = ?').all(id) as { item_id: number }[]).map((r) => r.item_id);
+    udb().prepare('DELETE FROM folders WHERE id = ?').run(id); // its item_folders rows go with it
+    const sync = udb().prepare(
+      `UPDATE items SET folder_id = (SELECT folder_id FROM item_folders WHERE item_id = items.id ORDER BY added_at, folder_id LIMIT 1)
+       WHERE id = ?`,
+    );
+    for (const item of items) sync.run(item);
+  });
 }
 
 const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();

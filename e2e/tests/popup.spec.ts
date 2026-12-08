@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../support/snaffle.ts';
 import { SERVER_URL, SITE, STATE_FILE } from '../support/env.ts';
 
@@ -29,29 +29,78 @@ test("the popup doesn't offer to clip your own Snaffle server", async ({ extCont
   await popup.close();
 });
 
-test('clipping a page again starts in the folder of its latest clip', async ({ clip, extContext, extensionId }) => {
+/** Creates a folder through the API; returns its id. */
+async function newFolder(context: BrowserContext, name: string): Promise<string> {
   const { token } = JSON.parse(readFileSync(STATE_FILE, 'utf8')) as { token: string };
-  const res = await extContext.request.post(`${SERVER_URL}/api/folders`, {
+  const res = await context.request.post(`${SERVER_URL}/api/folders`, {
     headers: { Authorization: `Bearer ${token}` },
-    data: { name: `Taps ${Math.random().toString(36).slice(2, 6)}` },
+    data: { name: `${name} ${Math.random().toString(36).slice(2, 6)}` },
   });
-  const folder = (await res.json()) as { id: number };
+  return String(((await res.json()) as { id: number }).id);
+}
+
+/** The ids of the folders the popup has chosen (its chips). */
+const chosen = (popup: Page) => popup.locator('#fp-chips [data-folder]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.folder));
+
+test('clipping a page again starts in the folders of its latest clip', async ({ clip, extContext, extensionId }) => {
+  const taps = await newFolder(extContext, 'Taps');
+  const garden = await newFolder(extContext, 'Garden');
   const run = Math.random().toString(36).slice(2, 8);
 
-  // Clip page A into the folder, then page B into no folder (so "last folder used" is none).
-  await clip(`/shop.html?a=${run}`, { folderId: String(folder.id) });
+  // Clip page A into two folders, then page B into none (so "last folders used" is none).
+  await clip(`/shop.html?a=${run}`, { folderIds: [taps, garden] });
   await clip(`/shop.html?b=${run}`);
 
   const again = await popupFor(extContext, extensionId, `${SITE}/shop.html?a=${run}`);
   await expect(again.locator('#already')).toBeVisible();
-  await expect(again.locator('#folder')).toHaveValue(String(folder.id));
+  // The first folder, then "+1".
+  await expect(again.locator('#already .more-folders')).toHaveText('+1');
+  await expect.poll(() => chosen(again)).toEqual(expect.arrayContaining([taps, garden]));
   await again.close();
 
-  // A page never clipped keeps the last folder used.
+  // A page never clipped keeps the last folders used.
   const fresh = await popupFor(extContext, extensionId, `${SITE}/shop.html?c=${run}`);
   await expect(fresh.locator('#clip-form')).toBeVisible();
-  await expect(fresh.locator('#folder')).toHaveValue('');
+  await expect(fresh.locator('#fp-chips')).toHaveText('No folder');
   await fresh.close();
+});
+
+test('choosing folders: a tick box keeps the list open, a name closes it, × takes one off', async ({ extContext, extensionId }) => {
+  const a = await newFolder(extContext, 'Alpha');
+  const b = await newFolder(extContext, 'Beta');
+  const popup = await popupFor(extContext, extensionId, `${SITE}/shop.html?pick=${Math.random().toString(36).slice(2, 6)}`);
+  await expect(popup.locator('#clip-form')).toBeVisible();
+  const list = popup.locator('#fp-list');
+  const buttonTop = await popup.locator('#choose-folders').evaluate((el) => el.getBoundingClientRect().top);
+
+  await popup.click('#choose-folders');
+  await expect(list).toBeVisible();
+  // The list opens upwards: it ends above the button.
+  expect(await list.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(buttonTop);
+  await popup.click(`#fp-list [data-folder="${a}"] .fp-tick`);
+  await expect(list).toBeVisible();
+  await popup.click(`#fp-list [data-folder="${b}"] .fp-name`);
+  await expect(list).toBeHidden();
+  await expect.poll(() => chosen(popup)).toEqual(expect.arrayContaining([a, b]));
+  // Adding chips never moves the button.
+  expect(await popup.locator('#choose-folders').evaluate((el) => el.getBoundingClientRect().top)).toBe(buttonTop);
+
+  await popup.click(`#fp-chips [data-folder="${a}"] .chip-x`);
+  await expect.poll(() => chosen(popup)).toEqual([b]);
+  await popup.close();
+});
+
+test('"New folder…" in the list creates a folder and chooses it', async ({ extContext, extensionId }) => {
+  const popup = await popupFor(extContext, extensionId, `${SITE}/shop.html?new=${Math.random().toString(36).slice(2, 6)}`);
+  await expect(popup.locator('#clip-form')).toBeVisible();
+  const name = `Fresh ${Math.random().toString(36).slice(2, 6)}`;
+  await popup.click('#choose-folders');
+  await popup.click('#fp-list .fp-new');
+  await popup.fill('#fp-list .fp-new-input', name);
+  await popup.press('#fp-list .fp-new-input', 'Enter');
+  await expect(popup.locator('#fp-chips')).toContainText(name);
+  await expect(popup.locator('#fp-list')).toBeHidden();
+  await popup.close();
 });
 
 test('the popup starts with the cursor in the note, the title filled in', async ({ extContext, extensionId }) => {
@@ -59,7 +108,7 @@ test('the popup starts with the cursor in the note, the title filled in', async 
   await expect(popup.locator('#clip-form')).toBeVisible();
   await expect(popup.locator('#title')).toHaveValue('A page');
   // After the folders and earlier clips have loaded too.
-  await expect(popup.locator('#folder')).toBeAttached();
+  await expect(popup.locator('#fp-chips')).toBeAttached();
   await popup.waitForTimeout(300);
   await expect(popup.locator('#note')).toBeFocused();
   // Typing goes into the note.

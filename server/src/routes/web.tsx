@@ -17,18 +17,21 @@ import {
   getItem,
   itemAssetStats,
   itemHasAsset,
-  moveItems,
+  addToFolder,
+  itemFolders,
+  removeFromFolder,
   searchItems,
+  setItemFolders,
   updateItem,
   type ItemKind,
   type FolderFilter,
 } from '../store/items.ts';
-import { createFolder, deleteFolder, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
+import { createFolder, deleteFolder, folderDeleteStats, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
 import { readPage } from '../store/pages.ts';
 import { readAsset } from '../store/assets.ts';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
-import { ClipDetails, ClipView, PaneEmpty, ListCount, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage, FoldersPage } from '../views/pages.tsx';
+import { ClipDetails, ClipView, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
@@ -92,12 +95,14 @@ webRoutes.get('/', (c) => {
     return c.html(
       <>
         <ListCount query={p.q} matching={list.matching} />
+        <FoldersNav folders={folders} total={countAll()} unfiled={countUnfiled()} query={p.q} folderParam={p.folderParam} />
         <Results matchedFolders={matchedFolders} query={p.q} {...list} />
       </>,
     );
 
-  const folderName = typeof p.folder === 'number' ? getFolder(p.folder)?.name : undefined;
-  const heading = p.folder === null ? 'No folder' : folderName ?? (p.q ? 'Search results' : 'Everything');
+  const open = typeof p.folder === 'number' ? getFolder(p.folder) : undefined;
+  const heading = p.folder === null ? 'No folder' : open?.name ?? (p.q ? 'Search results' : 'Everything');
+  const error = c.req.query('error') === 'name-taken' ? 'Another folder already has that name.' : undefined;
   return c.html(
     <HomePage
       user={c.var.user}
@@ -108,20 +113,29 @@ webRoutes.get('/', (c) => {
       folderParam={p.folderParam}
       kind={p.kind ?? ''}
       heading={heading}
+      openFolder={open && { ...open, stats: folderDeleteStats(open.id) }}
+      error={error}
       matchedFolders={matchedFolders}
       {...list}
     />,
   );
 });
 
-/** The selection bar: move the ticked clips and notes to a folder, or delete them. */
+/** The selection bar: add the ticked clips and notes to a folder, take them out of one, or delete them. */
 webRoutes.post('/items/bulk', async (c) => {
   const body = await c.req.parseBody({ all: true });
   const raw = body.ids;
   const ids = (Array.isArray(raw) ? raw : [raw]).map((v) => (typeof v === 'string' ? parseId(v) : null)).filter((n): n is number => !!n);
   const action = typeof body.action === 'string' ? body.action : '';
   if (ids.length && action === 'delete') deleteItems(ids);
-  else if (ids.length && action === 'move') moveItems(ids, parseFolderId(typeof body.folder === 'string' ? body.folder : ''));
+  else if (ids.length && action === 'add') {
+    const name = typeof body.new_folder === 'string' ? body.new_folder.trim().slice(0, 120) : '';
+    const folder = body.add_folder === 'new' ? (name ? createFolder(name).id : null) : parseFolderId(body.add_folder);
+    if (folder) addToFolder(ids, folder);
+  } else if (ids.length && action === 'remove') {
+    const folder = parseFolderId(body.remove_folder);
+    if (folder) removeFromFolder(ids, folder);
+  }
   return c.redirect(safeNext(typeof body.back === 'string' ? body.back : '/'));
 });
 
@@ -134,7 +148,7 @@ webRoutes.get('/items/:id/print', (c) => {
   return c.html(
     <PrintPage
       item={item}
-      folder={item.folder_id ? getFolder(item.folder_id) : undefined}
+      folders={itemFolders(item.id)}
       savedPageUrl={item.kind === 'clip' && item.page_file ? `/u/${c.var.user.id}/items/${item.id}/page?print` : null}
     />,
   );
@@ -163,6 +177,7 @@ webRoutes.get('/items/:id', (c) => {
     user: c.var.user,
     item,
     folders: listFolders(),
+    itemFolders: itemFolders(item.id),
     archived: itemAssetStats(item.id),
     view: c.req.query('view'),
     message: c.req.query('saved') ? 'Saved.' : undefined,
@@ -175,18 +190,19 @@ webRoutes.get('/items/:id', (c) => {
 webRoutes.post('/items/:id', async (c) => {
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   if (!item) return c.notFound();
-  const f = await form(c);
+  const body = await c.req.parseBody({ all: true });
+  const f = flat(body);
   // The title field wraps, so a pasted title can bring line breaks: keep it on one line.
   const title = (f.title ?? '').replace(/\s+/g, ' ').trim() || item.title;
   updateItem(item.id, { title, note: f.note ?? '' });
-  moveItems([item.id], parseFolderId(f.folder));
+  if (f.folders_sent) setItemFolders(item.id, chosenFolders(body));
   return c.redirect(`/items/${item.id}?saved=1`);
 });
 
 webRoutes.post('/items/:id/delete', (c) => {
   const id = parseId(c.req.param('id'));
   if (!id) return c.notFound();
-  const folderId = getItem(id)?.folder_id;
+  const folderId = itemFolders(id)[0]?.id;
   deleteItems([id]);
   if (c.req.header('HX-Target') === 'pane') return c.html(<PaneEmpty />);
   if (isHtmx(c)) return c.html('');
@@ -219,7 +235,7 @@ webRoutes.get('/u/:uid/items/:id/page', async (c) => {
     const details = await (
       <ClipDetails
         item={item}
-        folder={item.folder_id ? getFolder(item.folder_id) : undefined}
+        folders={itemFolders(item.id)}
         iconSrc={item.icon_asset ? `/u/${c.var.user.id}/items/${item.id}/asset/${item.icon_asset}` : null}
       />
     ).toString();
@@ -282,30 +298,49 @@ assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
 
 // --- notes -----------------------------------------------------------------------------------
 
-webRoutes.get('/notes/new', (c) =>
-  c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderId={parseFolderId(c.req.query('folder'))} />),
-);
+webRoutes.get('/notes/new', (c) => {
+  const folder = parseFolderId(c.req.query('folder'));
+  return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderIds={folder ? [folder] : []} />);
+});
 
 webRoutes.post('/notes', async (c) => {
-  const f = await form(c);
+  const body = await c.req.parseBody({ all: true });
+  const f = flat(body);
   if (!(f.title ?? '').trim()) {
-    return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderId={parseFolderId(f.folder)} error="A title is required." />, 400);
+    const folderIds = (body.folders === undefined ? [] : [body.folders].flat()).map(parseFolderId).filter((n): n is number => !!n);
+    return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderIds={folderIds} error="A title is required." />, 400);
   }
-  const id = createNote({ title: f.title!, note: f.note ?? '', folderId: parseFolderId(f.folder) });
+  const id = createNote({ title: f.title!, note: f.note ?? '', folderIds: chosenFolders(body) });
   return c.redirect(`/items/${id}`);
 });
 
+/** A form's single fields (the first value of each). */
+function flat(body: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(body)) {
+    const first = Array.isArray(v) ? v[0] : v;
+    if (typeof first === 'string') out[k] = first;
+  }
+  return out;
+}
+
+/** The folders ticked in a folder picker, plus one typed into its "New folder…" (created here). */
+function chosenFolders(body: Record<string, unknown>): number[] {
+  const ids = (body.folders === undefined ? [] : [body.folders].flat()).map(parseFolderId).filter((n): n is number => !!n);
+  const name = flat(body).new_folder?.trim().slice(0, 120);
+  if (name) ids.push(createFolder(name).id);
+  return ids;
+}
+
 // --- folders ---------------------------------------------------------------------------------
-webRoutes.get('/folders', (c) => c.html(<FoldersPage user={c.var.user} folders={listFolders()} />));
+// A folder is managed from its heading in the library; there's no page of folders.
+webRoutes.get('/folders', (c) => c.redirect('/'));
 
 webRoutes.post('/folders', async (c) => {
   const f = await form(c);
-  try {
-    const folder = createFolder(f.name ?? '', f.description ?? '', { color: f.color, icon: f.icon });
-    return c.redirect(`/?folder=${folder.id}`);
-  } catch (err) {
-    return c.html(<FoldersPage user={c.var.user} folders={listFolders()} error={(err as Error).message} />, 400);
-  }
+  if (!(f.name ?? '').trim()) return c.redirect('/');
+  const folder = createFolder(f.name!, f.description ?? '', { color: f.color, icon: f.icon });
+  return c.redirect(`/?folder=${folder.id}`);
 });
 
 webRoutes.post('/folders/:id', async (c) => {
@@ -314,16 +349,16 @@ webRoutes.post('/folders/:id', async (c) => {
   const f = await form(c);
   try {
     updateFolder(id, f.name ?? '', f.description ?? '', { color: f.color, icon: f.icon });
-    return c.html(<FoldersPage user={c.var.user} folders={listFolders()} message="Folder saved." />);
-  } catch (err) {
-    return c.html(<FoldersPage user={c.var.user} folders={listFolders()} error={(err as Error).message} />, 400);
+    return c.redirect(`/?folder=${id}`);
+  } catch {
+    return c.redirect(`/?folder=${id}&error=name-taken`);
   }
 });
 
 webRoutes.post('/folders/:id/delete', (c) => {
   const id = parseId(c.req.param('id'));
   if (id) deleteFolder(id);
-  return c.redirect('/folders');
+  return c.redirect('/');
 });
 
 // --- settings --------------------------------------------------------------------------------
