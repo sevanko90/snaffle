@@ -394,9 +394,8 @@ function LibraryBar(props: HomeProps) {
         {props.folderParam && <input type="hidden" name="folder" value={props.folderParam} />}
       </form>
       {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
-      <button type="button" class="pane-toggle" aria-pressed="false" title="Reading pane" hidden>
+      <button type="button" class="pane-toggle" aria-pressed="false" aria-label="Reading pane" title="Reading pane" hidden>
         <Icon name="panel-right" />
-        <span class="label">Reading pane</span>
       </button>
     </div>
   );

@@ -77,15 +77,10 @@ body:has(.home) .topbar-inner { gap: 12px var(--home-gap); }
 .library-head p { margin: 0; font-size: 0.8rem; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .library-bar .search { flex: 1 1 220px; min-width: 140px; max-width: 560px; }
 .library-bar .search input[type=search] { height: 36px; border-radius: var(--radius); padding: 0 12px; background: var(--bg); }
-.library-bar .pane-toggle { flex: none; height: 36px; padding: 0 10px; gap: 8px; }
+.library-bar .pane-toggle { flex: none; width: 36px; height: 36px; padding: 0; justify-content: center; }
 @media (min-width: 900px) {
   body:has(.home) .brand { flex: none; width: var(--sidebar-w); box-sizing: border-box; overflow: hidden; }
   .sidebar { flex: none; width: var(--sidebar-w); max-width: none; }
-}
-/* Not much room with the pane open: the toggle by its icon alone. */
-@media (max-width: 1599px) {
-  .pane-on .pane-toggle .label { display: none; }
-  .pane-on .library-bar .pane-toggle { width: 36px; padding: 0; justify-content: center; }
 }
 /* Narrow: the bar goes under the logo and links, the whole width. */
 @media (max-width: 899px) {
