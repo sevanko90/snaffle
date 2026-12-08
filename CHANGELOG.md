@@ -5,9 +5,10 @@ Snaffle's server and browser extension are released separately, with their own v
 ## Extension 0.4.1 (8 December 2026)
 Tag `extension-v0.4.1`.
 
-Flat buttons.
+Flat buttons, and the folder list fits in a short popup.
 
 ### Fixes
+- **Choose folders in a short popup.** On a page you haven't clipped before the popup is shorter, and the folder list ran off its top, with "New folder…" cut off. The list now fits the room above the button, and "New folder…" stays in view under the folders, which scroll.
 - **Buttons are flat**, as the design has them: a border, and a softer background on hover. They had a raised lower edge that moved on hover and press.
 
 ### Needs
