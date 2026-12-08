@@ -90,3 +90,27 @@ test('a phone scrolls the whole page, as before', async ({ page, request }) => {
   expect(await pageScrolls(page)).toBe(true);
   expect(await scrolls(page, '#results .items')).toBe(false);
 });
+
+test('switching the reading pane on and off moves neither the top bar nor the list', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const folder = await folderOfClips(request, 'Still', 3);
+  await signIn(page);
+  await page.evaluate(() => localStorage.setItem('snaffle:reading-pane', '0'));
+  await page.goto(`${SERVER_URL}/?folder=${folder}`);
+  const where = () =>
+    page.evaluate(() =>
+      ['.brand', '.library-head', 'form.search', '.pane-toggle', '.topbar nav', '#results .item-list', '#results .item-title']
+        .map((sel) => {
+          const r = document.querySelector(sel)!.getBoundingClientRect();
+          return `${sel} ${Math.round(r.left)},${Math.round(r.top)}`;
+        }),
+    );
+  const off = await where();
+  await page.click('.pane-toggle');
+  await expect(page.locator('#pane .item-page')).toBeVisible();
+  const on = await where();
+  await page.click('.pane-toggle');
+  await expect(page.locator('#pane')).toBeHidden();
+  expect(on).toEqual(off);
+  expect(await where()).toEqual(off);
+});
