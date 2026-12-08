@@ -2,6 +2,34 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.3.3 (8 December 2026)
+Tag `server-v0.3.3`.
+
+More room for the library: its controls move into the top bar, and the folders can shrink to icons. Goes with **Extension 0.4.2** (but works with 0.3.3 and later).
+
+### Changes
+- **Library controls in the top bar.** What you're looking at (a folder's tile, name, count and description), search and the reading pane switch now sit beside the logo, so the list gets their height. The top bar is as wide as the library: the logo sits over the folders, and New note ends at the right edge of the list or reading pane. The library now uses the whole width of the window. On small windows and phones the controls go on their own line under the logo.
+- **A menu on each folder.** Point at a folder in the sidebar and a ⋮ button appears in place of its count, with Edit folder… and Delete folder. Both open a dialog beside the sidebar, and you come back to the same page afterwards.
+- **Folders as icons.** A button under New folder… shrinks the sidebar to the folders' tiles (names on hover), so the list gets wider. Your choice is remembered.
+- **Reading pane switch** is an icon alone, and switching the pane on and off no longer nudges the list or the top bar.
+- The Clips and notes filter is gone, and so is the Library link while you're in the library (the logo takes you there).
+
+### Fixes
+- **Search results show their match.** When the word you searched for was a few lines down a page (in a list of features, say), the result showed the text around it without the match. The summary is now one run of text that starts just before the match, so the highlighted word is always in view.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.3.3` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.3.2...server-v0.3.3
+
 ## Extension 0.4.2 (8 December 2026)
 Tag `extension-v0.4.2`.
 
