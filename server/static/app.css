@@ -62,6 +62,43 @@ form.inline { display: inline; }
 .topbar nav a.current { color: var(--ink); font-weight: 600; }
 .topbar .button { height: 36px; }
 
+/* The library's bar in the top bar: what's shown, search, reading pane. The top bar is as wide as
+ * the library: the logo sits over the sidebar (as wide), the bar starts over the list, and New
+ * note ends at the right edge of the list or pane. */
+:root { --sidebar-w: 220px; --home-gap: 32px; }
+.pane-on { --home-gap: 20px; }
+main:has(> .home), body:has(.home) .topbar-inner { max-width: none; }
+body:has(.home) .topbar-inner { gap: 12px var(--home-gap); }
+.library-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.library-head { flex: 0 1 300px; min-width: 120px; display: flex; align-items: center; gap: 10px; }
+.library-head .tile { flex: none; }
+.library-head-text { min-width: 0; display: flex; flex-direction: column; }
+.library-head h1 { font-size: 1.0625rem; line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.library-head p { margin: 0; font-size: 0.8rem; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.library-bar .search { flex: 1 1 220px; min-width: 140px; max-width: 560px; }
+.library-bar .search input[type=search] { height: 36px; border-radius: var(--radius); padding: 0 12px; background: var(--bg); }
+.library-bar .pane-toggle { flex: none; height: 36px; padding: 0 10px; gap: 8px; }
+@media (min-width: 900px) {
+  body:has(.home) .brand { flex: none; width: var(--sidebar-w); box-sizing: border-box; overflow: hidden; }
+  .sidebar { flex: none; width: var(--sidebar-w); max-width: none; }
+}
+/* Not much room with the pane open: the toggle by its icon alone. */
+@media (max-width: 1599px) {
+  .pane-on .pane-toggle .label { display: none; }
+  .pane-on .library-bar .pane-toggle { width: 36px; padding: 0; justify-content: center; }
+}
+/* Narrow: the bar goes under the logo and links, the whole width. */
+@media (max-width: 899px) {
+  .library-bar { order: 3; flex-basis: 100%; }
+  .library-head { flex: 0 1 auto; }
+  .library-bar .search { max-width: none; }
+}
+@media (max-width: 640px) {
+  .library-bar { flex-wrap: wrap; }
+  .library-head { flex-basis: 100%; }
+  .library-bar .search { flex-basis: 100%; }
+}
+
 /* --- sign in and other single-card pages --- */
 .auth-page { max-width: 400px; margin: 9vh auto 0; display: flex; flex-direction: column; gap: 24px; }
 .auth-brand { text-align: center; display: flex; flex-direction: column; gap: 6px; }
@@ -83,7 +120,7 @@ form.inline { display: inline; }
 .key-box code { flex: 1; font-family: var(--mono); font-size: 0.95rem; overflow-wrap: anywhere; user-select: all; }
 
 /* --- library --- */
-.home { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.home { display: flex; flex-wrap: wrap; gap: var(--home-gap); align-items: flex-start; }
 .sidebar { flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 16px; }
 .content { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .folders-nav { display: flex; flex-direction: column; gap: 2px; }
@@ -204,14 +241,11 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 #results.htmx-request { opacity: 0.6; }
 
 /* --- reading pane (library, wide screens, when switched on) --- */
-.home .page-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.home .page-head > div { display: flex; flex-direction: column; gap: 4px; }
 .reading-pane { display: none; }
 .pane-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-ink); }
 @media (max-width: 1099px) { .pane-toggle { display: none; } }
 @media (min-width: 1100px) {
-  .pane-on main:has(> .home), .pane-on .topbar-inner { max-width: 1840px; }
-  .pane-on .home { display: grid; grid-template-columns: 220px minmax(340px, 1fr) minmax(460px, 1.5fr); gap: 20px; }
+  .pane-on .home { display: grid; grid-template-columns: var(--sidebar-w) minmax(340px, 1fr) minmax(460px, 1.5fr); gap: var(--home-gap); }
   .pane-on .sidebar { max-width: none; }
   .pane-on .reading-pane { display: block; position: sticky; top: 16px; height: calc(100vh - 32px); overflow: auto;
     border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); padding: 14px 16px; }
@@ -225,15 +259,17 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .pane-on .item { cursor: pointer; }
   .pane-on .item:hover { background: var(--hover); }
   .pane-on .item[aria-current] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-  /* The narrower list: Edit folder by its pencil alone, the pager's arrows without their words. */
-  .pane-on .folder-edit > summary .label, .pane-on .pager-step > span { display: none; }
-  .pane-on .folder-edit > summary { width: 32px; padding: 0; justify-content: center; }
+  /* The narrower list: the pager's arrows without their words. */
+  .pane-on .pager-step > span { display: none; }
 }
 /* Not much room: the sidebar becomes a rail of folder tiles (names on hover). */
 @media (min-width: 1100px) and (max-width: 1399px) {
-  .pane-on .home { grid-template-columns: 52px minmax(320px, 1fr) minmax(440px, 1.4fr); gap: 16px; }
+  .pane-on { --sidebar-w: 52px; --home-gap: 16px; }
+  .pane-on .home { grid-template-columns: var(--sidebar-w) minmax(320px, 1fr) minmax(440px, 1.4fr); }
   .pane-on .folders-nav a { padding: 7px; justify-content: center; }
-  .pane-on .folders-nav .name, .pane-on .folders-nav .count, .pane-on .folders-nav h2, .pane-on .new-folder { display: none; }
+  .pane-on .folders-nav .name, .pane-on .folders-nav .count, .pane-on .folders-nav h2, .pane-on .new-folder, .pane-on .folder-menu { display: none; }
+  /* The logo over the rail: its mark alone. */
+  .pane-on .topbar .brand-name { display: none; }
 }
 .icon-only { width: 32px; padding: 0; justify-content: center; }
 
@@ -274,7 +310,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 /* The clip card uses the window's width, up to where the saved page (drawn 1280 px wide) shows at
    real size; the details and readable text keep a comfortable line length. The top bar widens
    with it so the edges line up. */
-main:has(> .item-page), body:has(.item-page) .topbar-inner { max-width: 1376px; }
+main:has(> .item-page), body:has(main > .item-page) .topbar-inner { max-width: 1376px; }
 .item-page { display: flex; flex-direction: column; gap: 14px; }
 .clip-head-form { max-width: 880px; }
 .clip-toolbar { display: flex; align-items: center; gap: 6px; }
@@ -348,25 +384,39 @@ html:not(.js) .chip-x { display: none; }
   .saved-text { padding: 20px; }
 }
 
-/* --- an open folder's heading, and Edit folder --- */
-.home .page-head > .folder-heading { flex: 1; min-width: 0; flex-direction: row; align-items: flex-start; gap: 14px; }
-/* An open folder: Edit folder and Reading pane side by side, level with the folder's name. */
-.home .page-head:has(> .folder-heading) { align-items: flex-start; gap: 4px; }
-.home .page-head:has(> .folder-heading) .pane-toggle { margin-top: 5px; }
-.folder-edit { margin-top: 5px; }
-.tile.xl { width: 44px; height: 44px; border-radius: 10px; }
-.folder-heading-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.folder-heading h1 { margin: 0; }
-.home .page-head .folder-description { margin: 0; font-size: 0.94rem; color: var(--ink-soft, var(--ink)); }
-.folder-edit { flex: none; }
-.folder-edit > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.popover.folder-edit[open] > form { left: auto; right: 0; width: 380px; box-sizing: border-box; }
-.folder-edit-form h3 { margin: 0; font-size: 1rem; }
-.folder-edit-form p { margin: 0; font-size: 0.875rem; }
-.folder-edit-form .row > input[name=name] { flex: 1; min-width: 0; font-weight: 600; }
+/* --- a folder's menu (sidebar) and its dialog: Edit folder, Delete folder --- */
+.folder-row { position: relative; }
+.folder-menu { position: absolute; right: 4px; top: 5px; }
+.folder-menu > summary { width: 28px; height: 28px; border-radius: var(--radius); display: none; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--muted); }
+.folder-menu > summary:hover { background: var(--hover); color: var(--ink); }
+.folder-row:hover .folder-menu > summary, .folder-row:focus-within .folder-menu > summary, .folder-menu[open] > summary { display: inline-flex; }
+.folder-row:hover .count, .folder-row:focus-within .count, .folder-row:has(.folder-menu[open]) .count { visibility: hidden; }
+@media (hover: none) {
+  .folder-menu > summary { display: inline-flex; }
+  .folder-row .count { visibility: hidden; }
+}
+/* Fixed (placed by app.js), so the sidebar's scrolling doesn't cut it off. */
+.popover.folder-menu[open] > .folder-menu-list { position: fixed; width: 190px; padding: 4px; display: flex; flex-direction: column; gap: 0; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 400; justify-content: flex-start; box-shadow: none; }
+.menu-item:hover { background: var(--hover); }
+.menu-item.danger, .menu-item.danger:hover { color: var(--danger); }
+.folder-dialog { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border: 1px solid var(--control-line);
+  border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.folder-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+@media (min-width: 900px) {
+  /* Beside the sidebar, where the menu was. */
+  .folder-dialog { position: fixed; margin: 0; top: 96px; left: calc(24px + var(--sidebar-w) + var(--home-gap)); }
+}
+.folder-dialog h2 { font-size: 1rem; }
+.folder-dialog p { margin: 0; font-size: 0.94rem; }
+.folder-dialog label { font-size: 0.85rem; color: var(--muted); }
+.folder-dialog label > input, .folder-dialog label > textarea { color: var(--ink); }
+.folder-dialog textarea { resize: vertical; font-family: inherit; font-weight: 400; }
+.folder-name-row { align-items: flex-end; }
+.folder-name-row .tile { flex: none; margin-bottom: 2px; }
 button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: var(--surface); }
-.look-button { cursor: pointer; border-radius: var(--radius); }
-.look-edit[open] > .card { width: 320px; }
 .folder-form .tile.lg { flex: none; }
 
 @media (max-width: 760px) {
@@ -375,12 +425,10 @@ button.danger-fill, button.danger-fill:hover { background: var(--danger); border
   .folders-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
   .folders-nav h2 { width: 100%; margin: 6px 4px 0; }
   .new-folder.popover[open] > form { left: 0; top: calc(100% + 6px); }
-  /* Phone: Edit folder is a pencil, and opens as a sheet from the bottom. */
-  .folder-edit > summary .label { display: none; }
-  .folder-edit > summary { width: 44px; height: 44px; padding: 0; justify-content: center; }
-  .popover.folder-edit[open] > form { position: fixed; z-index: 50; left: 0; right: 0; top: auto; bottom: 0; width: auto;
-    border-radius: 16px 16px 0 0; padding: 18px 16px 24px; }
-  .folder-edit-form input, .folder-edit-form button { min-height: 44px; }
+  /* Phone: a folder's dialog is a sheet from the bottom. */
+  .folder-dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; }
+  .folder-dialog input, .folder-dialog button { min-height: 44px; }
+  .folder-row .folder-menu { position: static; }
   /* Phone: title up to two lines; site, date and folder under it; page arrows only. */
   .items-head { grid-template-columns: 18px 1fr; }
   .items-head .col-folder, .items-head .col-date { display: none; }

@@ -109,20 +109,51 @@ test('"New folder…" in the selection bar adds the ticked items to a new folder
   await expect(page.locator(`#item-${y} .folder-chip`)).toHaveText(name);
 });
 
-test("deleting a folder from its heading keeps its items, in their other folders or in No folder", async ({ page, request }) => {
+/** Opens a folder's menu in the sidebar and picks an item from it; the dialog opens. */
+async function folderMenu(page: Page, folderId: number, item: 'Edit folder…' | 'Delete folder') {
+  const row = page.locator('.folder-row', { has: page.locator(`a[href*="folder=${folderId}"]`) });
+  await row.hover();
+  await row.locator('.folder-menu > summary').click();
+  await row.getByRole('menuitem', { name: item }).click();
+  await expect(page.locator('#folder-dialog')).toBeVisible();
+}
+
+test("deleting a folder from its menu keeps its items, in their other folders or in No folder", async ({ page, request }) => {
   const gone = await folder(request, 'Gone');
   const kept = await folder(request, 'Kept');
   const both = await clip(request, `Both ${tag()}`, [gone, kept]);
   const only = await clip(request, `Only ${tag()}`, [gone]);
   await signIn(page);
   await page.goto(`${SERVER_URL}/?folder=${gone}`);
-  await page.click('.folder-edit > summary');
-  await page.click('[data-ask-delete]');
-  await expect(page.locator('.delete-step')).toContainText('1 is in other folders too; the other 1 goes to “No folder”.');
-  await Promise.all([page.waitForURL(`${SERVER_URL}/`), page.click('.delete-step button[type=submit]')]);
+  await folderMenu(page, gone, 'Delete folder');
+  await expect(page.locator('#folder-dialog .delete-step')).toContainText('1 is in other folders too; the other 1 goes to “No folder”.');
+  // Deleting the folder being shown goes to Everything.
+  await Promise.all([page.waitForURL(`${SERVER_URL}/`), page.click('#folder-dialog .delete-step button[type=submit]')]);
   expect(await folderIdsOf(page, both)).toEqual([kept]);
   expect(await folderIdsOf(page, only)).toEqual([]);
   // No Folders page any more.
   await page.goto(`${SERVER_URL}/folders`);
   expect(page.url()).toBe(`${SERVER_URL}/`);
+});
+
+test("editing a folder from its menu comes back to the same page, and the top bar shows the new name and description", async ({ page, request }) => {
+  const shown = await folder(request, 'Shown');
+  const other = await folder(request, 'Other');
+  await signIn(page);
+  // Edit another folder than the one shown: the page stays on the one shown.
+  await page.goto(`${SERVER_URL}/?folder=${shown}`);
+  await folderMenu(page, other, 'Edit folder…');
+  const renamed = `Renamed ${tag()}`;
+  await page.fill('#folder-dialog input[name=name]', renamed);
+  await Promise.all([page.waitForURL(`${SERVER_URL}/?folder=${shown}`), page.click('#folder-dialog .edit-step button.primary')]);
+  await expect(page.locator(`.folders-nav a[href*="folder=${other}"] .name`)).toHaveText(renamed);
+  // Cancel closes it; then edit the one shown.
+  await folderMenu(page, shown, 'Edit folder…');
+  await page.click('#folder-dialog .edit-step [data-close-dialog]');
+  await expect(page.locator('#folder-dialog')).toBeHidden();
+  await folderMenu(page, shown, 'Edit folder…');
+  await page.fill('#folder-dialog textarea[name=description]', 'What goes\nin here');
+  await Promise.all([page.waitForLoadState('load'), page.click('#folder-dialog .edit-step button.primary')]);
+  await expect(page.locator('.library-head h1')).toContainText('Shown');
+  await expect(page.locator('.library-head .folder-description')).toHaveText(' · What goes in here');
 });

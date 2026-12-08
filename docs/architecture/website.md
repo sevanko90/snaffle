@@ -11,14 +11,14 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/login` | password form and "Sign in with a passkey" |
 | `/setup` | first run: setup code, admin account, encryption key; or restore a backup (`PUT /setup/restore`) |
 | `/` | the library: search, folders, list, reading pane |
-| `/?q=…&folder=ID\|none&kind=clip\|note&page=N` | search, filter by folder ("No folder" is `none`) and kind, page through |
+| `/?q=…&folder=ID\|none&kind=clip\|note&page=N` | search, filter by folder ("No folder" is `none`) and kind (no control for it in the library any more; the address still works), page through |
 | `/items/:id` | a clip or note: read, edit title and note, choose folders, export, delete |
 | `/items/:id/print` | export: the clip's details and readable text, to print or save as PDF |
 | `/u/:user/items/:id/page` | the saved page (sandboxed; owner only). `?print`: export of the page as saved |
 | `/u/:user/items/:id/asset/:id` | an archived file of that page (no cookie; see [security.md](security.md#saved-pages-are-untrusted-html)) |
 | `POST /items/bulk` | the selection bar: add the ticked items to a folder, take them out of one, or delete them |
 | `/notes/new` | new note |
-| `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its heading). `GET /folders` goes to the library: there's no page of folders |
+| `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its menu in the sidebar; `back` is the library page to return to). `GET /folders/:id/edit` (`?delete`) is the dialog's contents. `GET /folders` goes to the library: there's no page of folders |
 | `/settings` | change password, passkeys, extension tokens |
 | `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
 | `/invite/:token` | create an account from an invite |
@@ -27,17 +27,24 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 
 ## The library (`/`)
 
-- **Sidebar**: Everything, No folder, and each folder with its icon, colour and count.
-- **A folder's heading** (`?folder=ID`): its tile, name, description and count. **Edit folder**
-  opens name, description, colour and icon (a bottom sheet on phones); Delete asks first, saying
-  how many items are in other folders too and how many go to "No folder". Search then says
-  "Search in <folder>".
+- **Top bar**: as wide as the library. The logo sits over the sidebar (as wide as it), then the
+  library's bar: what's shown (a folder's tile, name, count and description, or Everything / No
+  folder), search, and the Reading pane switch; then Settings, Admin, Sign out and New note, which
+  ends at the right edge of the list or pane. Below 900 px the bar takes its own line under the
+  logo. With the pane open and the sidebar a rail, the logo shows its mark alone.
+- **Sidebar**: Everything, No folder, and each folder with its icon, colour and count. A folder's
+  **⋯ menu** (on hover, in place of the count; always shown on touch screens) has Edit folder… and
+  Delete folder, which open a dialog beside the sidebar (a bottom sheet on phones): name,
+  description, colour and icon; or the question whether to delete, saying how many items are in
+  other folders too and how many go to "No folder". Saving or deleting comes back to the same page
+  (Everything, if the deleted folder was shown). Search in a folder says "Search in <folder>".
 - **Search as you type**: htmx replaces the count and results. Folders matching the search get a
   row above the results. 15 items a page; the pager is the list's footer.
 - **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,
   then the second and "+N" (hover for the rest) on the next line. Below the title: the search
   snippet when searching (one run of text, line breaks shown as " · ", starting shortly before the
-  first match, so the match is within the two lines shown), else the note, else the start of the page. A checkbox on each row;
+  first match, so the match is within the two lines shown), else the note, else the start of the
+  page. A checkbox on each row;
   ticking any shows the floating **selection bar**: Add to folder (or to a new one: "New folder…"
   asks for its name in the bar), Remove from folder (only the
   folders the ticked items are in, with "2 of 3" counts), Delete.
@@ -45,8 +52,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   list, Outlook style, with previous and next. Its links and forms stay in the pane (`hx-boost`),
   and saving or deleting refreshes the list. The first row opens with the pane. Previous and next
   carry on to the page before or after. On narrower screens a row opens the clip page.
-- **Fits the window** (900 × 600 px and up): the page itself doesn't scroll. The top bar, heading,
-  search and sidebar stay put; only the list's rows scroll, between its column headings and the
+- **Fits the window** (900 × 600 px and up): the page itself doesn't scroll. The top bar and
+  sidebar stay put; only the list's rows scroll, between its column headings and the
   pager (a long folder list scrolls in the sidebar). In the reading pane the toolbar, title,
   folders and note stay put and only the saved page (its frame, or the readable text) scrolls.
   Smaller windows and phones scroll the whole page.

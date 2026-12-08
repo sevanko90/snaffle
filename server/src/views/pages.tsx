@@ -156,8 +156,8 @@ export type HomeProps = {
   folderParam: string; // '' | 'none' | id
   kind: string; // '' | 'clip' | 'note'
   heading: string;
-  /** The folder being shown, with what deleting it would do; its heading manages it. */
-  openFolder?: Folder & { stats: { items: number; elsewhere: number } };
+  /** The folder being shown. */
+  openFolder?: Folder;
   error?: string;
   /** Folders whose name or description matches the search; shown above the results. */
   matchedFolders: FolderWithCount[];
@@ -217,9 +217,7 @@ function countLabel(props: Pick<HomeProps, 'query' | 'matching'>) {
 /** The count under the heading; live search replaces it along with the results. */
 export function ListCount(props: Pick<HomeProps, 'query' | 'matching'>) {
   return (
-    <p class="muted" id="list-count">
-      {countLabel(props)}
-    </p>
+    <span id="list-count">{countLabel(props)}</span>
   );
 }
 
@@ -246,81 +244,66 @@ export function NewFolderForm({ idPrefix, cancel = true }: { idPrefix: string; c
   );
 }
 
-/**
- * An open folder's heading: its tile, name, description and count, and Edit folder (name,
- * description, colour and icon, and Delete, which asks first and says what happens to the items).
- */
-function FolderHeading({ folder, query, matching }: { folder: NonNullable<HomeProps['openFolder']>; query: string; matching: number }) {
-  const { items, elsewhere } = folder.stats;
+type FolderStats = { items: number; elsewhere: number };
+
+/** What deleting a folder does to its items, in words. */
+function folderFate({ items, elsewhere }: FolderStats): string {
   const rest = items - elsewhere;
-  const fate =
-    items === 0
-      ? 'It holds nothing.'
-      : elsewhere === 0
-        ? `${items === 1 ? 'Its item is kept, in' : `Its ${items} items are kept, in`} “No folder”.`
-        : rest === 0
-          ? `${items === 1 ? 'Its item is kept: it is' : `Its ${items} items are kept: they are all`} in other folders too.`
-          : `Its ${items} items are kept. ${elsewhere} ${elsewhere === 1 ? 'is' : 'are'} in other folders too; the other ${rest} ${rest === 1 ? 'goes' : 'go'} to “No folder”.`;
+  return items === 0
+    ? 'It holds nothing.'
+    : elsewhere === 0
+      ? `${items === 1 ? 'Its item is kept, in' : `Its ${items} items are kept, in`} “No folder”.`
+      : rest === 0
+        ? `${items === 1 ? 'Its item is kept: it is' : `Its ${items} items are kept: they are all`} in other folders too.`
+        : `Its ${items} items are kept. ${elsewhere} ${elsewhere === 1 ? 'is' : 'are'} in other folders too; the other ${rest} ${rest === 1 ? 'goes' : 'go'} to “No folder”.`;
+}
+
+/**
+ * The Edit folder dialog's contents (loaded into #folder-dialog from a folder's menu in the
+ * sidebar): name, description, colour and icon; or, opened with Delete folder, the question
+ * whether to delete it, saying what happens to its items. `back` (filled in by app.js) is the
+ * library page to return to.
+ */
+export function FolderDialog({ folder, stats, deleting }: { folder: Folder; stats: FolderStats; deleting: boolean }) {
+  const fate = folderFate(stats);
   return (
-    <div class="folder-heading">
-      <Tile folder={folder} size="xl" />
-      <div class="folder-heading-text">
-        <h1>{folder.name}</h1>
-        {folder.description && <p class="folder-description">{folder.description}</p>}
-        <ListCount query={query} matching={matching} />
+    <form method="post" action={`/folders/${folder.id}`} class="folder-dialog-form stack">
+      <input type="hidden" name="back" value="" />
+      <div class="edit-step stack" hidden={deleting}>
+        <DefaultSubmit />
+        <h2>Edit folder</h2>
+        <div class="row folder-name-row">
+          <span class="tile lg look-preview" data-color={folder.color} aria-hidden="true">
+            <Icon name={folder.icon} />
+          </span>
+          <label class="wide">
+            Name
+            <input name="name" value={folder.name} required />
+          </label>
+        </div>
+        <label>
+          Description
+          <textarea name="description" rows={2} placeholder="What goes in this folder (optional)">
+            {folder.description}
+          </textarea>
+        </label>
+        <LookPicker color={folder.color} icon={folder.icon} idPrefix={`folder-${folder.id}`} />
+        <div class="row end">
+          <button type="button" data-close-dialog>Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
       </div>
-      <details class="popover folder-edit">
-        <summary class="button small" aria-label="Edit folder" title="Edit folder">
-          <Icon name="pencil" size={15} />
-          <span class="label">Edit folder</span>
-        </summary>
-        <form method="post" action={`/folders/${folder.id}`} class="card stack folder-edit-form" role="dialog" aria-label="Edit folder">
-          <div class="edit-step stack">
-            <DefaultSubmit />
-            <div class="row">
-              <details class="popover look-edit">
-                <summary class="look-button" aria-label="Colour and icon" title="Change colour and icon">
-                  <span class="tile lg look-preview" data-color={folder.color} aria-hidden="true">
-                    <Icon name={folder.icon} />
-                  </span>
-                </summary>
-                <div class="card">
-                  <LookPicker color={folder.color} icon={folder.icon} idPrefix={`folder-${folder.id}`} />
-                </div>
-              </details>
-              <input name="name" value={folder.name} aria-label="Folder name" required />
-            </div>
-            <input name="description" value={folder.description} placeholder="Description (optional)" aria-label="Description" />
-            <div class="row">
-              <button
-                type="submit"
-                formaction={`/folders/${folder.id}/delete`}
-                formnovalidate
-                class="small danger"
-                data-ask-delete
-                data-confirm={`Delete the folder “${folder.name}”? ${fate}`}
-              >
-                <Icon name="trash" size={15} />
-                Delete folder
-              </button>
-              <span class="spacer"></span>
-              <button type="button" class="small" data-close-popover>Cancel</button>
-              <button type="submit" class="small primary">Save</button>
-            </div>
-          </div>
-          <div class="delete-step stack" hidden>
-            <h3>Delete the folder “{folder.name}”?</h3>
-            <p>{fate}</p>
-            <div class="row end">
-              <button type="button" class="small" data-cancel-delete>Cancel</button>
-              <button type="submit" formaction={`/folders/${folder.id}/delete`} formnovalidate class="small primary danger-fill">
-                Delete folder
-              </button>
-            </div>
-          </div>
-        </form>
-      </details>
-    </div>
+      <div class="delete-step stack" hidden={!deleting}>
+        <h2>Delete the folder “{folder.name}”?</h2>
+        <p>{fate}</p>
+        <div class="row end">
+          <button type="button" data-close-dialog>Cancel</button>
+          <button type="submit" formaction={`/folders/${folder.id}/delete`} formnovalidate class="primary danger-fill">
+            Delete folder
+          </button>
+        </div>
+      </div>
+    </form>
   );
 }
 
@@ -345,18 +328,83 @@ export function FoldersNav(props: Pick<HomeProps, 'folders' | 'total' | 'unfiled
       </a>
       <h2>Folders</h2>
       {props.folders.map((t) => (
-        <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
-          <Tile folder={t} />
-          <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
-        </a>
+        <div class="folder-row">
+          <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
+            <Tile folder={t} />
+            <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
+          </a>
+          {/* Edit and delete open #folder-dialog (app.js). */}
+          <details class="popover folder-menu">
+            <summary class="icon-only" aria-label={`Options for ${t.name}`} title="Folder options">
+              <Icon name="ellipsis" />
+            </summary>
+            <div class="folder-menu-list card" role="menu" aria-label={t.name}>
+              <button type="button" role="menuitem" class="menu-item" data-folder-dialog={`/folders/${t.id}/edit`}>
+                <Icon name="pencil" size={15} />
+                Edit folder…
+              </button>
+              <button type="button" role="menuitem" class="menu-item danger" data-folder-dialog={`/folders/${t.id}/edit?delete`}>
+                <Icon name="trash" size={15} />
+                Delete folder
+              </button>
+            </div>
+          </details>
+        </div>
       ))}
     </nav>
   );
 }
 
+/** The library's bar beside the logo: what is shown (folder or view, count), search, reading pane. */
+function LibraryBar(props: HomeProps) {
+  const folder = props.openFolder;
+  return (
+    <div class="library-bar">
+      <div class="library-head">
+        {folder && <Tile folder={folder} size="lg" />}
+        <div class="library-head-text">
+          <h1 title={folder?.description || undefined}>{props.heading}</h1>
+          <p>
+            <ListCount query={props.query} matching={props.matching} />
+            {folder?.description && <span class="folder-description"> · {folder.description}</span>}
+          </p>
+        </div>
+      </div>
+      <form
+        class="search"
+        action="/"
+        method="get"
+        hx-get="/"
+        hx-target="#results"
+        hx-select="#results"
+        hx-select-oob="#list-count,#folders-nav"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        hx-trigger="input delay:250ms, submit"
+      >
+        <input
+          type="search"
+          name="q"
+          value={props.query}
+          placeholder={folder ? `Search in ${folder.name}` : 'Search clips and notes'}
+          aria-label={folder ? `Search in ${folder.name}` : 'Search'}
+          autofocus
+        />
+        {props.kind && <input type="hidden" name="kind" value={props.kind} />}
+        {props.folderParam && <input type="hidden" name="folder" value={props.folderParam} />}
+      </form>
+      {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
+      <button type="button" class="pane-toggle" aria-pressed="false" title="Reading pane" hidden>
+        <Icon name="panel-right" />
+        <span class="label">Reading pane</span>
+      </button>
+    </div>
+  );
+}
+
 export function HomePage(props: HomeProps) {
   return (
-    <Layout title={props.heading} user={props.user} nav="library">
+    <Layout title={props.heading} user={props.user} nav="library" toolbar={<LibraryBar {...props} />}>
       <div class="home">
         <aside class="sidebar">
           <FoldersNav {...props} />
@@ -367,48 +415,6 @@ export function HomePage(props: HomeProps) {
         </aside>
         <section class="content">
           <Flash error={props.error} />
-          <div class="page-head">
-            {props.openFolder ? (
-              <FolderHeading folder={props.openFolder} query={props.query} matching={props.matching} />
-            ) : (
-              <div>
-                <h1>{props.heading}</h1>
-                <ListCount query={props.query} matching={props.matching} />
-              </div>
-            )}
-            {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
-            <button type="button" class="small pane-toggle" aria-pressed="false" hidden>
-              <Icon name="panel-right" />
-              Reading pane
-            </button>
-          </div>
-          <form
-            class="search"
-            action="/"
-            method="get"
-            hx-get="/"
-            hx-target="#results"
-            hx-select="#results"
-            hx-select-oob="#list-count,#folders-nav"
-            hx-swap="outerHTML"
-            hx-push-url="true"
-            hx-trigger="input delay:250ms, submit"
-          >
-            <input
-              type="search"
-              name="q"
-              value={props.query}
-              placeholder={props.openFolder ? `Search in ${props.openFolder.name}` : 'Search clips and notes'}
-              aria-label={props.openFolder ? `Search in ${props.openFolder.name}` : 'Search'}
-              autofocus
-            />
-            <select name="kind" aria-label="Type">
-              <option value="" selected={props.kind === ''}>Clips and notes</option>
-              <option value="clip" selected={props.kind === 'clip'}>Clips</option>
-              <option value="note" selected={props.kind === 'note'}>Notes</option>
-            </select>
-            {props.folderParam && <input type="hidden" name="folder" value={props.folderParam} />}
-          </form>
           <Results {...props} />
           <SelectionBar folders={props.folders} back={props.pageHref(props.page)} />
         </section>
@@ -417,6 +423,7 @@ export function HomePage(props: HomeProps) {
           <PaneEmpty />
         </aside>
       </div>
+      <dialog id="folder-dialog" class="folder-dialog card" aria-label="Folder"></dialog>
     </Layout>
   );
 }
