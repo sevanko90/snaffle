@@ -2,6 +2,49 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Extension 0.4.0 (8 December 2026)
+Tag `extension-v0.4.0`.
+
+Clip into several folders at once.
+
+### Changes
+- **Choose folders.** The popup's folder dropdown becomes "Choose folders": tick as many folders as you like, and they show as chips below the button. A tick box keeps the list open for more; clicking a folder's name picks it and closes the list; × takes one off. The list opens upwards, so the button stays put while the chips wrap.
+- **New folder…** at the bottom of the list makes a folder straight away and picks it.
+- The popup starts with the folders you used last. Clipping a page again starts in the folders of its latest clip, and "Already clipped" shows its first folder and "+N" for the rest.
+
+### Needs
+Server 0.2.3 or later. Server 0.3.0 for several folders: with an older server you choose one folder, as before (and on servers before 0.2.6, clipping a page again no longer starts in its folder).
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.3.12...extension-v0.4.0
+
+## Server 0.3.0 (8 December 2026)
+Tag `server-v0.3.0`.
+
+Clips and notes can be in several folders, and folders are managed from the library. Goes with **Extension 0.4.0** (but works with 0.3.3 and later).
+
+### Changes
+- **Several folders per clip or note.** On a clip (and in the reading pane), "Choose folders" sits under the site and date, with a chip for each folder; × takes one off. A tick box keeps the list open, a folder's name picks it and closes the list, and "New folder…" makes one. Changes save when the list closes. New notes choose folders the same way.
+- **Library rows** show the first folder, then the second and "+N" (hover for the rest).
+- **Selection bar:** "Move to folder" becomes **Add to folder** (with "New folder…") and **Remove from folder**, which lists only the folders the ticked items are in, with how many of them each holds.
+- **No more Folders page.** Open a folder and its heading shows its colour, icon, description and count, with **Edit folder** for its name, description, colour and icon (a sheet from the bottom on phones). Deleting asks first and says what happens: items in other folders stay there, the rest go to "No folder". Nothing is deleted with a folder.
+- The sidebar's counts follow changes made in the reading pane.
+
+### Fixes
+- Escape in a selection-bar menu closes the menu without clearing the ticks.
+
+### Database
+Adds a table of each item's folders (`item_folders`), filled from the folder each item is in now. Additive: you can go back to 0.2.12, which shows each item in its first folder only. Folder changes made while on 0.2.12 are lost when you update again (clips saved meanwhile keep their folder).
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.3.0` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.2.12...server-v0.3.0
+
 ## Server 0.2.12 (6 December 2026)
 Tag `server-v0.2.12`.
 
