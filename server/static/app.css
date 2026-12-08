@@ -206,7 +206,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .home .page-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .home .page-head > div { display: flex; flex-direction: column; gap: 4px; }
 .reading-pane { display: none; }
-.pane-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.pane-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-ink); }
 @media (max-width: 1099px) { .pane-toggle { display: none; } }
 @media (min-width: 1100px) {
   .pane-on main:has(> .home), .pane-on .topbar-inner { max-width: 1840px; }
@@ -315,6 +315,10 @@ html:not(.js) .chip-x { display: none; }
 
 /* --- an open folder's heading, and Edit folder --- */
 .home .page-head > .folder-heading { flex: 1; min-width: 0; flex-direction: row; align-items: flex-start; gap: 14px; }
+/* An open folder: Edit folder and Reading pane side by side, level with the folder's name. */
+.home .page-head:has(> .folder-heading) { align-items: flex-start; gap: 4px; }
+.home .page-head:has(> .folder-heading) .pane-toggle { margin-top: 5px; }
+.folder-edit { margin-top: 5px; }
 .tile.xl { width: 44px; height: 44px; border-radius: 10px; }
 .folder-heading-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .folder-heading h1 { margin: 0; }
@@ -325,8 +329,7 @@ html:not(.js) .chip-x { display: none; }
 .folder-edit-form h3 { margin: 0; font-size: 1rem; }
 .folder-edit-form p { margin: 0; font-size: 0.875rem; }
 .folder-edit-form .row > input[name=name] { flex: 1; min-width: 0; font-weight: 600; }
-button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: var(--surface); box-shadow: 0 3px 0 var(--danger-soft-ink); }
-button.danger-fill:active { box-shadow: none; }
+button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: var(--surface); }
 .look-button { cursor: pointer; border-radius: var(--radius); }
 .look-edit[open] > .card { width: 320px; }
 .folder-form .tile.lg { flex: none; }

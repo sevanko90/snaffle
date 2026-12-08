@@ -90,6 +90,22 @@ test('choosing folders: a tick box keeps the list open, a name closes it, × tak
   await popup.close();
 });
 
+test('in a short popup the folder list fits above the button, "New folder…" in view', async ({ extContext, extensionId }) => {
+  for (let i = 0; i < 12; i++) await newFolder(extContext, `Many ${i}`);
+  const popup = await popupFor(extContext, extensionId, `${SITE}/shop.html?short=${Math.random().toString(36).slice(2, 6)}`);
+  await expect(popup.locator('#clip-form')).toBeVisible();
+  // A real popup is only as tall as its content: a page never clipped before makes a short one.
+  const height = await popup.evaluate(() => document.documentElement.scrollHeight);
+  await popup.setViewportSize({ width: 380, height });
+  await popup.click('#choose-folders');
+  const list = popup.locator('#fp-list');
+  await expect(list).toBeVisible();
+  expect(await list.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  await expect(popup.locator('#fp-list .fp-new')).toBeInViewport({ ratio: 1 });
+  await popup.screenshot({ path: test.info().outputPath('short-popup.png') });
+  await popup.close();
+});
+
 test('"New folder…" in the list creates a folder and chooses it', async ({ extContext, extensionId }) => {
   const popup = await popupFor(extContext, extensionId, `${SITE}/shop.html?new=${Math.random().toString(36).slice(2, 6)}`);
   await expect(popup.locator('#clip-form')).toBeVisible();

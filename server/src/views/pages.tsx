@@ -376,7 +376,7 @@ export function HomePage(props: HomeProps) {
               </div>
             )}
             {/* app.js remembers the choice; wide screens only (phones open the clip page). */}
-            <button type="button" class="small quiet pane-toggle" aria-pressed="false" hidden>
+            <button type="button" class="small pane-toggle" aria-pressed="false" hidden>
               <Icon name="panel-right" />
               Reading pane
             </button>

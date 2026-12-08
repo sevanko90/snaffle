@@ -37,6 +37,9 @@ export function folderPicker(
   list.setAttribute('aria-label', 'Folders');
   list.hidden = true;
   button.setAttribute('aria-controls', (list.id = 'fp-list'));
+  // The folders scroll; "New folder…" stays pinned under them, so it is never scrolled away.
+  const rows = document.createElement('div');
+  rows.className = 'fp-rows';
   anchor.append(button, list);
   const chips = document.createElement('div');
   chips.className = 'fp-chips';
@@ -131,11 +134,12 @@ export function folderPicker(
   }
 
   function render() {
-    const scroll = list.scrollTop;
+    const scroll = rows.scrollTop;
+    rows.replaceChildren(...folders.map(row));
     const sep = document.createElement('div');
     sep.className = 'fp-sep';
-    list.replaceChildren(...folders.map(row), sep, newFolderRow());
-    list.scrollTop = scroll;
+    list.replaceChildren(rows, sep, newFolderRow());
+    rows.scrollTop = scroll;
     const picked = folders.filter((f) => chosen.includes(f.id));
     if (!picked.length) {
       const none = document.createElement('span');
@@ -164,7 +168,15 @@ export function folderPicker(
     );
   }
 
+  // The list opens upwards, and a popup never grows above its top edge: a page that has not been
+  // clipped before makes a short popup, so fit the list into the room above the button.
+  function fit() {
+    const room = button.getBoundingClientRect().top - 8;
+    list.style.maxHeight = `${Math.max(120, Math.min(300, room))}px`;
+  }
+
   function open() {
+    fit();
     list.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     list.querySelector<HTMLElement>('.fp-tick')?.focus();
