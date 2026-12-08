@@ -18,7 +18,7 @@ Opened from the toolbar button or Alt+Shift+S.
   server isn't signed in, it offers the options page. Clipping Snaffle's own website is refused.
 - **Title** (editable; the cursor starts in the note, since the title is almost always right).
 - **Choose folders** (`utils/folderPicker.ts`, the same control as the website's clip page): its
-  list opens upwards from the button, which never moves; the chosen folders are chips below it.
+  list opens upwards from the button, which never moves, and is only as tall as the room above it (a popup cannot grow upwards), with "New folder…" pinned under the scrolling folders; the chosen folders are chips below it.
   A tick box keeps the list open, a folder's name ticks it and closes the list, × takes one off,
   "New folder…" creates one on the server. Starts with the folders last used; clipping a page
   again starts in the folders its latest clip is in.

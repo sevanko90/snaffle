@@ -72,8 +72,11 @@ body.options h1 .logo { width: 32px; height: 32px; border-radius: 7px; }
   color: var(--accent); font-weight: 500; }
 .fp-button:hover, .fp-button:active, .fp-button[aria-expanded=true] { transform: none; box-shadow: none; border-color: var(--accent); color: var(--accent); }
 .fp-label { flex: 1; text-align: left; }
-.fp-list { position: absolute; z-index: 30; bottom: calc(100% + 4px); left: 0; right: 0; max-height: 250px; overflow: auto; padding: 4px;
+.fp-list { position: absolute; z-index: 30; bottom: calc(100% + 4px); left: 0; right: 0; max-height: 300px; padding: 4px;
+  display: flex; flex-direction: column;
   border-radius: 8px; border: 1px solid var(--control-line); background: var(--surface); box-shadow: var(--shadow); }
+.fp-rows { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.fp-list > .fp-sep, .fp-list > .fp-new, .fp-list > .fp-new-input { flex: none; }
 .fp-option { display: flex; align-items: center; height: 36px; border-radius: 6px; }
 .fp-option:hover { background: var(--hover); }
 .fp-list button { height: 36px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; font-weight: 400; }
