@@ -9,6 +9,7 @@ import { db, openEncrypted, replaceDatabase, SCHEMA_VERSION } from './db.ts';
 import { keyFingerprint, unwrapUserSecret, userKeys } from './crypto.ts';
 import { closeAllUserData, USER_SCHEMA_VERSION, userData } from './userdata.ts';
 import { assetRelPath } from './store/assets.ts';
+import { pageRelPath } from './pagefiles.ts';
 
 // Backup = one .tar.gz of the whole server: a manifest, a consistent snapshot of users.db and of
 // every user's database, and every saved page and archived file those snapshots refer to.
@@ -18,15 +19,17 @@ import { assetRelPath } from './store/assets.ts';
 //   snaffle-backup.json
 //   users.db
 //   userdata/<id>/clips.db
-//   userdata/<id>/pages/<uuid>.html.gz
+//   userdata/<id>/pages/ab/cd/<uuid>.html.gz  (older backups: pages/<uuid>.html.gz, sorted on open)
 //   userdata/<id>/assets/ab/cd/<64 hex>
 
-const FORMAT = 2;
+// 3: pages in subfolders (pages/ab/cd/…). 2 (pages all in pages/) is still restored: the pages
+// are sorted into subfolders when the user's data is first opened.
+const FORMAT = 3;
 const MANIFEST = 'snaffle-backup.json';
 const ENTRY = [
   /^users\.db$/,
   /^userdata\/\d+\/clips\.db$/,
-  /^userdata\/\d+\/pages\/[0-9a-f-]+\.html\.gz$/,
+  /^userdata\/\d+\/pages\/(?:[0-9a-f]{2}\/[0-9a-f]{2}\/)?[0-9a-f-]+\.html\.gz$/,
   /^userdata\/\d+\/assets\/[0-9a-f]{2}\/[0-9a-f]{2}\/[0-9a-f]{64}$/,
 ];
 const TEMP_PREFIX = '.tmp-';
@@ -90,7 +93,7 @@ export function createBackup(): { stream: ReadableStream<Uint8Array>; filename: 
       // Only files the snapshot refers to, so the backup is consistent with it.
       const snapshot = openEncrypted(snapshotPath, { readonly: true, key: data.keys.dbKey });
       const pages = (snapshot.prepare('SELECT page_file FROM items WHERE page_file IS NOT NULL').all() as { page_file: string }[]).map(
-        (r) => path.join('pages', r.page_file),
+        (r) => pageRelPath(r.page_file),
       );
       const assets = (snapshot.prepare('SELECT id FROM assets').all() as { id: string }[]).map((r) => assetRelPath(r.id));
       snapshot.close();
@@ -184,7 +187,7 @@ export async function restoreBackup(body: ReadableStream<Uint8Array>): Promise<{
     }
     if (manifest.app !== 'snaffle') throw new RestoreError("That file isn't a Snaffle backup.");
     if (manifest.format === 1) throw new RestoreError('This backup is from the single-user version of Snaffle, which this version can\'t restore.');
-    if (manifest.format !== FORMAT) throw new RestoreError('Unsupported backup format.');
+    if (manifest.format !== FORMAT && manifest.format !== 2) throw new RestoreError('Unsupported backup format.');
     if (manifest.schemaVersion > SCHEMA_VERSION || manifest.userSchemaVersion > USER_SCHEMA_VERSION) {
       throw new RestoreError('This backup is from a newer version of Snaffle. Update this server first.');
     }

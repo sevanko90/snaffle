@@ -21,7 +21,7 @@ export const config = {
 // Layout of the data folder:
 //   users.db                         accounts: users, sessions, tokens, passkeys, invites
 //   userdata/<user id>/clips.db      one user's clips, notes and folders
-//   userdata/<user id>/pages/        their saved pages
+//   userdata/<user id>/pages/ab/cd/  their saved pages
 //   userdata/<user id>/assets/       their archived images and fonts
 export const accountsDbPath = () => path.join(config.dataDir, 'users.db');
 export const userDataRoot = () => path.join(config.dataDir, 'userdata');

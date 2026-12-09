@@ -9,10 +9,16 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/db.ts` (account
 /data (DATA_DIR)
   users.db                          accounts (encrypted with the server key)
   userdata/<user id>/clips.db       one user's clips, notes and folders (encrypted with their key)
-  userdata/<user id>/pages/         their saved pages: <uuid>.html.gz, encrypted
+  userdata/<user id>/pages/ab/cd/   their saved pages: <uuid>.html.gz, encrypted (ab, cd: the
+                                    name's first characters; items.page_file is the bare name)
   userdata/<user id>/assets/ab/cd/  their archived files, encrypted, named by keyed fingerprint
   logs/snaffle.log                  the server log (see operations.md)
 ```
+
+Pages were all in `pages/` before Server 0.3.4. Opening a user's data moves any page still there
+into its subfolder (`pagefiles.ts`), so an upgraded server sorts them once. That move isn't
+undone by running an older release: after it, an older release can't find the pages (allowed
+by the owner, 2026-12; see the release notes).
 
 A data folder from the single-user version (a `clips.db` at the top) is refused at startup.
 

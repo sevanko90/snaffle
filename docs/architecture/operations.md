@@ -36,13 +36,15 @@ Admin → Download backup gives one `.tar.gz` of the whole server (`server/src/b
 snaffle-backup.json                 manifest, with the key's fingerprint
 users.db                            snapshot (VACUUM INTO, so it stays encrypted)
 userdata/<id>/clips.db              snapshot of each user's database
-userdata/<id>/pages/<uuid>.html.gz  every saved page those snapshots refer to
+userdata/<id>/pages/ab/cd/<uuid>.html.gz  every saved page those snapshots refer to
 userdata/<id>/assets/ab/cd/<id>     every archived file they refer to
 ```
 
 Everything in it is already encrypted, so it's unreadable without `ENCRYPTION_KEY`. A new, empty
 server restores it from the setup page (same key required; the fingerprint explains a mismatch).
-This is the route for moving hosts.
+This is the route for moving hosts. Backups are format 3 (pages in subfolders) since Server
+0.3.4; format 2 backups, with every page in `pages/`, still restore, and their pages are sorted
+into subfolders when each user's data is first opened.
 
 ## Log
 
