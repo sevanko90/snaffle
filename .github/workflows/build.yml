@@ -1,7 +1,9 @@
 name: Build
 
-# Every push and pull request: type-check, build the server image, build all extensions (not for a
-# server release). Only extension releases and manual runs sign and notarise the Safari app.
+# Every push and pull request: type-check and build the server image. The extensions and the Safari
+# app (slow: a Mac runner) are built only when something they're made from changed, and always for
+# an extension release or a manual run; never for a server release. Only extension releases and
+# manual runs sign and notarise the Safari app.
 # Releases have separate version numbers, so the extension and server can be released apart:
 #   extension-v1.2.3  -> a GitHub release with the extension zips (version from extension/package.json)
 #   server-v1.2.3     -> the server image on ghcr.io (version from server/package.json)
@@ -31,10 +33,46 @@ jobs:
       - name: Build production Docker image
         run: docker build -f server/Dockerfile -t snaffle:ci .
 
+  changes:
+    name: Did the extension change?
+    runs-on: ubuntu-latest
+    outputs:
+      extension: ${{ steps.diff.outputs.extension }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # What the extension and Safari app are built from: their folders and scripts, the server
+      # files the extension imports (shared icons and snaffle.css), dependencies and this workflow.
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT:$REF" in
+            *:refs/tags/server-v*) echo "extension=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            pull_request:*) BASE="$PR_BASE" ;;
+            push:refs/heads/*) BASE="$PUSH_BEFORE" ;;
+            *) echo "extension=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          # A new branch, or a base git can't find: build to be safe.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "extension=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          CHANGED=$(git diff --name-only "$(git merge-base "$BASE" HEAD)" HEAD)
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -qE '^(extension/|safari/|scripts/safari|server/src/shared/|server/static/snaffle\.css$|package(-lock)?\.json$|\.github/workflows/build\.yml$)'; then
+            echo "extension=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "extension=false" >> "$GITHUB_OUTPUT"
+          fi
+
   extensions:
     name: Build Chrome, Edge and Firefox extensions
-    # A server release doesn't need the extensions (nor the Safari app, which waits for a Mac runner).
-    if: ${{ !startsWith(github.ref, 'refs/tags/server-v') }}
+    needs: changes
+    if: ${{ needs.changes.outputs.extension == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -65,8 +103,8 @@ jobs:
 
   safari:
     name: Build Safari app
-    needs: extensions
-    if: ${{ !startsWith(github.ref, 'refs/tags/server-v') }}
+    needs: [changes, extensions]
+    if: ${{ needs.changes.outputs.extension == 'true' }}
     runs-on: macos-latest
     env:
       # Releases (and manual runs) are signed with Developer ID and notarised when the repo has

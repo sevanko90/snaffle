@@ -113,6 +113,10 @@ unsigned app.
 `.github/workflows/build.yml` runs on every push: it type-checks, builds the server and its
 Docker image, zips the Chrome, Edge and Firefox extensions, and builds the Safari app on a macOS
 runner (unsigned, except for signed releases: see Safari above). Builds are downloadable from each run's page.
+The extension and Safari builds run only when the push or pull request changes something they're
+made from: `extension/`, `safari/`, `scripts/safari*`, the server files the extension imports
+(`server/src/shared/`, `server/static/snaffle.css`), `package.json`, `package-lock.json` or the
+workflow itself. Extension releases and manual runs always build them; server releases never do.
 
 The extension and the server have **separate version numbers**, so either can be released on
 its own:
