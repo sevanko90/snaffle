@@ -793,8 +793,8 @@ if (pane) {
   });
 }
 
-// Pictures in notes: paste, drop or Add picture uploads the picture (POST /assets) and puts its
-// markdown at the cursor. It belongs to the note once the note is saved with it in.
+// Pictures and PDFs in notes: paste, drop or Add picture uploads the file (POST /assets) and puts
+// its markdown at the cursor. It belongs to the note once the note is saved with it in.
 {
   let uploads = 0;
   const sourceOf = (el) => el.closest('form')?.querySelector('textarea.md-source');
@@ -810,12 +810,13 @@ if (pane) {
     const moved = cursor > at ? cursor + to.length - from.length : cursor;
     textarea.setSelectionRange(moved, moved);
   };
+  const isFile = (f) => /^image\//.test(f.type) || f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
   async function addPictures(textarea, files) {
-    const pictures = [...files].filter((f) => /^image\//.test(f.type));
+    const pictures = [...files].filter(isFile);
     if (!pictures.length) return false;
     say(textarea, '');
     for (const file of pictures) {
-      const token = `![Uploading picture ${++uploads}…]()`;
+      const token = `![Uploading ${++uploads}…]()`;
       const start = textarea.selectionStart;
       const before = textarea.value.slice(0, start);
       const gap = before && !before.endsWith('\n') ? '\n' : '';
@@ -826,11 +827,11 @@ if (pane) {
       try {
         const res = await fetch('/assets', { method: 'POST', body });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'The picture could not be added.');
+        if (!res.ok) throw new Error(data.error || 'The file could not be added.');
         replaceIn(textarea, token, data.markdown);
       } catch (err) {
         replaceIn(textarea, `${token}\n`, '');
-        say(textarea, err.message || 'The picture could not be added.');
+        say(textarea, err.message || 'The file could not be added.');
       }
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
     }
@@ -839,7 +840,7 @@ if (pane) {
   document.addEventListener('paste', (event) => {
     const textarea = event.target.closest?.('textarea.md-source');
     const files = event.clipboardData?.files;
-    if (!textarea || !files?.length || ![...files].some((f) => /^image\//.test(f.type))) return;
+    if (!textarea || !files?.length || ![...files].some(isFile)) return;
     event.preventDefault();
     addPictures(textarea, files);
   });
@@ -902,4 +903,50 @@ if (pane) {
   const autostart = (root) => root.querySelectorAll?.('.note-field[data-editor-src][data-editing]').forEach((f) => startEditor(f));
   autostart(document);
   document.addEventListener('htmx:load', (event) => autostart(event.target));
+}
+
+// A note's PDFs: the panel's switch shows another PDF in the frame (its links work without this);
+// a chip in the note shows its PDF there too, rather than opening it, when there's a frame to show
+// it in (not on phones and tablets).
+{
+  const framed = () => !matchMedia('(hover: none) and (pointer: coarse)').matches;
+  function showPdf(panel, id) {
+    const tab = panel.querySelector(`[data-pdf-tab="${id}"]`);
+    if (tab) {
+      for (const t of panel.querySelectorAll('[data-pdf-tab]')) t.toggleAttribute('aria-current', t === tab);
+      tab.setAttribute('aria-current', 'page');
+      const frame = panel.querySelector('.pdf-frame iframe');
+      frame.src = tab.dataset.src;
+      frame.title = tab.textContent.trim();
+      for (const a of panel.querySelectorAll('[data-pdf-open]')) a.href = tab.dataset.src;
+      panel.querySelector('[data-pdf-download]').href = tab.dataset.download;
+      panel.querySelector('[data-pdf-name]').textContent = tab.textContent.trim();
+      panel.querySelector('[data-pdf-facts]').textContent = tab.dataset.facts;
+    }
+    markChips(panel);
+  }
+  function markChips(panel) {
+    const current = panel.querySelector('[data-pdf-tab][aria-current]')?.dataset.pdfTab
+      ?? panel.querySelector('.pdf-frame iframe')?.src.split('/asset/')[1]?.split('?')[0];
+    const note = panel.closest('.item-page')?.querySelector('.note-view');
+    for (const chip of note?.querySelectorAll('.pdf-chip[data-pdf]') ?? []) chip.classList.toggle('current', chip.dataset.pdf === current);
+  }
+  document.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+    const tab = event.target.closest?.('[data-pdf-tab]');
+    if (tab) {
+      event.preventDefault();
+      showPdf(tab.closest('[data-pdf-panel]'), tab.dataset.pdfTab);
+      return;
+    }
+    const chip = event.target.closest?.('.note-view .pdf-chip[data-pdf]');
+    const panel = chip?.closest('.item-page')?.querySelector('[data-pdf-panel]');
+    if (!chip || !panel || !framed()) return;
+    event.preventDefault();
+    showPdf(panel, chip.dataset.pdf);
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const init = (root) => root.querySelectorAll?.('[data-pdf-panel]').forEach(markChips);
+  init(document);
+  document.addEventListener('htmx:load', (event) => init(event.target));
 }

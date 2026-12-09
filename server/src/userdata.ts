@@ -138,6 +138,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE assets ADD COLUMN width INTEGER;
   ALTER TABLE assets ADD COLUMN height INTEGER;
   `,
+  // 8: a PDF in a note: its words (for search; a note's items.text is its PDFs' words) and its
+  // number of pages. Null for other files.
+  `
+  ALTER TABLE assets ADD COLUMN text TEXT;
+  ALTER TABLE assets ADD COLUMN pages INTEGER;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

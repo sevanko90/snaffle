@@ -4,7 +4,8 @@ import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
 import { DefaultSubmit, Icon, ItemList, LookPicker, Pager, SelectionBar, Logo, FolderPicker, SiteIcon, Tile } from './components.tsx';
-import { renderNote } from './markdown.ts';
+import { notePdfs, renderNote } from './markdown.ts';
+import type { NoteFile } from '../store/assets.ts';
 import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './util.ts';
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
@@ -452,8 +453,10 @@ type ClipViewProps = {
   archived: { count: number; bytes: number };
   view?: string;
   message?: string;
-  /** Pixel widths of the note's pictures, to size them as the editor did. */
-  pictureWidths?: Map<string, number>;
+  /** The note's own files: pictures' widths (sized as the editor did), PDFs' sizes. */
+  files?: Map<string, NoteFile>;
+  /** The PDF to show (?pdf=), if the note has several. */
+  pdf?: string;
 };
 
 export function ItemPage(props: ClipViewProps) {
@@ -585,7 +588,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                     </button>
                   )}
                 </div>
-                {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase, widths: props.pictureWidths })}</div>}
+                {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase, files: props.files })}</div>}
                 <textarea id="item-note" name="note" rows={14} class="md-source">{item.note}</textarea>
                 <NoteTools />
               </div>
@@ -599,6 +602,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
             </button>
           </div>
         </form>
+        {!isClip && <PdfPanel item={item} assetBase={assetBase} files={props.files} chosen={props.pdf} />}
         {view && (
           <section class="card clip-card snapshot">
             <div class="clip-band">
@@ -724,7 +728,7 @@ export function PrintToolbar(props: { itemId: number; current: 'readable' | 'sav
 }
 
 /** Readable export: the clip's details, then its text (a note's text for notes). Opens the print dialog. */
-export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null; assetBase: string; pictureWidths?: Map<string, number> }) {
+export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null; assetBase: string; files?: Map<string, NoteFile> }) {
   const { item, folders, savedPageUrl } = props;
   const isClip = item.kind === 'clip';
   const paragraphs = (isClip ? item.text : '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
@@ -749,7 +753,7 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
               {isClip ? (
                 paragraphs.length ? paragraphs.map((p) => <p>{p}</p>) : <p class="print-empty">No text was saved with this clip.</p>
               ) : (
-                <div class="md">{renderNote(item.note, { assetBase: props.assetBase, widths: props.pictureWidths })}</div>
+                <div class="md">{renderNote(item.note, { assetBase: props.assetBase, files: props.files })}</div>
               )}
             </div>
           </main>
@@ -761,17 +765,82 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
 
 /** Under a note being edited: Add picture (also paste or drop one into the text; app.js) and the
  * markdown hint. */
+/**
+ * A note's PDFs, below it: the browser's own viewer in a frame, a switch when there are several
+ * (links, so it works without JavaScript; app.js swaps the frame instead), Open and Download.
+ * Phones and tablets, which don't show a PDF in a frame, get a card with Open PDF instead (CSS).
+ */
+function PdfPanel(props: { item: Item; assetBase: string; files?: Map<string, NoteFile>; chosen?: string }) {
+  const { item, assetBase, files } = props;
+  const pdfs = files ? notePdfs(item.note, files) : [];
+  if (!pdfs.length) return null;
+  const shown = pdfs.find((p) => p.id === props.chosen) ?? pdfs[0]!;
+  const name = (id: string) => pdfs.find((p) => p.id === id)!.name;
+  const url = (id: string) => `${assetBase}asset/${id}?name=${encodeURIComponent(name(id))}`;
+  const download = (p: { id: string; name: string }) => `${assetBase}asset/${p.id}?download=${encodeURIComponent(p.name)}`;
+  const facts = (id: string) => {
+    const f = files!.get(id)!;
+    return [formatBytes(f.bytes), f.pages ? `${f.pages} ${f.pages === 1 ? 'page' : 'pages'}` : ''].filter(Boolean).join(' · ');
+  };
+  return (
+    <section class="card clip-card snapshot pdf-panel" data-pdf-panel>
+      <div class="clip-band">
+        {pdfs.length > 1 ? (
+          <nav class="view-switch pdf-switch" aria-label="PDF">
+            {pdfs.map((p) => (
+              <a
+                href={`/items/${item.id}?pdf=${p.id}`}
+                data-pdf-tab={p.id}
+                data-src={url(p.id)}
+                data-download={download(p)}
+                data-facts={facts(p.id)}
+                aria-current={p.id === shown.id ? 'page' : undefined}
+              >
+                {p.name}
+              </a>
+            ))}
+          </nav>
+        ) : (
+          <h2 class="pdf-title">{shown.name}</h2>
+        )}
+        <span class="spacer"></span>
+        <a class="button small" href={url(shown.id)} target="_blank" rel="noopener" data-pdf-open>
+          <Icon name="external" />
+          Open
+        </a>
+        <a class="button small" href={download(shown)} data-pdf-download>
+          <Icon name="download" />
+          Download
+        </a>
+      </div>
+      <div class="pdf-frame">
+        <iframe src={url(shown.id)} title={shown.name} loading="lazy"></iframe>
+      </div>
+      <div class="pdf-card">
+        <span class="pdf-card-icon" aria-hidden="true">PDF</span>
+        <div class="pdf-card-text">
+          <strong data-pdf-name>{shown.name}</strong>
+          <span data-pdf-facts>{facts(shown.id)}</span>
+        </div>
+        <a class="button primary" href={url(shown.id)} target="_blank" rel="noopener" data-pdf-open>
+          Open PDF
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function NoteTools() {
   return (
     <div class="md-tools">
       <button type="button" class="small md-add-picture">
         <Icon name="image-plus" />
-        Add picture
+        Add picture or PDF
       </button>
-      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="md-picture-file" hidden />
+      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,.pdf" class="md-picture-file" hidden />
       <p class="hint md-hint">
         <span class="md-hint-source">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…)</span>
-        <span class="md-hint-formatted">Type / for headings, lists, tables and pictures</span> · ⌘ or Ctrl + Enter saves
+        <span class="md-hint-formatted">Type / for headings, lists, tables, pictures and PDFs</span> · ⌘ or Ctrl + Enter saves
       </p>
       <p class="hint md-error" role="status"></p>
     </div>

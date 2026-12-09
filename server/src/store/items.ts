@@ -379,7 +379,20 @@ export function linkAssetToNote(itemId: number, assetId: string): boolean {
   const row = udb().prepare('SELECT kind FROM items WHERE id = ?').get(itemId) as { kind: string } | undefined;
   if (row?.kind !== 'note') return false;
   udb().prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)').run(itemId, assetId, `asset/${assetId}`);
+  setNoteText(itemId);
   return true;
+}
+
+/** A note's text (for search) is the words of its PDFs. */
+function setNoteText(itemId: number) {
+  udb()
+    .prepare(
+      `UPDATE items SET text = coalesce((
+         SELECT group_concat(a.text, char(10) || char(10)) FROM item_assets ia JOIN assets a ON a.id = ia.asset_id
+         WHERE ia.item_id = items.id AND a.text IS NOT NULL AND a.text != ''), '')
+       WHERE id = ? AND kind = 'note'`,
+    )
+    .run(itemId);
 }
 
 /**
@@ -397,6 +410,7 @@ function linkNoteAssets(itemId: number, note: string): string[] {
   const removed = linked.filter((id) => !wanted.has(id));
   const unlink = udb().prepare('DELETE FROM item_assets WHERE item_id = ? AND asset_id = ?');
   for (const id of removed) unlink.run(itemId, id);
+  setNoteText(itemId);
   return removed;
 }
 

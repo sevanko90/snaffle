@@ -122,12 +122,20 @@ export function setPictureSize(id: string, size: { width: number; height: number
 }
 
 /** Widths of the given pictures, for sizing them in a note. */
-export function pictureWidths(ids: string[]): Map<string, number> {
-  const out = new Map<string, number>();
-  const get = udb().prepare('SELECT width FROM assets WHERE id = ?');
+/** What a note shows about its files: type, size, a picture's width, a PDF's pages. */
+export type NoteFile = { mime: string; bytes: number; width: number | null; pages: number | null };
+
+export function noteFiles(ids: string[]): Map<string, NoteFile> {
+  const out = new Map<string, NoteFile>();
+  const get = udb().prepare('SELECT mime, bytes, width, pages FROM assets WHERE id = ?');
   for (const id of new Set(ids)) {
-    const row = get.get(id) as { width: number | null } | undefined;
-    if (row?.width) out.set(id, row.width);
+    const row = get.get(id) as NoteFile | undefined;
+    if (row) out.set(id, row);
   }
   return out;
+}
+
+/** A PDF's words and pages, read when it's added (pdftext.ts). */
+export function setPdfText(id: string, text: string, pages: number) {
+  udb().prepare('UPDATE assets SET text = ?, pages = ? WHERE id = ?').run(text, pages, id);
 }

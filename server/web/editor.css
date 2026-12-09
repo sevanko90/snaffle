@@ -93,3 +93,9 @@
 .md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group li > span { font-size: 13px; font-weight: 400; line-height: 18px; }
 .md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group + .menu-group::before { margin: 4px 8px; }
 .md-editor .milkdown .milkdown-slash-menu ul { margin: 0; padding-left: 0; }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group li svg[stroke] { fill: none; stroke: var(--muted); }
+
+/* A link to one of the note's files (a PDF) looks like the chip it is when read. */
+.md-editor .milkdown .ProseMirror a[href^="asset/"] { display: inline-block; padding: 0 9px 0 26px; border: 1px solid var(--control-line);
+  border-radius: var(--radius); color: var(--ink); font-weight: 600; text-decoration: none; line-height: 1.6;
+  background: var(--surface) no-repeat 7px 50% / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3C/svg%3E"); }

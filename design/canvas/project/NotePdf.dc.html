@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle website: PDFs in a note</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:6px;border:1px solid #d9d4c8;background:#ffffff;color:#1f2328;font-size:14px;line-height:1;vertical-align:middle;text-decoration:none}
+.chip b{font-weight:600}
+.chip small{font-size:12px;color:#5c6066}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;border:1px solid #d9d4c8;background:#ffffff;color:#1f2328;font-size:13px;font-weight:500}
+.cap{margin:0;font-size:13px;font-weight:600;color:#5c6066}
+.note{margin:0;font-size:13px;color:#5c6066}
+.card{border:1px solid #e3dfd6;border-radius:12px;background:#ffffff;overflow:hidden}
+.band{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#efece4;border-bottom:1px solid #e3dfd6;font-size:14px}
+.band h3{margin:0;font-size:15px;font-weight:650}
+.sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#e3dfd6}
+.sw span{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px;border-radius:999px;color:#5c6066;font-weight:500;font-size:13px}
+.sw span.on{background:#ffffff;color:#1f2328}
+.viewer{background:#525659;display:flex;flex-direction:column}
+.vbar{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px;background:#323639;color:#f1f1f1;font-size:12px}
+.page{background:#ffffff;margin:16px auto;box-shadow:0 1px 4px rgba(0,0,0,.4);padding:28px 30px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px}
+.page i{display:block;height:7px;border-radius:2px;background:#d9dbd8}
+</style>
+</helmet>
+<div style="width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · a note · PDFs</p>
+<p style="margin:0;font-size:15px;color:#5c6066;max-width:1000px">Drag a PDF from your computer into a note (or upload it from the / menu). In the text it is a chip: name and size. Below the note, a PDF panel shows it in the browser's own viewer; with several, a switch picks one, as does clicking a chip. Open shows it in its own tab, Download saves it under its own name. Its words are searchable. A PDF clipped from a browser tab becomes a clip whose saved page is the PDF.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start">
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p class="cap">Reading (two PDFs; the second is shown)</p>
+<section class="card">
+<div class="band"><h3>Note</h3><span style="flex:1"></span><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500">✎ Edit</span></div>
+<div style="padding:14px 16px;font-size:16px;line-height:1.45">
+<p style="margin:0 0 0.75em">New boiler fitted 3 March. Manual and warranty below; service due every 12 months.</p>
+<p style="margin:0 0 0.75em"><a class="chip" href="#"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><b>Boiler manual.pdf</b><small>2.4 MB</small></a></p>
+<p style="margin:0">Register within 30 days: <a class="chip" href="#" style="background:#efe4f0;border-color:{{accent}};color:#532b56"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><b>Warranty.pdf</b><small style="color:#532b56">180 KB</small></a></p>
+</div>
+</section>
+<section class="card" style="margin-top:12px">
+<div class="band" style="flex-wrap:wrap">
+<span class="sw"><span>Boiler manual.pdf</span><span class="on">Warranty.pdf</span></span>
+<span style="flex:1"></span>
+<span class="btn">↗ Open</span><span class="btn">↓ Download</span>
+</div>
+<div class="viewer" style="height:420px">
+<div class="vbar"><span>Warranty.pdf</span><span style="flex:1"></span><span>1 / 2</span><span>−</span><span>100%</span><span>+</span><span style="flex:1"></span><span>⟳</span><span>↓</span><span>⎙</span></div>
+<div class="page" style="width:300px;height:390px"><i style="width:60%;height:12px;background:#9aa0a6"></i><i></i><i style="width:92%"></i><i style="width:85%"></i><i style="width:70%"></i><i style="margin-top:10px"></i><i style="width:88%"></i><i style="width:76%"></i><i style="width:95%"></i><i style="width:40%"></i></div>
+</div>
+</section>
+<p class="note">The frame is the browser's own PDF viewer (Chrome, Edge, Firefox, Safari on a Mac): zoom, search, print. The PDF is served as a file of the note, signed in, like its pictures.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p class="cap">Editing: dropping a PDF</p>
+<div style="position:relative;padding:12px 14px 12px 40px;border-radius:6px;border:1px solid {{accent}};box-shadow:0 0 0 1px {{accent}};background:#ffffff;font-size:16px;line-height:1.45">
+<p style="margin:0 0 0.75em">New boiler fitted 3 March.</p>
+<p style="margin:0 0 0.75em"><span class="chip" style="outline:2px solid {{accent}};outline-offset:2px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><b>Boiler manual.pdf</b><small>2.4 MB</small></span></p>
+<p style="margin:0;display:flex;align-items:center;gap:8px"><span style="width:2px;height:20px;background:{{accent}}"></span><span class="chip" style="opacity:.55;border-style:dashed"><b>Warranty.pdf</b><small>uploading…</small></span></p>
+</div>
+<p class="note">Drop, paste or "PDF" in the / menu (Add picture or PDF in Markdown). In the editor the chip is its link, so its name can be edited; deleting it and saving drops the file if nothing else uses it. A chip is a markdown link to the note's file, so Markdown shows <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">[Boiler manual.pdf](asset/9c1e…)</code>.</p>
+
+<p class="cap" style="margin-top:16px">Phone and iPad (the browser can't show a PDF in a frame)</p>
+<section class="card" style="max-width:360px">
+<div class="band"><span class="sw"><span>Boiler manual.pdf</span><span class="on">Warranty.pdf</span></span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:14px 16px">
+<span style="display:inline-flex;width:40px;height:48px;border-radius:4px;border:1px solid #d9d4c8;align-items:flex-end;justify-content:center;padding-bottom:6px;box-sizing:border-box;font-size:10px;font-weight:700;color:#b3261e">PDF</span>
+<div style="flex:1;min-width:0"><div style="font-weight:600">Warranty.pdf</div><div style="font-size:13px;color:#5c6066">180 KB · 2 pages</div></div>
+</div>
+<div style="display:flex;gap:8px;padding:0 16px 14px"><span style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:6px;background:{{accent}};color:#ffffff;font-weight:600">Open PDF</span><span style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:6px;border:1px solid #d9d4c8;font-weight:500">Download</span></div>
+</section>
+
+<p class="cap" style="margin-top:16px">A PDF clipped from a browser tab (next)</p>
+<section class="card">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e3dfd6"><span style="display:inline-flex;width:22px;height:22px;border-radius:5px;background:#e8e1d2;align-items:center;justify-content:center;font-size:12px;font-weight:700">m</span><div><div style="font-weight:650">Boiler manual.pdf</div><div style="font-size:12px;color:#5c6066">manuals.example.com · Clipped 3 Mar 2027</div></div></div>
+<div class="band"><h3>Saved PDF</h3><span style="flex:1"></span><span class="btn">↗ Open</span><span class="btn">↓ Download</span></div>
+<div class="viewer" style="height:150px;overflow:hidden"><div class="vbar"><span>Boiler manual.pdf</span><span style="flex:1"></span><span>1 / 48</span></div><div class="page" style="width:200px;height:200px;padding:18px"><i style="width:60%;height:10px;background:#9aa0a6"></i><i></i><i style="width:80%"></i></div></div>
+</section>
+<p class="note">Same as a saved web page, with the PDF in place of the page: the note above it, folders, search over its words. Clipping a PDF tab downloads the file itself (a local file needs the extension's "Allow access to file URLs").</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>
