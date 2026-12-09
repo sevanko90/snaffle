@@ -485,7 +485,8 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
   // A clip shows the page as saved, or its readable text: whichever it has, the page by default.
   const hasPage = isClip && !!item.page_file;
   const hasText = isClip && !!item.text;
-  const view = hasPage && (props.view !== 'text' || !hasText) ? 'page' : hasText ? 'text' : null;
+  // A clipped PDF shows the PDF instead (its words are for search).
+  const view = item.pdf_asset ? null : hasPage && (props.view !== 'text' || !hasText) ? 'page' : hasText ? 'text' : null;
   const noun = isClip ? 'clip' : 'note';
   return (
       <article class="item-page" data-item={String(item.id)}>
@@ -602,7 +603,12 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
             </button>
           </div>
         </form>
-        {!isClip && <PdfPanel item={item} assetBase={assetBase} files={props.files} chosen={props.pdf} />}
+        {!isClip && props.files && (
+          <PdfPanel item={item} assetBase={assetBase} files={props.files} pdfs={notePdfs(item.note, props.files)} chosen={props.pdf} />
+        )}
+        {isClip && item.pdf_asset && props.files?.has(item.pdf_asset) && (
+          <PdfPanel item={item} assetBase={assetBase} files={props.files} pdfs={[{ id: item.pdf_asset, name: pdfFileName(item) }]} heading="Saved PDF" />
+        )}
         {view && (
           <section class="card clip-card snapshot">
             <div class="clip-band">
@@ -765,21 +771,40 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
 
 /** Under a note being edited: Add picture (also paste or drop one into the text; app.js) and the
  * markdown hint. */
+/** A clipped PDF's file name: the address's last part, else the title. */
+function pdfFileName(item: Item): string {
+  let last = '';
+  try {
+    last = decodeURIComponent(new URL(item.url ?? '').pathname.split('/').pop() ?? '');
+  } catch {
+    /* not an address */
+  }
+  if (/\.pdf$/i.test(last)) return last;
+  return `${(item.title || 'Document').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120)}.pdf`;
+}
+
 /**
  * A note's PDFs, below it: the browser's own viewer in a frame, a switch when there are several
  * (links, so it works without JavaScript; app.js swaps the frame instead), Open and Download.
  * Phones and tablets, which don't show a PDF in a frame, get a card with Open PDF instead (CSS).
  */
-function PdfPanel(props: { item: Item; assetBase: string; files?: Map<string, NoteFile>; chosen?: string }) {
-  const { item, assetBase, files } = props;
-  const pdfs = files ? notePdfs(item.note, files) : [];
+function PdfPanel(props: {
+  item: Item;
+  assetBase: string;
+  files: Map<string, NoteFile>;
+  pdfs: { id: string; name: string }[];
+  chosen?: string;
+  /** In place of the PDF's name, when there's one (a clipped PDF: "Saved PDF"). */
+  heading?: string;
+}) {
+  const { item, assetBase, files, pdfs } = props;
   if (!pdfs.length) return null;
   const shown = pdfs.find((p) => p.id === props.chosen) ?? pdfs[0]!;
   const name = (id: string) => pdfs.find((p) => p.id === id)!.name;
   const url = (id: string) => `${assetBase}asset/${id}?name=${encodeURIComponent(name(id))}`;
   const download = (p: { id: string; name: string }) => `${assetBase}asset/${p.id}?download=${encodeURIComponent(p.name)}`;
   const facts = (id: string) => {
-    const f = files!.get(id)!;
+    const f = files.get(id)!;
     return [formatBytes(f.bytes), f.pages ? `${f.pages} ${f.pages === 1 ? 'page' : 'pages'}` : ''].filter(Boolean).join(' · ');
   };
   return (
@@ -801,7 +826,7 @@ function PdfPanel(props: { item: Item; assetBase: string; files?: Map<string, No
             ))}
           </nav>
         ) : (
-          <h2 class="pdf-title">{shown.name}</h2>
+          <h2 class="pdf-title">{props.heading ?? shown.name}</h2>
         )}
         <span class="spacer"></span>
         <a class="button small" href={url(shown.id)} target="_blank" rel="noopener" data-pdf-open>

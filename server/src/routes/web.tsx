@@ -186,7 +186,7 @@ webRoutes.get('/items/:id', (c) => {
     archived: itemAssetStats(item.id),
     view: c.req.query('view'),
     message: c.req.query('saved') ? 'Saved.' : undefined,
-    files: item.kind === 'note' ? noteFiles(noteAssetIds(item.note)) : undefined,
+    files: item.kind === 'note' ? noteFiles(noteAssetIds(item.note)) : item.pdf_asset ? noteFiles([item.pdf_asset]) : undefined,
     pdf: c.req.query('pdf'),
   };
   // The library's reading pane asks for the clip alone (also after a save, which redirects here).

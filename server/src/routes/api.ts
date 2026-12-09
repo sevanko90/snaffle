@@ -6,7 +6,9 @@ import type { Env } from '../auth/middleware.ts';
 import { requireApiToken } from '../auth/middleware.ts';
 import { checkCredentials, createApiToken, deleteApiTokenByValue } from '../auth/users.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
-import { createClip, findClipsOfUrl, type MissingAsset, type UploadedAsset } from '../store/items.ts';
+import { createClip, findClipsOfUrl, getItem, type MissingAsset, type UploadedAsset } from '../store/items.ts';
+import { setPdfText } from '../store/assets.ts';
+import { isPdf, pdfText } from '../pdftext.ts';
 import { createFolder, listFolders } from '../store/folders.ts';
 import { parseFolderId } from './helpers.ts';
 import { cleanUrl } from '../urlkey.ts';
@@ -39,9 +41,10 @@ apiRoutes.use('/*', async (c, next) => {
 // features: what the extension may rely on. "stylesheet-files": stylesheets sent as files may
 // refer to the clip's other files (fonts, images), which the server resolves (Server 0.2.9).
 // "several-folders": a clip can be saved into several folders (meta.folderIds), and earlier clips
-// list theirs (folders) (Server 0.3.0).
+// list theirs (folders) (Server 0.3.0). "pdf-clips": a tab showing a PDF can be clipped, the PDF
+// sent as one of the files and named by meta.pdf.
 apiRoutes.get('/me', (c) =>
-  c.json({ username: c.var.user.username, version: VERSION, features: ['stylesheet-files', 'several-folders'] }),
+  c.json({ username: c.var.user.username, version: VERSION, features: ['stylesheet-files', 'several-folders', 'pdf-clips'] }),
 );
 
 apiRoutes.post('/auth/logout', (c) => {
@@ -134,6 +137,20 @@ apiRoutes.post(
       .slice(0, 500)
       .map((m) => ({ url: str(m.url, 2048), reason: str(m.reason, 200) }));
 
+    // A PDF tab (from Extension 0.4.x, if the server lists "pdf-clips"): the PDF is one of the
+    // files, named by meta.pdf; there's no page. Its words are read here.
+    let text = str(meta.text, 5_000_000);
+    const pdfRef = str(meta.pdf, 32);
+    const pdfFile = pdfRef ? assets.find((a) => a.ref === pdfRef) : undefined;
+    let pdf: { text: string; pages: number } | null = null;
+    if (pdfRef) {
+      if (!pdfFile || !isPdf(pdfFile.content)) return c.json({ error: 'The PDF could not be read.' }, 400);
+      pdfFile.mime = 'application/pdf';
+      pdf = await pdfText(pdfFile.content);
+      text = pdf.text;
+      html = null;
+    }
+
     const id = createClip({
       url,
       title: str(meta.title, 500),
@@ -142,13 +159,16 @@ apiRoutes.post(
       siteName: str(meta.siteName, 200) || null,
       byline: str(meta.byline, 200) || null,
       excerpt: str(meta.excerpt, 1000) || null,
-      text: str(meta.text, 5_000_000),
+      text,
       html,
       assets,
       missing,
       icon: str(meta.icon, 64) || null,
       hero: str(meta.hero, 64) || null, // from Extension 0.3.10
+      pdf: pdfFile ? pdfRef : null,
     });
+    const pdfId = pdf && getItem(id)?.pdf_asset;
+    if (pdfId) setPdfText(pdfId, pdf!.text, pdf!.pages);
     return c.json({ id, url: `${config.origin}/items/${id}` }, 201);
   },
 );

@@ -81,8 +81,8 @@ someone controlling the running server, which must decrypt to search and display
 - PDFs in notes go the same way (50 MB at most; taken only if `%PDF-` is in the first kilobyte).
   Their words are read on the server with pdf.js (JavaScript, no native tools; no font loading,
   bounded in pages, characters and time). A note's PDF is served without the sandbox policy, since
-  browsers won't show a PDF under one: only when stored as a note's PDF and its bytes still start
-  as one, only on the session route (the print export's signed route serves it sandboxed, as a
+  browsers won't show a PDF under one: only when stored as a PDF (a note's, or a clipped PDF tab's) and its bytes
+  still start as one, only on the session route (the print export's signed route serves it sandboxed, as a
   download), `nosniff`, and framed only by the site (`frame-ancestors 'self'`, `X-Frame-Options`).
   The browser's own viewer shows it; any script a PDF carries runs, if at all, in that viewer's
   sandbox, not as the site. On phones and tablets it opens in its own tab.
