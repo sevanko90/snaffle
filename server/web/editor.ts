@@ -12,7 +12,9 @@ import { table } from '@milkdown/crepe/feature/table';
 import { toolbar } from '@milkdown/crepe/feature/toolbar';
 import { uploadConfig } from '@milkdown/kit/plugin/upload';
 import { remarkPreserveEmptyLinePlugin } from '@milkdown/kit/preset/commonmark';
+import { editorViewCtx } from '@milkdown/kit/core';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
+import { TextSelection } from '@milkdown/kit/prose/state';
 import './editor.css';
 
 const NOTE_ASSET = /^asset\/([0-9a-f]{64})$/;
@@ -149,10 +151,41 @@ export async function mount(field: Field) {
     setTimeout(() => button.closest('.milkdown-image-block')?.querySelector<HTMLInputElement>('.caption-input')?.focus(), 0);
   });
 
-  // Saving always posts what the editor holds.
+  // Enter in a caption ends it and goes back to the text after the picture. Left alone, the
+  // browser would submit the form, as Enter does in any field. (The caption is kept on blur.)
+  host.addEventListener(
+    'keydown',
+    (event) => {
+      const input = event.target as HTMLElement;
+      if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.isComposing || !input.matches?.('.caption-input')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      input.blur();
+      const block = input.closest('.milkdown-image-block');
+      editor.editor.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        if (!block) return view.focus();
+        let pos = view.posAtDOM(block, 0);
+        if (view.state.doc.nodeAt(pos)?.type.name !== 'image-block') pos -= 1;
+        const node = view.state.doc.nodeAt(pos);
+        if (node?.type.name !== 'image-block') return view.focus();
+        let tr = view.state.tr;
+        const after = pos + node.nodeSize;
+        // A picture at the very end gets an empty line after it to type into.
+        if (after >= tr.doc.content.size) tr = tr.insert(after, view.state.schema.nodes.paragraph!.create());
+        view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(after + 1))).scrollIntoView());
+        view.focus();
+      });
+    },
+    true,
+  );
+
+  // Saving always posts what the editor holds, including a caption still being typed.
   field.closest('form')?.addEventListener(
     'submit',
     () => {
+      const active = document.activeElement as HTMLElement | null;
+      if (active?.matches('.caption-input') && host.contains(active)) active.blur();
       if (field.dataset.mode === 'formatted') textarea.value = editor.getMarkdown();
     },
     true,
