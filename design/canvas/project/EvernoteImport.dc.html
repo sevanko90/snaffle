@@ -30,7 +30,7 @@ body{margin:0}
 <div style="--a:{{accent}};width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:22px">
 <div style="display:flex;flex-direction:column;gap:6px">
 <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · import from Evernote (proposed)</p>
-<p style="margin:0;font-size:15px;color:#5c6066;max-width:1040px">New note becomes a split button: its arrow opens "Import Evernote file…". The import page takes one or more .enex files (Evernote: select notes or a notebook, Export, ENEX) and where to put them: a new folder named after the file, folders you have, or no folder. Written notes become notes (formatting, pictures, PDFs); web clips become clips with their saved page. Dates are kept.</p>
+<p style="margin:0;font-size:15px;color:#5c6066;max-width:1040px">New note becomes a split button: its arrow opens "Import Evernote file…". The import page takes one or more .enex files (Evernote: select notes or a notebook, Export, ENEX) and where to put them: a new folder named after the file, folders you have, or no folder. Written notes become notes (formatting, pictures, PDFs); web clips become clips with their saved page. Dates are kept. Folders, not tags: each note's tags become a last line of its text, so search still finds them.</p>
 </div>
 
 <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start">
@@ -92,7 +92,14 @@ body{margin:0}
 </fieldset>
 <p class="note" style="margin-top:-8px">The new folder is named after the file (editable); with several files, one new folder each.</p>
 
-<label class="radio" style="min-height:0"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #8a8d91;box-sizing:border-box"></span>Evernote tags become folders too</label>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p class="cap">Tags: kept as a searchable line at the end of each note (a clip's in its note)</p>
+<div style="border:1px solid #e3dfd6;border-radius:6px;padding:10px 14px;font-size:15px;line-height:1.45;background:#fbfaf7">
+<p style="margin:0 0 10px">…service due every 12 months.</p>
+<hr style="border:0;border-top:1px solid #e3dfd6;margin:0 0 10px">
+<p style="margin:0">Imported tags from Evernote: boiler, house, warranty</p>
+</div>
+</div>
 
 <div style="display:flex;align-items:center;gap:12px;border-top:1px solid #e3dfd6;padding-top:16px">
 <span class="note">Notes with the same title aren't merged: importing twice makes copies.</span>
