@@ -68,6 +68,8 @@ const autoLink = $prose((ctx) => {
 });
 
 const LINK_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7h-4v2h4c1.65 0 3 1.35 3 3s-1.35 3-3 3h-4v2h4c2.76 0 5-2.24 5-5s-2.24-5-5-5zm-6 8H7c-1.65 0-3-1.35-3-3s1.35-3 3-3h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-2zm-3-4h8v2H8z"/></svg>';
+// Lucide "file-text" (ISC), filled like Crepe's own menu icons are drawn.
+const PDF_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>';
 const NOTE_ASSET = /^asset\/([0-9a-f]{64})$/;
 const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
 
@@ -103,18 +105,21 @@ function saveNewNote(field: Field, form: HTMLFormElement): Promise<void> {
   return saving;
 }
 
-/** Uploads a picture for the note (saving a new note first); returns its markdown address. */
-async function uploadPicture(field: Field, file: File): Promise<string> {
+/** Uploads a picture or PDF for the note (saving a new note first); returns its markdown address
+ * and, for a PDF, the name its link shows. */
+async function uploadFile(field: Field, file: File): Promise<{ src: string; name: string }> {
   const form = field.closest('form') as HTMLFormElement;
   if (!noteOf(field).item) await saveNewNote(field, form);
   const body = new FormData();
   body.append('file', file);
   body.append('item', noteOf(field).item);
   const res = await fetch('/assets', { method: 'POST', body });
-  const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
-  if (!res.ok || !data.id) throw new Error(data.error || 'The picture could not be added.');
-  return `asset/${data.id}`;
+  const data = (await res.json().catch(() => ({}))) as { id?: string; name?: string; error?: string };
+  if (!res.ok || !data.id) throw new Error(data.error || 'The file could not be added.');
+  return { src: `asset/${data.id}`, name: data.name || file.name };
 }
+
+const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
 function say(field: Field, message: string) {
   const line = field.querySelector<HTMLElement>('.md-error');
@@ -131,12 +136,14 @@ export async function mount(field: Field) {
   const upload = async (file: File) => {
     say(field, '');
     try {
-      return await uploadPicture(field, file);
+      return await uploadFile(field, file);
     } catch (err) {
       say(field, (err as Error).message);
       throw err;
     }
   };
+  // The picture block's own upload wants just the address.
+  const uploadPicture = async (file: File) => (await upload(file)).src;
 
   const editor = new CrepeBuilder({ root: host, defaultValue: unescapeAddresses(textarea.value), preserveSource: true })
     .addFeature(cursor)
@@ -163,10 +170,31 @@ export async function mount(field: Field) {
             ctx.get(linkTooltipAPI.key).addLink(from, from + 4);
           },
         });
+        // A PDF from the / menu: choose one, and its link (a chip) goes where the / was.
+        builder.getGroup('advanced').addItem('pdf', {
+          label: 'PDF',
+          icon: PDF_ICON,
+          onRun: (ctx) => {
+            ctx.get(commandsCtx).call(clearTextInCurrentBlockCommand.key);
+            const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/pdf,.pdf' });
+            input.addEventListener('change', async () => {
+              const file = input.files?.[0];
+              if (!file) return;
+              const pdf = await upload(file).catch(() => null);
+              if (!pdf) return;
+              const view = ctx.get(editorViewCtx);
+              const link = linkSchema.type(ctx).create({ href: pdf.src });
+              const { from } = view.state.selection;
+              view.dispatch(view.state.tr.insert(from, view.state.schema.text(pdf.name, [link])).scrollIntoView());
+              view.focus();
+            });
+            input.click();
+          },
+        });
       },
     })
     .addFeature(imageBlock, {
-      onUpload: upload,
+      onUpload: uploadPicture,
       // Shown through the note's own file route; a picture from anywhere else isn't loaded.
       proxyDomURL: (url: string) => {
         const id = NOTE_ASSET.exec(url)?.[1];
@@ -192,8 +220,16 @@ export async function mount(field: Field) {
       uploader: async (files, schema) => {
         const nodes: ProseNode[] = [];
         for (const file of Array.from(files)) {
+          if (isPdf(file)) {
+            // A PDF: a link to it, which the note shows as a chip.
+            const pdf = await upload(file).catch(() => null);
+            const link = pdf && schema.marks.link?.create({ href: pdf.src });
+            const node = link && schema.nodes.paragraph?.create(null, schema.text(pdf.name, [link]));
+            if (node) nodes.push(node);
+            continue;
+          }
           if (!PICTURE.test(file.type)) continue;
-          const src = await upload(file).catch(() => '');
+          const src = await uploadPicture(file).catch(() => '');
           const node = src && schema.nodes['image-block']?.createAndFill({ src, ratio: 1 });
           if (node) nodes.push(node);
         }

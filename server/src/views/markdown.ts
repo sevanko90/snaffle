@@ -1,10 +1,14 @@
 import MarkdownIt from 'markdown-it';
 import { raw } from 'hono/html';
 import { findLinks, unescapeAddresses } from './links.ts';
+import { svg } from '../shared/icons.ts';
+import type { NoteFile } from '../store/assets.ts';
+import { formatBytes } from './util.ts';
 
 // Notes are markdown. Raw HTML in a note is shown as text, links go only to web and mail
 // addresses, and pictures come only from the note's own files ("asset/<id>", the same relative
-// path saved pages use), so a note never loads anything from elsewhere.
+// path saved pages use), so a note never loads anything from elsewhere. A link to one of the
+// note's PDFs ("[Manual.pdf](asset/<id>)") shows as a chip: name and size.
 
 /** A note's own picture: "asset/" and the file's 64-character fingerprint. */
 export const NOTE_ASSET = /^asset\/([0-9a-f]{64})$/;
@@ -25,7 +29,10 @@ md.linkify.add('www.', {
 
 md.validateLink = (url: string) => /^(https?:|mailto:)/i.test(url.trim()) || NOTE_ASSET.test(url.trim());
 
-type Env = { assetBase?: string; widths?: Map<string, number> };
+/** `files`: the note's own files (type, size, picture width), from the store. */
+type Env = { assetBase?: string; files?: Map<string, NoteFile>; inPdf?: boolean };
+
+export const PDF = 'application/pdf';
 
 /**
  * A picture's brackets as the formatted editor (Milkdown) writes them: description, then its size
@@ -47,7 +54,7 @@ export function pictureAlt(value: string): { alt: string; ratio: number } {
 // Pictures: the note's own files only, through the item's file route. Anything else is shown as
 // its description, so nothing outside loads.
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
-  const { assetBase, widths } = (env ?? {}) as Env;
+  const { assetBase, files } = (env ?? {}) as Env;
   const token = tokens[idx];
   const { alt, ratio } = pictureAlt(self.renderInlineAsText(token.children ?? [], options, env));
   const id = NOTE_ASSET.exec(String(token.attrGet('src') ?? ''))?.[1];
@@ -59,7 +66,7 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const caption = String(token.attrGet('title') ?? '').trim() || text;
   // Sized as the editor shows it: a share of the picture fitted to the note (its own width, or
   // the note's if narrower), so it scales with the pane.
-  const width = widths?.get(id);
+  const width = files?.get(id)?.width;
   const size =
     ratio === 1 ? '' : width ? `min(${+(ratio * 100).toFixed(2)}%, ${Math.round(width * ratio)}px)` : `${+(ratio * 100).toFixed(2)}%`;
   const img =
@@ -72,21 +79,58 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
 // Links open in a new tab, as everywhere else on the site. A link to one of the note's own files
 // goes through the item's file route.
 md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
-  const { assetBase } = (env ?? {}) as Env;
+  const e = (env ?? {}) as Env;
   const token = tokens[idx];
   const href = String(token.attrGet('href') ?? '');
-  if (NOTE_ASSET.test(href)) token.attrSet('href', assetBase ? assetBase + href : '#');
+  const id = NOTE_ASSET.exec(href)?.[1];
+  if (id) token.attrSet('href', e.assetBase ? e.assetBase + href : '#');
   token.attrSet('target', '_blank');
   token.attrSet('rel', 'noopener noreferrer');
-  return self.renderToken(tokens, idx, options);
+  const file = id ? e.files?.get(id) : undefined;
+  e.inPdf = file?.mime === PDF;
+  if (!e.inPdf) return self.renderToken(tokens, idx, options);
+  // A PDF: a chip, which opens it (app.js shows it in the note's PDF panel instead, if there).
+  token.attrJoin('class', 'pdf-chip');
+  token.attrSet('data-pdf', id!);
+  token.attrSet('data-size', formatBytes(file!.bytes));
+  return self.renderToken(tokens, idx, options) + svg('note', 15) + '<b>';
+};
+md.renderer.rules.link_close = (tokens, idx, options, env, self) => {
+  const e = (env ?? {}) as Env;
+  if (!e.inPdf) return self.renderToken(tokens, idx, options);
+  e.inPdf = false;
+  const open = tokens.slice(0, idx).findLast((t) => t.type === 'link_open');
+  const size = String(open?.attrGet('data-size') ?? '');
+  return `</b>${size ? `<small>${md.utils.escapeHtml(size)}</small>` : ''}` + self.renderToken(tokens, idx, options);
 };
 
 /**
  * A note as HTML. `assetBase` is where the item's files are served from (ending in "/"), for
  * example "/u/1/items/7/"; without it, pictures show as their description.
  */
-export function renderNote(note: string, { assetBase, widths }: Env = {}) {
-  return raw(md.render(unescapeAddresses(note), { assetBase, widths } satisfies Env));
+export function renderNote(note: string, { assetBase, files }: Env = {}) {
+  return raw(md.render(unescapeAddresses(note), { assetBase, files } satisfies Env));
+}
+
+/** The note's PDFs in the order it names them, each with the name its link shows. */
+export function notePdfs(note: string, files: Map<string, NoteFile>): { id: string; name: string }[] {
+  const out: { id: string; name: string }[] = [];
+  const seen = new Set<string>();
+  const walk = (tokens: ReturnType<typeof md.parse>) => {
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i]!;
+      if (t.children) walk(t.children);
+      if (t.type !== 'link_open') continue;
+      const id = NOTE_ASSET.exec(String(t.attrGet('href') ?? ''))?.[1];
+      if (!id || seen.has(id) || files.get(id)?.mime !== PDF) continue;
+      let name = '';
+      for (let j = i + 1; j < tokens.length && tokens[j]!.type !== 'link_close'; j++) name += tokens[j]!.content;
+      seen.add(id);
+      out.push({ id, name: name.trim() || 'PDF' });
+    }
+  };
+  walk(md.parse(note, {}));
+  return out;
 }
 
 /**

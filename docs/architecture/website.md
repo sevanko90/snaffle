@@ -91,6 +91,13 @@ of the picture fitted to the note (its own width, recorded at upload, or the not
 so it scales with the pane. Any other picture shows as its description: a note never loads
 anything from elsewhere.
 
+**PDFs in notes** are written `[Manual.pdf](asset/<id>)` and show as a chip (name and size). Under
+the note, a PDF panel shows one in the browser's own viewer (a frame on the file route), with
+Open (its own tab), Download (its name) and, with several, a switch (links with `?pdf=<id>`;
+`app.js` swaps the frame instead, and a chip picks its PDF there). Phones and tablets, which don't
+show PDFs in frames, get a card with Open PDF (CSS, `pointer: coarse`). Their words, read at
+upload (`pdftext.ts`, pdf.js), are the note's `text`, so search finds them.
+
 **Editing a note** uses the formatted (WYSIWYG) editor, Milkdown's Crepe
 (`server/web/editor.ts`, bundled by esbuild into `static/editor.js` and `editor.css`), loaded by
 `app.js` the first time a note is edited, and straight away on New note. Only the parts notes use
@@ -104,7 +111,7 @@ typed (on the space or Enter after them) or pasted, using the reading view's own
 one. (A typed address left as text would be saved as `https\://`, markdown's escape that keeps it
 from linking; notes saved that way are read and edited as if it weren't there.)
 
-A picture pasted, dropped or uploaded while editing a note goes to `POST /assets` with the note's
+A picture or PDF pasted, dropped or uploaded while editing a note (also PDF in the / menu, Add picture or PDF in Markdown) goes to `POST /assets` with the note's
 id and is linked to the note at once, so it shows straight away; the next save unlinks pictures
 the note no longer names. On New note, the first picture saves the note first (`POST /notes` asking
 for JSON; "Untitled note" without a title) and the page carries on as that note's page. On a clip

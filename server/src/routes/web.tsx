@@ -30,7 +30,8 @@ import {
 } from '../store/items.ts';
 import { createFolder, deleteFolder, folderDeleteStats, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
 import { readPage } from '../store/pages.ts';
-import { holdUnsavedAsset, pictureSize, pictureWidths, readAsset, saveAsset, setPictureSize, sweepUnsavedAssets } from '../store/assets.ts';
+import { holdUnsavedAsset, noteFiles, pictureSize, readAsset, saveAsset, setPdfText, setPictureSize, sweepUnsavedAssets } from '../store/assets.ts';
+import { isPdf, pdfText } from '../pdftext.ts';
 import { bodyLimit } from 'hono/body-limit';
 import { keySource, PRINT_LINK_SECONDS, printLinkToken, printLinkValid } from '../crypto.ts';
 import { config } from '../config.ts';
@@ -153,7 +154,7 @@ webRoutes.get('/items/:id/print', (c) => {
       folders={itemFolders(item.id)}
       savedPageUrl={item.kind === 'clip' && item.page_file ? `/u/${c.var.user.id}/items/${item.id}/page?print` : null}
       assetBase={`/u/${c.var.user.id}/items/${item.id}/`}
-      pictureWidths={item.kind === 'note' ? pictureWidths(noteAssetIds(item.note)) : undefined}
+      files={item.kind === 'note' ? noteFiles(noteAssetIds(item.note)) : undefined}
     />,
   );
 });
@@ -185,7 +186,8 @@ webRoutes.get('/items/:id', (c) => {
     archived: itemAssetStats(item.id),
     view: c.req.query('view'),
     message: c.req.query('saved') ? 'Saved.' : undefined,
-    pictureWidths: item.kind === 'note' ? pictureWidths(noteAssetIds(item.note)) : undefined,
+    files: item.kind === 'note' ? noteFiles(noteAssetIds(item.note)) : undefined,
+    pdf: c.req.query('pdf'),
   };
   // The library's reading pane asks for the clip alone (also after a save, which redirects here).
   if (c.req.header('HX-Target') === 'pane') return c.html(<ClipView {...props} pane />);
@@ -293,11 +295,25 @@ function serveItemAsset(c: Context, itemId: number | null, assetId: string, { si
   if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
   const asset = readAsset(assetId);
   if (!asset) return c.notFound();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'no-referrer');
+  if (asset.mime === 'application/pdf' && isPdf(asset.content) && !signed) {
+    // A note's PDF, for the browser's own viewer, which won't open under a sandbox. The viewer is
+    // the browser's (its PDF scripting, if any, runs in the viewer's own sandbox, not as this
+    // site); framed only by this site. ?name=<name> names it (the viewer's title and Save);
+    // ?download=<name> saves it straight away.
+    const download = c.req.query('download');
+    const name = (download ?? c.req.query('name') ?? '').replace(/[\u0000-\u001f"\\/]/g, '').trim();
+    c.header('Content-Type', 'application/pdf');
+    c.header('Content-Security-Policy', "frame-ancestors 'self'");
+    c.header('X-Frame-Options', 'SAMEORIGIN');
+    if (name) c.header('Content-Disposition', `${download === undefined ? 'inline' : 'attachment'}; filename="${name.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+    c.header('Cache-Control', 'private, max-age=31536000, immutable');
+    return c.body(new Uint8Array(asset.content));
+  }
   // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
   c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
   c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
-  c.header('X-Content-Type-Options', 'nosniff');
-  c.header('Referrer-Policy', 'no-referrer');
   if (signed) {
     // The export has an opaque origin, so its font requests are cross-origin, and browsers only
     // use cross-origin fonts with this header. The signed address is what grants access.
@@ -332,6 +348,7 @@ assetRoutes.get('/u/:uid/items/:id/p/:token/asset/:assetId', (c) => {
 // --- notes -----------------------------------------------------------------------------------
 
 const NOTE_PICTURE_MB = 20;
+const NOTE_PDF_MB = 50;
 
 /** The picture's type from its first bytes (not what the browser says). */
 function pictureType(b: Uint8Array): string | null {
@@ -343,24 +360,42 @@ function pictureType(b: Uint8Array): string | null {
   return null;
 }
 
+/** A PDF's name as its link shows it: the file's name, without what markdown would read. */
+function pdfName(name: string): string {
+  const clean = name.replace(/[\[\]\\]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  return clean || 'Document.pdf';
+}
+
 /**
- * A picture for a note, pasted, dropped or chosen while editing (app.js). Stored now and
- * returned as its markdown; it belongs to the note once the note is saved with it in.
+ * A picture or PDF for a note, pasted, dropped or chosen while editing (app.js, editor.js).
+ * Stored now and returned as its markdown; it belongs to the note once the note is saved with it
+ * in (or at once, given the note being edited).
  */
 webRoutes.post(
   '/assets',
   bodyLimit({
-    maxSize: NOTE_PICTURE_MB * 1024 * 1024 + 64 * 1024,
-    onError: (c) => c.json({ error: `Pictures can be up to ${NOTE_PICTURE_MB} MB.` }, 413),
+    maxSize: NOTE_PDF_MB * 1024 * 1024 + 64 * 1024,
+    onError: (c) => c.json({ error: `Files can be up to ${NOTE_PDF_MB} MB (pictures ${NOTE_PICTURE_MB} MB).` }, 413),
   }),
   async (c) => {
     const body = await c.req.parseBody();
     const file = body.file;
-    if (!(file instanceof File)) return c.json({ error: 'No picture was sent.' }, 400);
+    if (!(file instanceof File)) return c.json({ error: 'No file was sent.' }, 400);
     const content = Buffer.from(await file.arrayBuffer());
-    const mime = pictureType(content);
-    if (!mime) return c.json({ error: 'Only PNG, JPEG, GIF and WebP pictures can be added.' }, 415);
     const itemId = parseId(String(body.item ?? ''));
+    if (isPdf(content)) {
+      // Read before storing: pdf.js gets a copy, and the words go in with the file.
+      const { text, pages } = await pdfText(content);
+      sweepUnsavedAssets();
+      const id = saveAsset(content, 'application/pdf');
+      setPdfText(id, text, pages);
+      if (!itemId || !linkAssetToNote(itemId, id)) holdUnsavedAsset(id);
+      const name = pdfName(file.name);
+      return c.json({ id, name, markdown: `[${name}](asset/${id})` });
+    }
+    const mime = pictureType(content);
+    if (!mime) return c.json({ error: 'Only pictures (PNG, JPEG, GIF, WebP) and PDFs can be added.' }, 415);
+    if (content.length > NOTE_PICTURE_MB * 1024 * 1024) return c.json({ error: `Pictures can be up to ${NOTE_PICTURE_MB} MB.` }, 413);
     sweepUnsavedAssets();
     const id = saveAsset(content, mime);
     setPictureSize(id, pictureSize(content));

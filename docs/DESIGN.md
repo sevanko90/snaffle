@@ -77,4 +77,4 @@ the design never shows something the app no longer has.
 | `HeaderToolbar.dc.html` | Website: library controls in the top bar (built): folder heading, search and Reading pane beside the logo, lined up with the sidebar and list; a folder's ⋮ menu in the sidebar and its Edit folder dialog; folders as icons; window widths to try |
 | `NoteEditor.dc.html` | Website: a note being edited (markdown source, Add picture, a dropped picture uploading, the error line) and read (formatted, with pictures) |
 | `NoteWysiwyg.dc.html` | Website: editing a note formatted (WYSIWYG): formatting bar, line handle and / menu, picture with caption and resize, upload box, table, Link in the / menu, Formatted / Markdown switch in the band |
-| `NotePdf.dc.html` | Website: PDFs in a note (proposed): chips in the text, PDF panel with a switch, Open and Download, dropping one while editing, phone and iPad, a clipped PDF tab |
+| `NotePdf.dc.html` | Website: PDFs in a note (built; a clipped PDF tab next): chips in the text, PDF panel with a switch, Open and Download, dropping one while editing, phone and iPad, a clipped PDF tab |

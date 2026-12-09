@@ -30,7 +30,7 @@ body{margin:0}
 </helmet>
 <div style="width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:20px">
 <div style="display:flex;flex-direction:column;gap:6px">
-<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · a note · PDFs (proposed)</p>
+<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · a note · PDFs</p>
 <p style="margin:0;font-size:15px;color:#5c6066;max-width:1000px">Drag a PDF from your computer into a note (or upload it from the / menu). In the text it is a chip: name and size. Below the note, a PDF panel shows it in the browser's own viewer; with several, a switch picks one, as does clicking a chip. Open shows it in its own tab, Download saves it under its own name. Its words are searchable. A PDF clipped from a browser tab becomes a clip whose saved page is the PDF.</p>
 </div>
 
@@ -67,7 +67,7 @@ body{margin:0}
 <p style="margin:0 0 0.75em"><span class="chip" style="outline:2px solid {{accent}};outline-offset:2px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><b>Boiler manual.pdf</b><small>2.4 MB</small></span></p>
 <p style="margin:0;display:flex;align-items:center;gap:8px"><span style="width:2px;height:20px;background:{{accent}}"></span><span class="chip" style="opacity:.55;border-style:dashed"><b>Warranty.pdf</b><small>uploading…</small></span></p>
 </div>
-<p class="note">Drop, paste or "PDF" in the / menu. The chip is one piece: Backspace removes it, and the next save drops the file if nothing else uses it. A chip is a markdown link to the note's file, so Markdown shows <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">[Boiler manual.pdf](asset/9c1e…)</code>.</p>
+<p class="note">Drop, paste or "PDF" in the / menu (Add picture or PDF in Markdown). In the editor the chip is its link, so its name can be edited; deleting it and saving drops the file if nothing else uses it. A chip is a markdown link to the note's file, so Markdown shows <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">[Boiler manual.pdf](asset/9c1e…)</code>.</p>
 
 <p class="cap" style="margin-top:16px">Phone and iPad (the browser can't show a PDF in a frame)</p>
 <section class="card" style="max-width:360px">
@@ -79,7 +79,7 @@ body{margin:0}
 <div style="display:flex;gap:8px;padding:0 16px 14px"><span style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:6px;background:{{accent}};color:#ffffff;font-weight:600">Open PDF</span><span style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:6px;border:1px solid #d9d4c8;font-weight:500">Download</span></div>
 </section>
 
-<p class="cap" style="margin-top:16px">A PDF clipped from a browser tab</p>
+<p class="cap" style="margin-top:16px">A PDF clipped from a browser tab (next)</p>
 <section class="card">
 <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e3dfd6"><span style="display:inline-flex;width:22px;height:22px;border-radius:5px;background:#e8e1d2;align-items:center;justify-content:center;font-size:12px;font-weight:700">m</span><div><div style="font-weight:650">Boiler manual.pdf</div><div style="font-size:12px;color:#5c6066">manuals.example.com · Clipped 3 Mar 2027</div></div></div>
 <div class="band"><h3>Saved PDF</h3><span style="flex:1"></span><span class="btn">↗ Open</span><span class="btn">↓ Download</span></div>

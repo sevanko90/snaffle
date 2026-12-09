@@ -269,4 +269,13 @@ a.folder-chip:hover { border-color: var(--accent); color: var(--ink); }
 .md img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--radius-sm); }
 .md .md-picture { display: block; margin: 0.75em 0; }
 .md .md-caption { display: block; margin: 4px 0 0; font-size: 0.8125rem; font-style: italic; text-align: center; color: var(--muted); }
+/* A note's PDF: a chip with its name and size (opens it, or shows it in the PDF panel below). */
+.md .pdf-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 9px; border: 1px solid var(--control-line);
+  border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; vertical-align: middle; line-height: 1.4; }
+.md .pdf-chip:hover { background: var(--hover); text-decoration: none; }
+.md .pdf-chip b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md .pdf-chip small { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.md .pdf-chip svg { flex: none; }
+.md .pdf-chip.current { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-ink); }
+.md .pdf-chip.current small { color: inherit; }
 .md a { color: var(--accent); }
