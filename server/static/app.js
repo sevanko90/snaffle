@@ -139,7 +139,7 @@ function guessDeviceName() {
 
 // Pressing "/" focuses search, like many sites.
 document.addEventListener('keydown', (event) => {
-  if (event.key !== '/' || event.target.closest('input, textarea, select')) return;
+  if (event.key !== '/' || event.target.closest('input, textarea, select') || event.target.isContentEditable) return;
   const search = document.querySelector('.search input[type=search]');
   if (search) {
     event.preventDefault();

@@ -1,7 +1,7 @@
 /* The formatted note editor: Milkdown Crepe's own pieces (only those notes use), coloured with
-   Snaffle's tokens from snaffle.css, so dark mode comes for free. */
+   Snaffle's tokens from snaffle.css, so dark mode comes for free. Not Crepe's reset.css: the text
+   takes the same .md rules (snaffle.css) as the note when read, so editing looks like reading. */
 @import '@milkdown/crepe/theme/common/prosemirror.css';
-@import '@milkdown/crepe/theme/common/reset.css';
 @import '@milkdown/crepe/theme/common/block-edit.css';
 @import '@milkdown/crepe/theme/common/cursor.css';
 @import '@milkdown/crepe/theme/common/image-block.css';
@@ -45,3 +45,26 @@
   text-align: center;
   color: var(--muted);
 }
+
+/* The note's text as it reads (.md); the field around it is a label, so set the weight. */
+.md-editor .milkdown { position: relative; font-family: var(--font); font-size: 1rem; font-weight: 400; line-height: 1.45; color: var(--ink); }
+.md-editor .milkdown .ProseMirror { outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* No top margin on the first block (Crepe's cursor element may come before it). */
+.md-editor .milkdown .ProseMirror > :first-child,
+.md-editor .milkdown .ProseMirror > .prosemirror-virtual-cursor:first-child + * { margin-top: 0; }
+/* The editor puts a paragraph in every list item and cell; read, they have none. */
+.md-editor .milkdown .ProseMirror :is(li, td, th) p { margin: 0; }
+
+/* Lists: Crepe draws its own markers; size them to one line of text and indent as the read note does. */
+.md-editor .milkdown .ProseMirror :is(ul, ol) { padding-left: 0; }
+.md-editor .milkdown .milkdown-list-item-block li { gap: 0.4em; }
+.md-editor .milkdown .milkdown-list-item-block li + li { margin-top: 0.2em; }
+.md-editor .milkdown .milkdown-list-item-block li .label-wrapper,
+.md-editor .milkdown .milkdown-list-item-block li .label-wrapper .label { height: 1.45em; width: 1.1em; padding: 0; }
+
+/* Table cells as when read. */
+.md-editor .milkdown .ProseMirror :is(td, th) { padding: 6px 10px; }
+.md-editor .milkdown .milkdown-list-item-block li .label-wrapper { color: var(--ink); }
+.md-editor .milkdown .milkdown-list-item-block li .label-wrapper svg { fill: var(--ink); }
+.md-editor .milkdown .ProseMirror :is(td, th) { border: 1px solid var(--line); }
+.md-editor .milkdown .ProseMirror th { background: var(--band); font-weight: 650; }
