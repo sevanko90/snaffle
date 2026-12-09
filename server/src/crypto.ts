@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import { accountsDbPath, config } from './config.ts';
 
@@ -103,11 +103,16 @@ export function unwrapUserSecret(wrapped: string): string {
   return openWith(wrapKey, Buffer.from(wrapped, 'base64')).toString('utf8');
 }
 
-export type UserKeys = { dbKey: string; pageKey: Buffer; assetIdKey: Buffer };
+export type UserKeys = { dbKey: string; pageKey: Buffer; assetIdKey: Buffer; linkKey: Buffer };
 
 /** The keys for one user's data, all derived from their secret. */
 export function userKeys(secret: string): UserKeys {
-  return { dbKey: secret, pageKey: derive(secret, 'saved pages v1'), assetIdKey: derive(secret, 'asset ids v1') };
+  return {
+    dbKey: secret,
+    pageKey: derive(secret, 'saved pages v1'),
+    assetIdKey: derive(secret, 'asset ids v1'),
+    linkKey: derive(secret, 'print links v1'),
+  };
 }
 
 // --- files -------------------------------------------------------------------------------------
@@ -139,4 +144,32 @@ export function openWith(key: Buffer, data: Buffer): Buffer {
  */
 export function assetId(key: Buffer, content: Buffer): string {
   return createHmac('sha256', key).update(content).digest('hex');
+}
+
+// --- print links -------------------------------------------------------------------------------
+
+/** How long the files of a "page as saved" export can be fetched without signing in. */
+export const PRINT_LINK_SECONDS = 3600;
+
+const printSig = (key: Buffer, itemId: number, expires: number) =>
+  createHmac('sha256', key).update(`print v1 ${itemId} ${expires}`).digest('base64url');
+
+/**
+ * A path segment ("<expires>-<signature>") that lets the export of one saved page load that
+ * page's files for an hour without a session (the export runs with an opaque origin, so it
+ * can't send the cookie). Signed with the owner's own link key.
+ */
+export function printLinkToken(key: Buffer, itemId: number, now = Date.now() / 1000): string {
+  const expires = Math.floor(now) + PRINT_LINK_SECONDS;
+  return `${expires}-${printSig(key, itemId, expires)}`;
+}
+
+export function printLinkValid(key: Buffer, itemId: number, token: string, now = Date.now() / 1000): boolean {
+  const m = /^(\d{1,12})-([\w-]{43})$/.exec(token);
+  if (!m) return false;
+  const expires = Number(m[1]);
+  if (expires < now || expires > now + PRINT_LINK_SECONDS + 60) return false;
+  const want = Buffer.from(printSig(key, itemId, expires));
+  const got = Buffer.from(m[2]!);
+  return want.length === got.length && timingSafeEqual(want, got);
 }

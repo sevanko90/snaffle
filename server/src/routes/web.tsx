@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import type { Env } from '../auth/middleware.ts';
 import {
   checkCredentials,
@@ -30,23 +30,22 @@ import { createFolder, deleteFolder, folderDeleteStats, getFolder, listFolders, 
 import { readPage } from '../store/pages.ts';
 import { holdUnsavedAsset, readAsset, saveAsset, sweepUnsavedAssets } from '../store/assets.ts';
 import { bodyLimit } from 'hono/body-limit';
-import { keySource } from '../crypto.ts';
+import { keySource, PRINT_LINK_SECONDS, printLinkToken, printLinkValid } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
-import { runAs } from '../userdata.ts';
+import { current, runAs } from '../userdata.ts';
 
 export const webRoutes = new Hono<Env>();
 
 /**
- * Archived files of saved pages. Mounted before the login check: saved pages run in a sandbox
- * with an opaque origin, so browsers don't send the session cookie with their image and font
- * requests. The address itself is the credential: a 64-hex keyed fingerprint that can't be
- * guessed or computed without the encryption key, and only appears inside a saved page, which
- * needs login. It must also belong to the given clip.
+ * The files of a "page as saved" export, mounted before the login check. The export runs one
+ * script (ours), so it can't also be same-origin, and its requests carry no cookie: instead its
+ * addresses carry a signature for that one item that lasts an hour (crypto.ts printLinkToken).
+ * Every other file needs the session (see the /u/:uid/items/:id/asset route below).
  */
 export const assetRoutes = new Hono<Env>();
 
@@ -228,17 +227,24 @@ webRoutes.get('/u/:uid/items/:id/page', async (c) => {
   const item = getItem(parseId(c.req.param('id')) ?? 0);
   const html = item?.page_file ? readPage(item.page_file) : null;
   if (!item || !html) return c.notFound();
-  let withBase = html.replace(/<head(\s[^>]*)?>/i, (m) => `${m}<base target="_blank">`);
   // Export ("page as saved"): the clip's details on top, in their own shadow root so the page's
   // styles can't reach them. The page may run one script, ours (see PRINT_SCRIPT): anything the
-  // snapshot contains still can't run, and the sandbox keeps it away from this site.
+  // snapshot contains still can't run, and the sandbox keeps it away from this site. Running a
+  // script means it can't be same-origin, so its files load through a signed address (an hour).
   const printing = c.req.query('print') !== undefined;
+  const signedBase = printing
+    ? `/u/${c.var.user.id}/items/${item.id}/p/${printLinkToken(current().keys.linkKey, item.id)}/`
+    : null;
+  let withBase = html.replace(
+    /<head(\s[^>]*)?>/i,
+    (m) => `${m}<base${signedBase ? ` href="${signedBase}"` : ''} target="_blank">`,
+  );
   if (printing) {
     const details = await (
       <ClipDetails
         item={item}
         folders={itemFolders(item.id)}
-        iconSrc={item.icon_asset ? `/u/${c.var.user.id}/items/${item.id}/asset/${item.icon_asset}` : null}
+        iconSrc={item.icon_asset ? `${signedBase}asset/${item.icon_asset}` : null}
       />
     ).toString();
     const bar = await (<PrintToolbar itemId={item.id} current="saved" savedUrl={c.req.path + '?print'} />).toString();
@@ -255,7 +261,9 @@ webRoutes.get('/u/:uid/items/:id/page', async (c) => {
   c.header(
     'Content-Security-Policy',
     [
-      `sandbox allow-popups allow-popups-to-escape-sandbox${printing ? ' allow-scripts allow-modals' : ''}`,
+      // Never scripts and same-origin together. Viewing: same-origin, no scripts (so its file
+      // requests carry the cookie). Export: our one script, no origin.
+      `sandbox allow-popups allow-popups-to-escape-sandbox${printing ? ' allow-scripts allow-modals' : ' allow-same-origin'}`,
       "default-src 'none'",
       ...(printing ? [`script-src ${PRINT_SCRIPT_HASH}`] : []),
       // Only what was archived: nothing is loaded from the original site, so the page shows
@@ -274,27 +282,46 @@ webRoutes.get('/u/:uid/items/:id/page', async (c) => {
 
 // text/css: stylesheets the extension archives for web components in the saved page.
 const SAFE_TYPES = /^(text\/css|image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
-assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
+
+/** One of an item's files (a saved page's archived file, or a picture in a note), if it's linked
+ * to that item. Runs as the owner. */
+function serveItemAsset(c: Context, itemId: number | null, assetId: string, { signed }: { signed: boolean }) {
+  if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
+  const asset = readAsset(assetId);
+  if (!asset) return c.notFound();
+  // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
+  c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
+  c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'no-referrer');
+  if (signed) {
+    // The export has an opaque origin, so its font requests are cross-origin, and browsers only
+    // use cross-origin fonts with this header. The signed address is what grants access.
+    c.header('Access-Control-Allow-Origin', '*');
+    c.header('Cache-Control', `private, max-age=${PRINT_LINK_SECONDS}`);
+  } else {
+    // Content-addressed, so it never changes; private: only this browser keeps a copy.
+    c.header('Cache-Control', 'private, max-age=31536000, immutable');
+  }
+  return c.body(new Uint8Array(asset.content));
+}
+
+/** A saved page's files and a note's pictures: the owner only, with their session. The saved
+ * page's frame is same-origin (with scripts off), so its requests carry the cookie. */
+webRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
+  if (parseId(c.req.param('uid')) !== c.var.user.id) return c.notFound();
+  return serveItemAsset(c, parseId(c.req.param('id')), c.req.param('assetId'), { signed: false });
+});
+
+/** The same files for the "page as saved" export, through its signed, hour-long address. */
+assetRoutes.get('/u/:uid/items/:id/p/:token/asset/:assetId', (c) => {
   // The owner is part of the address: these requests carry no cookie to say who's asking.
   const owner = getUser(parseId(c.req.param('uid')) ?? 0);
   if (!owner || owner.disabled) return c.notFound();
   return runAs(owner.id, () => {
     const itemId = parseId(c.req.param('id'));
-    const assetId = c.req.param('assetId');
-    if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
-    const asset = readAsset(assetId);
-    if (!asset) return c.notFound();
-    // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
-    c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
-    c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
-    c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Cache-Control', 'private, max-age=31536000, immutable');
-    c.header('Referrer-Policy', 'no-referrer');
-    // The saved page runs in a sandbox with no origin, so its font requests are cross-origin,
-    // and browsers only use cross-origin fonts with this header. It grants nothing new: these
-    // addresses already work without a cookie (see above).
-    c.header('Access-Control-Allow-Origin', '*');
-    return c.body(new Uint8Array(asset.content));
+    if (!itemId || !printLinkValid(current().keys.linkKey, itemId, c.req.param('token'))) return c.notFound();
+    return serveItemAsset(c, itemId, c.req.param('assetId'), { signed: true });
   });
 });
 

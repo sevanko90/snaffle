@@ -639,7 +639,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
               <div class="frame-viewport" data-snapshot-frame>
                 <iframe
                   src={pageUrl}
-                  sandbox="allow-popups allow-popups-to-escape-sandbox"
+                  sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                   referrerpolicy="no-referrer"
                   title="Saved copy of the page"
                 ></iframe>

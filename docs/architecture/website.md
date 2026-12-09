@@ -15,7 +15,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/items/:id` | a clip or note: read, edit title and note, choose folders, export, delete |
 | `/items/:id/print` | export: the clip's details and readable text, to print or save as PDF |
 | `/u/:user/items/:id/page` | the saved page (sandboxed; owner only). `?print`: export of the page as saved |
-| `/u/:user/items/:id/asset/:id` | an archived file of that page, or a picture in that note (no cookie; see [security.md](security.md#saved-pages-are-untrusted-html)) |
+| `/u/:user/items/:id/asset/:id` | an archived file of that page, or a picture in that note (owner's session; see [security.md](security.md#saved-pages-are-untrusted-html)) |
+| `/u/:user/items/:id/p/:signature/asset/:id` | the same files for the "page as saved" export, without a session, for an hour |
 | `POST /items/bulk` | the selection bar: add the ticked items to a folder, take them out of one, or delete them |
 | `/notes/new` | new note |
 | `POST /assets` | a picture for a note being edited (JSON: its id and markdown); see [security.md](security.md) |
