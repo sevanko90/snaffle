@@ -82,7 +82,8 @@ addresses become links on their own; all open in a new tab. Pictures come only f
 files, written `![description](asset/<id>)` (the same relative path saved pages use) and served
 through the item's file route; any other picture shows as its description, so a note never loads
 anything from elsewhere. Editing shows the markdown source (monospace) with a one-line hint; the
-reading view shows it formatted. List previews show the words without the markdown; search
+reading view shows it formatted. On a clip or note page and New note, Cmd or Ctrl + Enter saves
+from any field, as in the extension's popup. List previews show the words without the markdown; search
 snippets come from the index, which holds the source.
 
 ## Static files

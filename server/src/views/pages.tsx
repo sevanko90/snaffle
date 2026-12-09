@@ -521,7 +521,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
           </button>
         </div>
         <Flash message={message} />
-        <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form">
+        <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form" data-save-shortcut>
           <DefaultSubmit />
           <div class="clip-head">
             {isClip ? <SiteIcon item={item} host={host} /> : <span class="site-icon note-icon" aria-hidden="true"><Icon name="note" /></span>}
@@ -581,7 +581,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                 </div>
                 {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase })}</div>}
                 <textarea id="item-note" name="note" rows={14} class="md-source">{item.note}</textarea>
-                <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…)</p>
+                <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
               </div>
             </section>
           )}
@@ -761,10 +761,10 @@ export function NewNotePage({ user, folders, folderIds, error }: { user: User; f
       <section class="item-page">
         <h1>New note</h1>
         <Flash error={error} />
-        <form method="post" action="/notes" class="stack card">
+        <form method="post" action="/notes" class="stack card" data-save-shortcut>
           <input name="title" placeholder="Title" class="title-input" aria-label="Title" required autofocus />
           <textarea name="note" rows={14} class="md-source" placeholder="Write anything…" aria-label="Note text"></textarea>
-          <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…)</p>
+          <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
           <div class="row">
             <FolderPicker folders={folders} selected={folderIds} />
             <span class="spacer"></span>
