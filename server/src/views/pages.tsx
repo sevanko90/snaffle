@@ -507,6 +507,9 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
             </a>
           )}
           <span class="spacer"></span>
+          {/* Enter in a field submits with the form's first submit button, here or inside it:
+              this must be Save, never Delete below. */}
+          <DefaultSubmit form="item-form" />
           <a class="button small" href={`/items/${item.id}/print`} target="_blank">
             <Icon name="download" />
             Export PDF

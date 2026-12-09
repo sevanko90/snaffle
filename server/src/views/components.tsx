@@ -53,8 +53,8 @@ export function FolderChip({ folder, href }: { folder: { id: number; name: strin
  * Pressing Enter in a field submits a form with its first submit button. Put this first in any
  * form whose buttons include Delete before Save, so Enter saves. Invisible and skipped by Tab.
  */
-export function DefaultSubmit() {
-  return <button type="submit" class="default-submit" tabindex={-1} aria-hidden="true">Save</button>;
+export function DefaultSubmit({ form }: { form?: string } = {}) {
+  return <button type="submit" form={form} class="default-submit" tabindex={-1} aria-hidden="true">Save</button>;
 }
 
 // --- site icons ------------------------------------------------------------------------------
