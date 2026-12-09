@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle website: a note, editing and reading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
+</style>
+</helmet>
+<div style="width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · a note</p>
+<p style="margin:0;font-size:15px;color:#5c6066;max-width:900px">Editing shows the markdown source. Paste or drop a picture into it, or use Add picture: it uploads at once and its markdown goes in at the cursor. Saving shows the note formatted, pictures and all. ⌘ or Ctrl + Enter saves.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start">
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">Editing (a picture dropped onto the text)</p>
+<section style="border:1px solid #e3dfd6;border-radius:12px;overflow:hidden;background:#ffffff">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#efece4;border-bottom:1px solid #e3dfd6;font-size:14px"><span style="font-size:15px;font-weight:650">Note</span></div>
+<div style="margin:14px;border-radius:6px;border:1px solid {{accent}};box-shadow:0 0 0 1px {{accent}};background:#ffffff;padding:8px 10px;font:400 14px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:#1f2328;min-height:300px"># Kitchen tap
+
+Fits the **small sink**. Check:
+
+- tap hole is 35 mm
+- brushed steel only
+
+![tap-diagram](asset/4749e96c…d7cc3c)
+![Uploading picture 2…]()
+
+| Shop | Price |
+|---|---|
+| homestore | £89 |</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:-6px 14px 14px">
+<button type="button" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:1px solid #d9d4c8;background:#ffffff;color:#1f2328;font:500 14px system-ui,sans-serif;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>Add picture</button>
+<p style="margin:0;font-size:14px;color:#5c6066">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
+</div>
+</section>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px">
+<button type="button" style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:1px solid #d9d4c8;background:#ffffff;color:#1f2328;font:500 14px system-ui,sans-serif"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>Add picture</button>
+<p style="margin:0;font-size:14px;color:#b3261e">Only PNG, JPEG, GIF and WebP pictures can be added.</p>
+</div>
+<p style="margin:0;font-size:13px;color:#5c6066">When a picture can't be added, the hint line says why (danger colour) until the next one.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">Reading (after Save)</p>
+<section style="border:1px solid #e3dfd6;border-radius:12px;overflow:hidden;background:#ffffff">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#efece4;border-bottom:1px solid #e3dfd6;font-size:14px"><span style="font-size:15px;font-weight:650">Note</span><span style="flex:1"></span><button type="button" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#5c6066;font:500 14px system-ui,sans-serif"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>Edit</button></div>
+<div style="margin:14px;padding:9px 11px;font-size:16px;line-height:1.45;color:#1f2328">
+<h1 style="margin:0 0 0.4em;font-size:1.35em;font-weight:650;line-height:1.25">Kitchen tap</h1>
+<p style="margin:0 0 0.75em">Fits the <strong>small sink</strong>. Check:</p>
+<ul style="margin:0 0 0.75em;padding-left:1.5em"><li>tap hole is 35 mm</li><li style="margin-top:0.2em">brushed steel only</li></ul>
+<div role="img" aria-label="tap-diagram" style="height:170px;margin:0.5em 0;border-radius:4px;background:linear-gradient(135deg,#f1f1ee,#d9dbd8);display:flex;align-items:center;justify-content:center;color:#9aa0a6;font-size:13px">the picture, full width of the note at most</div>
+<div role="img" aria-label="second picture" style="height:110px;width:60%;margin:0.5em 0 0.75em;border-radius:4px;background:linear-gradient(135deg,#eee9f0,#d6cfd9);display:flex;align-items:center;justify-content:center;color:#9aa0a6;font-size:13px">a smaller one keeps its size</div>
+<table style="border-collapse:collapse;margin:0"><tr><th style="padding:6px 10px;border:1px solid #e3dfd6;background:#efece4;font-weight:650;text-align:left">Shop</th><th style="padding:6px 10px;border:1px solid #e3dfd6;background:#efece4;font-weight:650;text-align:left">Price</th></tr><tr><td style="padding:6px 10px;border:1px solid #e3dfd6">homestore</td><td style="padding:6px 10px;border:1px solid #e3dfd6">£89</td></tr></table>
+</div>
+</section>
+<p style="margin:0;font-size:13px;color:#5c6066">Pictures come only from the note's own files. A picture from anywhere else shows as its description.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>

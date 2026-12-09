@@ -59,3 +59,24 @@ export function deleteUnusedAssets(ids: string[]) {
     fs.rmSync(assetPath(id), { force: true });
   }
 }
+
+/**
+ * A picture added to a note while editing is stored straight away but belongs to nothing until
+ * the note is saved. Marks it new (so a sweep leaves it alone for a day), and deletes files that
+ * have belonged to nothing for longer than that: pictures in notes that were never saved.
+ */
+export function holdUnsavedAsset(id: string) {
+  udb()
+    .prepare('UPDATE assets SET created_at = unixepoch() WHERE id = ? AND NOT EXISTS (SELECT 1 FROM item_assets WHERE asset_id = ?)')
+    .run(id, id);
+}
+
+export function sweepUnsavedAssets(maxAgeSeconds = 86400) {
+  const ids = udb()
+    .prepare(
+      `SELECT id FROM assets a WHERE a.created_at < unixepoch() - ?
+       AND NOT EXISTS (SELECT 1 FROM item_assets WHERE asset_id = a.id)`,
+    )
+    .all(maxAgeSeconds) as { id: string }[];
+  deleteUnusedAssets(ids.map((r) => r.id));
+}

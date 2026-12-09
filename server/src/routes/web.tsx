@@ -28,7 +28,8 @@ import {
 } from '../store/items.ts';
 import { createFolder, deleteFolder, folderDeleteStats, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
 import { readPage } from '../store/pages.ts';
-import { readAsset } from '../store/assets.ts';
+import { holdUnsavedAsset, readAsset, saveAsset, sweepUnsavedAssets } from '../store/assets.ts';
+import { bodyLimit } from 'hono/body-limit';
 import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
@@ -298,6 +299,43 @@ assetRoutes.get('/u/:uid/items/:id/asset/:assetId', (c) => {
 });
 
 // --- notes -----------------------------------------------------------------------------------
+
+const NOTE_PICTURE_MB = 20;
+
+/** The picture's type from its first bytes (not what the browser says). */
+function pictureType(b: Uint8Array): string | null {
+  const at = (i: number, ...bytes: number[]) => bytes.every((x, j) => b[i + j] === x);
+  if (at(0, 0x89, 0x50, 0x4e, 0x47)) return 'image/png';
+  if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (at(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif';
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  return null;
+}
+
+/**
+ * A picture for a note, pasted, dropped or chosen while editing (app.js). Stored now and
+ * returned as its markdown; it belongs to the note once the note is saved with it in.
+ */
+webRoutes.post(
+  '/assets',
+  bodyLimit({
+    maxSize: NOTE_PICTURE_MB * 1024 * 1024 + 64 * 1024,
+    onError: (c) => c.json({ error: `Pictures can be up to ${NOTE_PICTURE_MB} MB.` }, 413),
+  }),
+  async (c) => {
+    const body = await c.req.parseBody();
+    const file = body.file;
+    if (!(file instanceof File)) return c.json({ error: 'No picture was sent.' }, 400);
+    const content = Buffer.from(await file.arrayBuffer());
+    const mime = pictureType(content);
+    if (!mime) return c.json({ error: 'Only PNG, JPEG, GIF and WebP pictures can be added.' }, 415);
+    sweepUnsavedAssets();
+    const id = saveAsset(content, mime);
+    holdUnsavedAsset(id);
+    const alt = file.name && file.name !== 'image.png' ? file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[[\]\\]/g, '') : '';
+    return c.json({ id, markdown: `![${alt}](asset/${id})` });
+  },
+);
 
 webRoutes.get('/notes/new', (c) => {
   const folder = parseFolderId(c.req.query('folder'));

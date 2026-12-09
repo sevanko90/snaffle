@@ -37,8 +37,8 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
 | `folders` | name (unique, any case), description, color, icon (names from `server/src/shared/icons.ts`) |
 | `items` | kind (`clip` or `note`), folder_id (a copy of the folder the item has been in longest, or null; see below), title, note, url, host (without `www.`, for browsing by site), site_name, byline, excerpt, text (readable text, for search), page_file and page_bytes (the saved page), missing (JSON `[{url, reason}]` of what couldn't be archived), icon_asset (site icon), hero_asset (main picture), timestamps |
 | `item_folders` | which folders each item is in (any number; none is "No folder"), and when it was added |
-| `assets` | id (keyed content fingerprint), mime, bytes |
-| `item_assets` | which clip uses which archived file, and the address it came from |
+| `assets` | id (keyed content fingerprint), mime, bytes, created_at |
+| `item_assets` | which item uses which file: a clip's archived files with the address each came from; a note's pictures with `asset/<id>` as the address. Notes are linked on save to the pictures their markdown names (and unlinked from ones it no longer does); a file nothing uses is deleted |
 | `items_fts` | FTS5 index over title, note, url, text; kept in step by triggers |
 | `themes` | folders before schema 3, and `items.theme_id`; no longer used, kept so the previous release still ran; to be removed |
 

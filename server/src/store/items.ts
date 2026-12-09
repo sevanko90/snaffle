@@ -347,16 +347,45 @@ export function createNote(note: { title: string; note: string; folderIds?: numb
       .run(folderIds[0] ?? null, note.title.trim() || 'Untitled note', note.note);
     const id = Number(lastInsertRowid);
     linkFolders(id, folderIds);
+    linkNoteAssets(id, note.note);
     return id;
   });
 }
 
 export function updateItem(id: number, fields: { title: string; note: string }) {
-  udb().prepare(`UPDATE items SET title = ?, note = ?, updated_at = unixepoch() WHERE id = ?`).run(
-    fields.title.trim() || 'Untitled',
-    fields.note,
-    id,
-  );
+  const removed = tx(() => {
+    udb().prepare(`UPDATE items SET title = ?, note = ?, updated_at = unixepoch() WHERE id = ?`).run(
+      fields.title.trim() || 'Untitled',
+      fields.note,
+      id,
+    );
+    const row = udb().prepare('SELECT kind FROM items WHERE id = ?').get(id) as { kind: string } | undefined;
+    return row?.kind === 'note' ? linkNoteAssets(id, fields.note) : [];
+  });
+  deleteUnusedAssets(removed);
+}
+
+// A note's pictures are its own files, written "asset/<id>" in its markdown (see
+// views/markdown.ts). They're linked in item_assets like a clip's files, with "asset/<id>" as the
+// url, so the item's file route serves them and deleting the note removes them.
+const NOTE_ASSET_REF = /\basset\/([0-9a-f]{64})\b/g;
+
+/**
+ * Links the files a note's markdown refers to (those that exist) and unlinks the ones it no
+ * longer does. Notes only: a clip's files come from its page. Returns the unlinked ids, for
+ * deleteUnusedAssets once the transaction is done.
+ */
+function linkNoteAssets(itemId: number, note: string): string[] {
+  const wanted = new Set([...note.matchAll(NOTE_ASSET_REF)].map((m) => m[1]));
+  const linked = (udb().prepare('SELECT asset_id FROM item_assets WHERE item_id = ?').all(itemId) as { asset_id: string }[])
+    .map((r) => r.asset_id);
+  const exists = udb().prepare('SELECT 1 FROM assets WHERE id = ?');
+  const link = udb().prepare('INSERT OR IGNORE INTO item_assets (item_id, asset_id, url) VALUES (?, ?, ?)');
+  for (const id of wanted) if (exists.get(id)) link.run(itemId, id, `asset/${id}`);
+  const removed = linked.filter((id) => !wanted.has(id));
+  const unlink = udb().prepare('DELETE FROM item_assets WHERE item_id = ? AND asset_id = ?');
+  for (const id of removed) unlink.run(itemId, id);
+  return removed;
 }
 
 export function deleteItems(ids: number[]) {

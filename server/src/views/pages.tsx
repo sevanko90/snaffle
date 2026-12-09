@@ -581,7 +581,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                 </div>
                 {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase })}</div>}
                 <textarea id="item-note" name="note" rows={14} class="md-source">{item.note}</textarea>
-                <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
+                <NoteTools />
               </div>
             </section>
           )}
@@ -753,6 +753,23 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
   );
 }
 
+/** Under a note being edited: Add picture (also paste or drop one into the text; app.js) and the
+ * markdown hint. */
+function NoteTools() {
+  return (
+    <div class="md-tools">
+      <button type="button" class="small md-add-picture">
+        <Icon name="image-plus" />
+        Add picture
+      </button>
+      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="md-picture-file" hidden />
+      <p class="hint md-hint">
+        Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves
+      </p>
+    </div>
+  );
+}
+
 // --- new note --------------------------------------------------------------------------------
 
 export function NewNotePage({ user, folders, folderIds, error }: { user: User; folders: Folder[]; folderIds: number[]; error?: string }) {
@@ -764,7 +781,7 @@ export function NewNotePage({ user, folders, folderIds, error }: { user: User; f
         <form method="post" action="/notes" class="stack card" data-save-shortcut>
           <input name="title" placeholder="Title" class="title-input" aria-label="Title" required autofocus />
           <textarea name="note" rows={14} class="md-source" placeholder="Write anything…" aria-label="Note text"></textarea>
-          <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
+          <NoteTools />
           <div class="row">
             <FolderPicker folders={folders} selected={folderIds} />
             <span class="spacer"></span>
