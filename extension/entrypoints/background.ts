@@ -391,6 +391,16 @@ async function clip(req: ClipRequest): Promise<ClipResult> {
   const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, asked: 0, done: 0, slot, stylesheetFiles };
   sessions.set(req.tabId, session);
   progress(req.tabId, 'reading', session, true);
+  // A tab showing a PDF is clipped as the PDF itself (the browser's viewer has no page to read).
+  const tabUrl = (await browser.tabs.get(req.tabId).catch(() => null))?.url ?? '';
+  const pdfType = await browser.scripting
+    .executeScript({ target: { tabId: req.tabId }, func: () => document.contentType })
+    .then((r) => r[0]?.result === 'application/pdf')
+    .catch(() => null); // can't run there: Firefox's PDF viewer, or a page we may not read
+  if (pdfType || (pdfType === null && /^https?:/i.test(tabUrl) && (await isPdfAt(tabUrl)))) {
+    sessions.delete(req.tabId);
+    return clipPdf(req, tabUrl, session);
+  }
   let page: CapturedPage;
   try {
     page = await capture(req.tabId);
@@ -497,6 +507,79 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
     await badge(req.tabId, '✓', '#2f6f5e');
     setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
     return { ok: true, itemUrl: saved.url, archived: session.files.length, missing: missing.length };
+  } catch (err) {
+    return failed(req.tabId, err);
+  }
+}
+
+/** Whether the address serves a PDF (its first bytes; the download stops there). */
+async function isPdfAt(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { credentials: 'include', cache: 'force-cache' });
+    if (!res.ok || !res.body) return false;
+    const reader = res.body.getReader();
+    const { value } = await reader.read();
+    reader.cancel().catch(() => {});
+    return !!value && new TextDecoder('latin1').decode(value.subarray(0, 1024)).includes('%PDF-');
+  } catch {
+    return false;
+  }
+}
+
+/** Clips a tab showing a PDF: the PDF goes to the server as the clip's one file (meta.pdf), which
+ * shows it in place of a saved page and reads its words for search. */
+async function clipPdf(req: ClipRequest, url: string, session: Session): Promise<ClipResult> {
+  try {
+    if (!/^https?:/i.test(url)) {
+      throw new Error("Only PDFs on the web can be clipped. To keep a PDF from your computer, drag it into a note on the website.");
+    }
+    const me = await api<{ features?: string[] }>('/me', { slot: session.slot }).catch(() => null);
+    if (!me?.features?.includes('pdf-clips')) throw new Error('Your Snaffle server is too old to clip PDFs. Update it, then try again.');
+    progress(req.tabId, 'reading', session, true);
+    let blob: Blob;
+    try {
+      const res = await fetch(url, { credentials: 'include', cache: 'force-cache' });
+      if (!res.ok) throw new Error(`the site returned HTTP ${res.status}`);
+      blob = await res.blob();
+    } catch (err) {
+      throw new Error(`Couldn't download the PDF (${errorText(err)}).`);
+    }
+    if (blob.size > MAX_ASSET_BYTES) throw new Error(`This PDF is ${(blob.size / MB).toFixed(1)} MB, over the ${MAX_ASSET_BYTES / MB} MB limit.`);
+    let name = '';
+    try {
+      name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+    } catch {
+      /* keep '' */
+    }
+    const meta = {
+      url,
+      title: req.title.trim() || name.replace(/\.pdf$/i, '') || url,
+      note: req.note,
+      folderIds: req.folderIds.map(Number),
+      folderId: req.folderIds[0] ? Number(req.folderIds[0]) : null,
+      newFolder: req.newFolder ?? '',
+      siteName: null,
+      byline: null,
+      excerpt: null,
+      text: '',
+      missing: [],
+      icon: null,
+      hero: null,
+      pdf: '1',
+      assets: [{ ref: '1', url, mime: 'application/pdf' }],
+    };
+    const form = new FormData();
+    form.append('meta', JSON.stringify(meta));
+    form.append('asset:1', blob, name || 'document.pdf');
+    progress(req.tabId, 'uploading', session, true);
+    const saved = await upload(form, session.slot);
+    const lastFolderIds = [...req.folderIds];
+    if (req.newFolder) lastFolderIds.push(await folderIdFor(req.newFolder, session.slot));
+    const ids = lastFolderIds.filter(Boolean);
+    await saveSettings({ lastFolderIds: ids.join(' '), lastFolderId: ids[0] ?? '' }, session.slot);
+    await badge(req.tabId, '✓', '#2f6f5e');
+    setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
+    return { ok: true, itemUrl: saved.url, archived: 1, missing: 0 };
   } catch (err) {
     return failed(req.tabId, err);
   }

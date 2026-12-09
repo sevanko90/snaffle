@@ -16,7 +16,7 @@
     "ext:build": "npm run build -w extension",
     "user:create": "npm run user:create -w server --",
     "user:password": "npm run user:password -w server --",
-    "regression": "npm run build -w extension && npm test -w e2e --"
+    "regression": "npm run build -w extension && npm run build:editor -w server && npm test -w e2e --"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

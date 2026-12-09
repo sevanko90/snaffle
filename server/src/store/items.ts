@@ -25,6 +25,9 @@ export type Item = {
   icon_asset: string | null;
   /** The main picture for the library (an asset id), or null. */
   hero_asset: string | null;
+  /** A clipped PDF (an asset id), shown in place of a saved page; null otherwise. Missing on
+   * databases before migration 9 is never seen: migrations run on open. */
+  pdf_asset: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -247,6 +250,8 @@ export type NewClip = {
   icon?: string | null;
   /** The main picture: a "snaffle-asset:<ref>" placeholder for one of the assets. */
   hero?: string | null;
+  /** A clipped PDF: the ref of the asset that is the PDF (no html). */
+  pdf?: string | null;
 };
 
 /** Placeholders the extension writes into the snapshot for each archived file. */
@@ -287,14 +292,16 @@ export function createClip(clip: NewClip): number {
   const heroFile = heroRef ? clip.assets?.find((a) => a.ref === heroRef) : undefined;
   const heroAsset = heroFile && /^image\//.test(heroFile.mime) ? (byRef.get(heroFile.ref)?.id ?? null) : null;
 
+  const pdfAsset = clip.pdf ? (byRef.get(clip.pdf)?.id ?? null) : null;
+
   const page = html ? savePage(html) : null;
   try {
     return tx(() => {
       const folderIds = existingFolders(clip.folderIds ?? []);
       const { lastInsertRowid } = udb()
         .prepare(
-          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset, hero_asset)
-           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset, hero_asset, pdf_asset)
+           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           folderIds[0] ?? null,
@@ -311,6 +318,7 @@ export function createClip(clip: NewClip): number {
           clip.missing?.length ? JSON.stringify(clip.missing.slice(0, 500)) : null,
           iconAsset,
           heroAsset,
+          pdfAsset,
         );
       const id = Number(lastInsertRowid);
       linkFolders(id, folderIds);

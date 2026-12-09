@@ -144,6 +144,11 @@ const MIGRATIONS: string[] = [
   ALTER TABLE assets ADD COLUMN text TEXT;
   ALTER TABLE assets ADD COLUMN pages INTEGER;
   `,
+  // 9: a clipped PDF (a browser tab showing a PDF): the PDF, one of the clip's assets, shown in
+  // place of a saved page. Null for other items.
+  `
+  ALTER TABLE items ADD COLUMN pdf_asset TEXT;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

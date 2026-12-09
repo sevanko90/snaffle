@@ -96,7 +96,9 @@ the note, a PDF panel shows one in the browser's own viewer (a frame on the file
 Open (its own tab), Download (its name) and, with several, a switch (links with `?pdf=<id>`;
 `app.js` swaps the frame instead, and a chip picks its PDF there). Phones and tablets, which don't
 show PDFs in frames, get a card with Open PDF (CSS, `pointer: coarse`). Their words, read at
-upload (`pdftext.ts`, pdf.js), are the note's `text`, so search finds them.
+upload (`pdftext.ts`, pdf.js), are the note's `text`, so search finds them. A PDF clipped from a browser tab
+is a clip whose `pdf_asset` is the PDF: its page shows the same panel ("Saved PDF") in place of a
+saved page, and its words are the clip's `text`.
 
 **Editing a note** uses the formatted (WYSIWYG) editor, Milkdown's Crepe
 (`server/web/editor.ts`, bundled by esbuild into `static/editor.js` and `editor.css`), loaded by

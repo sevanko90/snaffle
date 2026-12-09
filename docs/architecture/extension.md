@@ -32,6 +32,15 @@ Opened from the toolbar button or Alt+Shift+S.
 The clip runs in the background worker, so it finishes if the popup closes; the toolbar badge
 shows the result.
 
+## PDFs
+
+A tab showing a PDF (the page's `document.contentType`; where no script may run, as in
+Firefox's PDF viewer, the address's first bytes) is clipped as the PDF itself: the background
+worker downloads it (with the site's cookies, up to 50 MB) and sends it as the clip's one file,
+named by `meta.pdf`, with no snapshot. Only servers listing the `pdf-clips` feature take it; older
+ones get a message to update. PDFs opened from the computer (`file:`) can't be clipped: the popup
+says to drag them into a note on the website.
+
 ## Capture
 
 Runs in the page on demand (`activeTab` + `scripting`):
