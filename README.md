@@ -157,6 +157,8 @@ it found and what to change. Needs Server 0.2.11 or later.
 - Database changes are always additive (new tables, or new columns with defaults), so **rolling
   back** to the previous image is safe: it ignores what it doesn't know about. A release that
   ever has to break this will say so in its release notes, with steps.
+  **Server 0.4.0** is one: it moves saved pages into subfolders, so going back to an older server
+  needs them moved back first (the command is in its release notes and CHANGELOG.md).
 - A backup first (Admin → Download backup) never hurts.
 
 ### Server log

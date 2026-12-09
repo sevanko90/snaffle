@@ -15,7 +15,7 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/db.ts` (account
   logs/snaffle.log                  the server log (see operations.md)
 ```
 
-Pages were all in `pages/` before Server 0.3.4. Opening a user's data moves any page still there
+Pages were all in `pages/` before Server 0.4.0. Opening a user's data moves any page still there
 into its subfolder (`pagefiles.ts`), so an upgraded server sorts them once. That move isn't
 undone by running an older release: after it, an older release can't find the pages (allowed
 by the owner, 2026-12; see the release notes).

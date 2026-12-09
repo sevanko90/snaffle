@@ -15,7 +15,7 @@ export function pageRelPath(file: string): string {
 }
 
 /**
- * Moves pages kept the old way (all in pages/, before Server 0.3.4) into their subfolders. Run
+ * Moves pages kept the old way (all in pages/, before Server 0.4.0) into their subfolders. Run
  * when a user's data is opened: after an upgrade, and after restoring an older backup. Returns
  * how many it moved.
  */

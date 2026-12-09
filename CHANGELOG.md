@@ -2,6 +2,60 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.4.0 (9 December 2026)
+Tag `server-v0.4.0`.
+
+Notes grow up: formatting, pictures, PDFs and a formatted editor, plus importing from Evernote. Goes with **Extension 0.4.3** (needed to clip PDF tabs; older extensions from 0.3.3 still work).
+
+**Read "Before you update"**: this release moves your saved pages into subfolders, so rolling back to an older server needs one extra step.
+
+### New
+- **Formatted notes.** Notes are Markdown: headings, bold and italic, lists, checklists, tables, quotes, code and links, shown formatted when you read them. Existing notes carry over as they are.
+- **A formatted editor.** Edit shows the note as it reads, with a formatting bar on selected text and a **/** menu for headings, lists, tables, pictures, PDFs and links. Addresses you type or paste become links. A switch in the note's header shows the Markdown instead. Cmd or Ctrl + Enter saves.
+- **Pictures in notes.** Paste, drop or add a picture (PNG, JPEG, GIF, WebP, up to 20 MB). Resize it in the editor and give it a caption; it keeps its size when read.
+- **PDFs in notes.** Drag or paste a PDF (up to 50 MB) into a note. It shows as a chip in the text, and below the note in the browser's own PDF viewer, with Open and Download, and a switch when there are several. On phones and tablets, a button opens it. Search finds the words inside it.
+- **Clipped PDF tabs.** With Extension 0.4.3, clipping a tab that shows a PDF saves the PDF itself as the clip's saved copy, with its words searchable.
+- **Import from Evernote.** New note now has an arrow with **Import Evernote file…**. Choose one or more `.enex` exports and where the notes go (a new folder named after the file, folders you have, or none). Written notes keep their formatting, pictures and PDFs; web clips keep their saved page; dates are kept. Evernote tags become a last line of each note ("Imported tags from Evernote: …") so search still finds them. Encrypted text can't be read without Evernote's passphrase and is marked; the result lists any note that needs a look. Up to 500 MB a file; keep the page open until it finishes.
+- **Checklists** show tick boxes when read.
+
+### Changes
+- **Saved pages are filed in subfolders** (`pages/ab/cd/…`), like the other files, so no folder holds thousands of files. Existing pages are moved the first time each account is used after updating (the log says "moved N saved pages into subfolders").
+- **Files need your session.** A saved page's pictures, fonts and stylesheets are only served to you while signed in; the export to print or PDF uses links that last an hour.
+- Backups are format 3 (pages in subfolders). Backups from older servers still restore.
+
+### Database
+Additive: picture sizes, a PDF's words and page count, and a clip's PDF (user schema 7 to 9). Older servers ignore them.
+
+### Before you update
+Rolling back to an older server after this one has run needs the saved pages moved back, or the older server can't find them. With the container stopped, in the data volume:
+```
+find userdata -path '*/pages/*/*/*.html.gz' -exec sh -c 'mv "$1" "${1%/*/*/*}/"' _ {} \;
+```
+Or restore a backup made before updating: Admin → Download backup first never hurts.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.4.0` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.3.3...server-v0.4.0
+
+## Extension 0.4.3 (9 December 2026)
+Tag `extension-v0.4.3`.
+
+Clip PDFs.
+
+### New
+- **PDF tabs.** Clipping a tab that shows a PDF saves the PDF itself (up to 50 MB, fetched with the site's sign-in) as the clip's saved copy. The website shows it in the browser's PDF viewer, and search finds its words. A PDF opened from your computer can't be clipped: drag it into a note on the website instead.
+
+### Needs
+Server 0.4.0 for PDF tabs (older servers say to update). Everything else: Server 0.2.3 or later, 0.3.0 for several folders.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.4.2...extension-v0.4.3
+
 ## Server 0.3.3 (8 December 2026)
 Tag `server-v0.3.3`.
 
