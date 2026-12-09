@@ -12,12 +12,13 @@ test('only the font files the page loaded are kept, and they load in the saved c
   expect(saved.html).toContain('http://127.0.0.1:4401/gen/used-second.ttf');
   expect(saved.html).toContain('http://127.0.0.1:4401/gen/unused.ttf');
 
-  // The archived font is served with a CORS header: the sandboxed saved page has no origin, so
-  // without it the browser refuses the font.
+  // The archived font is served to the owner (the saved page's frame is same-origin, so its
+  // requests carry the session; Server 0.3.x), and to no one without it.
   const fontUrl = saved.html.match(/url\("?(asset\/[0-9a-f]+)"?\)/)?.[1];
   expect(fontUrl, 'archived font address').toBeTruthy();
   const response = await extContext.request.get(`${SERVER_URL}/u/1/items/${saved.itemId}/${fontUrl}`);
-  expect(response.headers()['access-control-allow-origin']).toBe('*');
+  expect(response.ok()).toBe(true);
+  expect((await fetch(`${SERVER_URL}/u/1/items/${saved.itemId}/${fontUrl}`, { redirect: 'manual' })).ok).toBe(false);
 
   // And the saved copy really uses it.
   const used = await saved.page.evaluate(async () => {
