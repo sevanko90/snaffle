@@ -136,6 +136,7 @@ backwards compatible, since people update the extension and their server at diff
 | `npm run dev` | server with auto-reload (the container's default command); also builds the note editor (`server/web/`) and rebuilds it on change |
 | `npm run build:editor -w server` | build the note editor bundle once (`server/static/editor.js`, `editor.css`) |
 | `npm run typecheck` | type-check server and extension |
+| `npm test -w server` | server tests (`server/test/`, a throwaway data folder each run) |
 | `npm run ext:dev` | extension dev server with hot reload (load `extension/.output/chrome-mv3-dev`) |
 | `npm run ext:build` | build the extension |
 | `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv3` |

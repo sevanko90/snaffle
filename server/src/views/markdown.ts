@@ -39,6 +39,33 @@ export const PDF = 'application/pdf';
  * as a share of the fitted size after a "|" ("Tap|0.78"); a bracket that is only a number is a
  * size. Same rules as Milkdown's parseImageBlockAlt.
  */
+// Task lists ("- [ ] to do", "- [x] done"), as GFM and the editor write them: the item gets a
+// tick box (not one you can tick here: Edit changes it).
+md.core.ruler.after('inline', 'task-lists', (state) => {
+  const tokens = state.tokens;
+  for (let i = 2; i < tokens.length; i++) {
+    const inline = tokens[i]!;
+    if (inline.type !== 'inline' || tokens[i - 1]!.type !== 'paragraph_open' || tokens[i - 2]!.type !== 'list_item_open') continue;
+    const m = inline.content.match(/^\[([ xX])\] /);
+    const first = inline.children?.[0];
+    if (!m || !first || first.type !== 'text' || !first.content.startsWith(m[0])) continue;
+    first.content = first.content.slice(m[0].length);
+    inline.content = inline.content.slice(m[0].length);
+    const box = new state.Token('html_inline', '', 0);
+    box.content = `<input type="checkbox" class="task" disabled${m[1] === ' ' ? '' : ' checked'} aria-label="${m[1] === ' ' ? 'To do' : 'Done'}"> `;
+    inline.children!.unshift(box);
+    tokens[i - 2]!.attrJoin('class', 'task');
+    // The list itself, for its style: the nearest list opening before this item.
+    for (let j = i - 3; j >= 0; j--) {
+      const t = tokens[j]!;
+      if ((t.type === 'bullet_list_open' || t.type === 'ordered_list_open') && t.level === tokens[i - 2]!.level - 1) {
+        t.attrJoin('class', 'tasks');
+        break;
+      }
+    }
+  }
+});
+
 export function pictureAlt(value: string): { alt: string; ratio: number } {
   const written = (n: number) => (n > 0 && /^\d+\.\d{2}$/.test(n.toFixed(2)) ? Number(n.toFixed(2)) : null);
   if (/^\d+\.\d+$/.test(value)) return { alt: '', ratio: written(Number(value)) ?? 1 };

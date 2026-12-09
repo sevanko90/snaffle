@@ -29,7 +29,7 @@ body{margin:0}
 </helmet>
 <div style="--a:{{accent}};width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:22px">
 <div style="display:flex;flex-direction:column;gap:6px">
-<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · import from Evernote (proposed)</p>
+<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · import from Evernote (built)</p>
 <p style="margin:0;font-size:15px;color:#5c6066;max-width:1040px">New note becomes a split button: its arrow opens "Import Evernote file…". The import page takes one or more .enex files (Evernote: select notes or a notebook, Export, ENEX) and where to put them: a new folder named after the file, folders you have, or no folder. Written notes become notes (formatting, pictures, PDFs); web clips become clips with their saved page. Dates are kept. Folders, not tags: each note's tags become a last line of its text, so search still finds them.</p>
 </div>
 
@@ -55,9 +55,9 @@ body{margin:0}
 
 <p class="cap" style="margin-top:14px">While importing</p>
 <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;align-items:center;gap:10px;font-size:15px"><b>Kitchen notes.enex</b><span style="color:#5c6066">38 MB</span><span style="flex:1"></span><span style="color:#5c6066">Reading notes: 112 of 180</span></div>
+<div style="display:flex;align-items:center;gap:10px;font-size:15px"><b>Kitchen notes.enex</b><span style="color:#5c6066">38 MB</span><span style="flex:1"></span><span style="color:#5c6066">Reading notes: 112</span></div>
 <div class="bar"><i style="width:62%"></i></div>
-<p class="note">Uploading, then reading the notes. Leaving the page doesn't stop it; the folder fills as notes are read.</p>
+<p class="note">Notes are read as the file uploads and saved one by one. Keep the page open until it finishes; if you leave, the notes imported so far are kept.</p>
 </section>
 
 <p class="cap" style="margin-top:14px">Done</p>
@@ -65,10 +65,11 @@ body{margin:0}
 <div class="flash" style="background:#e5f1e8;color:#1d5a32">Imported 178 notes into <b>Kitchen notes</b>: 151 notes and 27 web clips.</div>
 <div class="flash" style="background:#fbf0d9;color:#6b4a0c">2 notes need a look:
 <ul style="margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.6">
-<li><b>Wifi passwords</b>: has encrypted text, kept as "Encrypted text (not imported)".</li>
-<li><b>Holiday scans</b>: a 74 MB file is over the 50 MB limit and was left out.</li>
+<li><b>Wifi passwords</b>: Has encrypted text, kept as "Encrypted text (not imported)".</li>
+<li><b>Holiday scans</b>: "scan.pdf" (74 MB) is over the 50 MB limit and was left out.</li>
 </ul></div>
 <div style="display:flex;gap:10px"><span class="btn" style="background:{{accent}};border-color:{{accent}};color:#ffffff;font-weight:600">Open Kitchen notes</span><span class="btn">Import another file</span></div>
+<p class="note">Several files: one card each, then these buttons.</p>
 </section>
 </div>
 

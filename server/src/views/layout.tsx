@@ -2,7 +2,7 @@ import { staticUrl } from '../static.ts';
 import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { keySource } from '../crypto.ts';
-import { IconSprite, Logo } from './components.tsx';
+import { Icon, IconSprite, Logo } from './components.tsx';
 
 export type Section = 'library' | 'settings' | 'admin';
 type Props = {
@@ -56,7 +56,21 @@ export function Layout({ title, user, nav, toolbar, children }: Props) {
                   <form method="post" action="/logout" class="inline">
                     <button type="submit" class="link">Sign out</button>
                   </form>
-                  <a href="/notes/new" class="button primary">New note</a>
+                  {/* New note, and other ways to add (its menu): a split button. */}
+                  <span class="split-button">
+                    <a href="/notes/new" class="button primary">New note</a>
+                    <details class="popover add-menu">
+                      <summary class="button primary" aria-label="More ways to add" title="More ways to add">
+                        <Icon name="chevron-down" size={14} />
+                      </summary>
+                      <div class="add-menu-list card" role="menu">
+                        <a role="menuitem" class="menu-item" href="/import">
+                          <Icon name="download" size={15} />
+                          Import Evernote file…
+                        </a>
+                      </div>
+                    </details>
+                  </span>
                 </nav>
               </div>
             </header>

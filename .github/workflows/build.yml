@@ -29,6 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test -w server
       - run: npm run build -w server
       - name: Build production Docker image
         run: docker build -f server/Dockerfile -t snaffle:ci .

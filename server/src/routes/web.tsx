@@ -28,14 +28,17 @@ import {
   type ItemKind,
   type FolderFilter,
 } from '../store/items.ts';
-import { createFolder, deleteFolder, folderDeleteStats, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
+import { createFolder, deleteFolder, findFolderByName, folderDeleteStats, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
+import { stream } from 'hono/streaming';
+import { ENEX_MAX_MB, importEnex } from '../import/enex.ts';
 import { readPage } from '../store/pages.ts';
 import { holdUnsavedAsset, noteFiles, pictureSize, readAsset, saveAsset, setPdfText, setPictureSize, sweepUnsavedAssets } from '../store/assets.ts';
 import { isPdf, pdfText } from '../pdftext.ts';
+import { NOTE_PDF_MB, NOTE_PICTURE_MB, pdfName, pictureType } from '../notefiles.ts';
 import { bodyLimit } from 'hono/body-limit';
 import { keySource, PRINT_LINK_SECONDS, printLinkToken, printLinkValid } from '../crypto.ts';
 import { config } from '../config.ts';
-import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
+import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ImportPage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
@@ -347,25 +350,6 @@ assetRoutes.get('/u/:uid/items/:id/p/:token/asset/:assetId', (c) => {
 
 // --- notes -----------------------------------------------------------------------------------
 
-const NOTE_PICTURE_MB = 20;
-const NOTE_PDF_MB = 50;
-
-/** The picture's type from its first bytes (not what the browser says). */
-function pictureType(b: Uint8Array): string | null {
-  const at = (i: number, ...bytes: number[]) => bytes.every((x, j) => b[i + j] === x);
-  if (at(0, 0x89, 0x50, 0x4e, 0x47)) return 'image/png';
-  if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
-  if (at(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif';
-  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
-  return null;
-}
-
-/** A PDF's name as its link shows it: the file's name, without what markdown would read. */
-function pdfName(name: string): string {
-  const clean = name.replace(/[\[\]\\]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  return clean || 'Document.pdf';
-}
-
 /**
  * A picture or PDF for a note, pasted, dropped or chosen while editing (app.js, editor.js).
  * Stored now and returned as its markdown; it belongs to the note once the note is saved with it
@@ -406,6 +390,72 @@ webRoutes.post(
     return c.json({ id, markdown: `![](asset/${id})` });
   },
 );
+
+// --- import ----------------------------------------------------------------------------------
+
+webRoutes.get('/import', (c) => c.html(<ImportPage user={c.var.user} folders={listFolders()} />));
+
+/**
+ * One Evernote export, sent as the request body (import.js; several files are sent one after
+ * another). It is read as it arrives, never stored whole, and the reply streams a line of JSON
+ * after each note, then the result. Where the notes go is in the address: where=new&name=…,
+ * where=existing&folders=1,2(&new_folder=…), or where=none.
+ */
+webRoutes.post('/import/enex', async (c) => {
+  // Only this site's own script: a custom header can't be sent by another site without CORS.
+  if (c.req.header('X-Snaffle-Import') !== '1') return c.json({ error: 'Bad request.' }, 400);
+  const body = c.req.raw.body;
+  if (!body) return c.json({ error: 'No file was sent.' }, 400);
+  const q = (k: string) => c.req.query(k) ?? '';
+  const userId = c.var.user.id;
+
+  let folderIds: number[] = [];
+  let made: { id: number; name: string } | null = null;
+  const where = q('where');
+  if (where === 'new') {
+    const name = (q('name').trim() || q('file').replace(/\.enex$/i, '').trim() || 'Evernote').slice(0, 120);
+    const existed = findFolderByName(name);
+    const folder = createFolder(name);
+    folderIds = [folder.id];
+    if (!existed) made = { id: folder.id, name: folder.name };
+  } else if (where === 'existing') {
+    folderIds = chosenFolders({ folders: q('folders').split(',').filter(Boolean), new_folder: q('new_folder') });
+  }
+  const first = folderIds[0] ? getFolder(folderIds[0]) : undefined;
+
+  return stream(c, (s) =>
+    runAs(userId, async () => {
+      const send = (o: object) => s.write(`${JSON.stringify(o)}\n`);
+      let bytes = 0;
+      let lastSent = 0;
+      const max = ENEX_MAX_MB * 1024 * 1024;
+      async function* counted() {
+        for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
+          bytes += chunk.length;
+          if (bytes > max) throw new Error(`Files can be up to ${ENEX_MAX_MB} MB.`);
+          yield chunk;
+        }
+      }
+      let progress = { notes: 0, clips: 0 };
+      try {
+        const result = await importEnex(counted(), folderIds, (p) => {
+          progress = p;
+          const now = Date.now();
+          if (now - lastSent > 250) {
+            lastSent = now;
+            void send({ bytes, ...p });
+          }
+        });
+        if (made && result.notes + result.clips === 0) deleteFolder(made.id);
+        await send({ done: true, ...result, folder: first && (result.notes + result.clips || !made) ? { id: first.id, name: first.name } : null });
+      } catch (err) {
+        const removed = !!made && progress.notes + progress.clips === 0;
+        if (removed) deleteFolder(made!.id);
+        await send({ error: err instanceof Error ? err.message : 'The import stopped.', ...progress, folder: first && !removed ? { id: first.id, name: first.name } : null });
+      }
+    }),
+  );
+});
 
 webRoutes.get('/notes/new', (c) => {
   const folder = parseFolderId(c.req.query('folder'));

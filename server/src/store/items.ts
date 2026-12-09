@@ -360,6 +360,14 @@ export function createNote(note: { title: string; note: string; folderIds?: numb
   });
 }
 
+/** Keeps an imported item's own dates (unix seconds); either may be missing. */
+export function setItemDates(id: number, created: number | null, updated: number | null) {
+  if (created == null && updated == null) return;
+  udb()
+    .prepare('UPDATE items SET created_at = coalesce(?, created_at), updated_at = coalesce(?, ?, updated_at) WHERE id = ?')
+    .run(created, updated, created, id);
+}
+
 export function updateItem(id: number, fields: { title: string; note: string }) {
   const removed = tx(() => {
     udb().prepare(`UPDATE items SET title = ?, note = ?, updated_at = unixepoch() WHERE id = ?`).run(

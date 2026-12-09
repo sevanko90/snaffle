@@ -542,3 +542,31 @@ html:not(.js) .md-add-picture { display: none; }
 .md-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .md-editor .milkdown .ProseMirror { padding: 12px 14px 12px 44px; min-height: 276px; outline: none; }
 .clip-card .md-editor { margin: 14px; }
+
+/* Import from Evernote (/import) */
+.import-page h1 { margin-bottom: 6px; }
+.import-drop { position: relative; display: flex; align-items: center; gap: 14px; padding: 18px; border: 1.5px dashed var(--control-line);
+  border-radius: var(--radius-lg); background: var(--bg); cursor: pointer; color: var(--muted); }
+.import-drop.over, .import-drop:focus-within { border-color: var(--accent); }
+.import-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.import-drop-text { display: flex; flex-direction: column; gap: 2px; color: var(--ink); min-width: 0; }
+.import-drop-text > span { overflow-wrap: anywhere; }
+.import-where { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.import-where legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.import-option { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: var(--control-h); }
+.import-option > label.check { font-weight: 400; }
+.import-name { width: 260px; max-width: 100%; }
+.import-results { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.import-results .flash ul { margin: 6px 0 0; padding-left: 20px; }
+.import-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.import-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+/* New note's split button: the arrow opens other ways to add (Import Evernote file…). */
+.split-button { display: inline-flex; align-items: stretch; }
+.split-button > .button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.add-menu > summary { height: 100%; width: 34px; padding: 0; justify-content: center; border-top-left-radius: 0; border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, var(--accent-ink) 35%, transparent); }
+.popover.add-menu[open] > .add-menu-list { left: auto; right: 0; width: 230px; padding: 4px; display: flex; flex-direction: column; }
+.add-menu-list .menu-item { text-decoration: none; color: var(--ink); }
+.import-results .flash, .import-where .hint { margin: 0; }
+.import-page > form > .hint { margin: 0; }
