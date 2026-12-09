@@ -81,7 +81,8 @@ markdown-it (`server/src/views/markdown.ts`): headings, lists, tables, quotes, c
 note shows as text. Links go only to `http(s):` and `mailto:` addresses; `http(s)://` and `www.`
 addresses become links on their own; all open in a new tab. Pictures come only from the item's own
 files, written `![description](asset/<id>)` (the same relative path saved pages use) and served
-through the item's file route; any other picture shows as its description, so a note never loads
+through the item's file route, centred on their own line with the description (if any) as a small
+italic caption under them; any other picture shows as its description, so a note never loads
 anything from elsewhere. Editing shows the markdown source (monospace), an Add picture button and a one-line hint. A
 picture pasted, dropped or chosen there uploads at once (`POST /assets`, `app.js`) and its markdown
 goes in at the cursor; it belongs to the note once the note is saved with it in; the

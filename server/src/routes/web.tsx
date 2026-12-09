@@ -332,8 +332,8 @@ webRoutes.post(
     sweepUnsavedAssets();
     const id = saveAsset(content, mime);
     holdUnsavedAsset(id);
-    const alt = file.name && file.name !== 'image.png' ? file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[[\]\\]/g, '') : '';
-    return c.json({ id, markdown: `![${alt}](asset/${id})` });
+    // No description: a file name isn't one. The user can type it between the brackets.
+    return c.json({ id, markdown: `![](asset/${id})` });
   },
 );
 
