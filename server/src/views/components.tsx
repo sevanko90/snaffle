@@ -3,6 +3,7 @@ import type { Child } from 'hono/jsx';
 import type { Folder } from '../store/folders.ts';
 import { DEFAULT_ICON, folderIconLabel, svg, FOLDER_COLORS, FOLDER_ICONS, UI_ICONS, type FolderIcon } from '../shared/icons.ts';
 import { HIGHLIGHT_START, type FolderRef, type ItemSummary } from '../store/items.ts';
+import { noteText } from './markdown.ts';
 import { formatDate, hostname, richText } from './util.ts';
 
 /** Every icon as an SVG symbol, so app.js can draw them (<svg><use href="#i-name"/></svg>). */
@@ -272,7 +273,7 @@ export function ItemRow({ item }: { item: ItemSummary }) {
       </p>
     );
   } else if (item.note) {
-    const { text, more } = notePreview(item.note, item.note_words);
+    const { text, more } = notePreview(noteText(item.note), item.note_words);
     preview = (
       <p class={isNote ? 'item-preview' : 'item-preview item-note'}>
         <span class="text">{richText(text, { truncated: more > 0 })}</span>

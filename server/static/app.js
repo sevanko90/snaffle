@@ -34,6 +34,14 @@ document.addEventListener('change', (event) => {
   if (event.target.closest?.('[data-autosubmit]')) event.target.form?.requestSubmit();
 });
 // A title that wraps like a heading: Enter saves rather than starting a new line.
+// Note and clip pages, new note: Cmd or Ctrl + Enter saves from any field, as in the extension.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+  const form = event.target.closest?.('form[data-save-shortcut]');
+  if (!form) return;
+  event.preventDefault();
+  form.requestSubmit();
+});
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || !event.target.matches?.('textarea[data-enter-submits]')) return;
   event.preventDefault();

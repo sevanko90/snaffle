@@ -221,7 +221,7 @@ a.pager-num:hover, a.pager-step:hover { background: var(--hover); color: var(--i
 /* Note on a clip or note page: reading view with links until Edit is pressed. */
 .note-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
 .note-head .note-edit { font-weight: 500; color: var(--muted); }
-.note-view { font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; padding: 9px 11px;
+.note-view { font-weight: 400; overflow-wrap: anywhere; line-height: 1.45; padding: 9px 11px;
   border: 1px solid transparent; border-radius: var(--radius); color: var(--ink); }
 .note-view.long { min-height: 8em; }
 .note-field:not([data-editing]) textarea, .note-field[data-editing] .note-view, .note-field[data-editing] .note-edit { display: none; }
@@ -493,3 +493,8 @@ button.wide { width: 100%; }
 details.log summary { cursor: pointer; font-weight: 600; }
 details.log pre { margin: 8px 0 0; max-height: 420px; overflow: auto; padding: 12px; border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--band); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+/* Note source (markdown) while editing; the hint shows only then. */
+.md-source { font-family: var(--mono); font-size: 0.9rem; }
+.md-hint { margin: 0; }
+.note-field:not([data-editing]) .md-hint { display: none; }
+.clip-card .md-hint { margin: -6px 14px 14px; }

@@ -75,8 +75,16 @@ demand. Actions: export, delete, open full size. A new note chooses its folders 
 their own shadow root so the page's styles can't reach them). Both have a strip to switch
 between them, print or go back; printing to PDF is the browser's.
 
-**Notes** are plain text. Where they're shown (clip page, list and search previews), `http(s)://`
-and `www.` addresses become links that open in a new tab; everything else is escaped.
+**Notes** (a note's text, and the note on a clip) are markdown, rendered on the server with
+markdown-it (`server/src/views/markdown.ts`): headings, lists, tables, quotes, code. Raw HTML in a
+note shows as text. Links go only to `http(s):` and `mailto:` addresses; `http(s)://` and `www.`
+addresses become links on their own; all open in a new tab. Pictures come only from the item's own
+files, written `![description](asset/<id>)` (the same relative path saved pages use) and served
+through the item's file route; any other picture shows as its description, so a note never loads
+anything from elsewhere. Editing shows the markdown source (monospace) with a one-line hint; the
+reading view shows it formatted. On a clip or note page and New note, Cmd or Ctrl + Enter saves
+from any field, as in the extension's popup. List previews show the words without the markdown; search
+snippets come from the index, which holds the source.
 
 ## Static files
 

@@ -4,7 +4,8 @@ import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
 import { Flash, Layout } from './layout.tsx';
 import { DefaultSubmit, Icon, ItemList, LookPicker, Pager, SelectionBar, Logo, FolderPicker, SiteIcon, Tile } from './components.tsx';
-import { formatBytes, formatDate, formatDateTime, hostname, richText, timeAgo } from './util.ts';
+import { renderNote } from './markdown.ts';
+import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './util.ts';
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
 
@@ -467,6 +468,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
   const { user, item, folders, itemFolders, archived, message, pane } = props;
   const isClip = item.kind === 'clip';
   const pageUrl = `/u/${user.id}/items/${item.id}/page`;
+  const assetBase = `/u/${user.id}/items/${item.id}/`;
   const folder = itemFolders[0];
   const host = hostname(item.url);
   let missing: { url: string; reason: string }[] = [];
@@ -519,7 +521,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
           </button>
         </div>
         <Flash message={message} />
-        <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form">
+        <form id="item-form" method="post" action={`/items/${item.id}`} class="clip-head-form" data-save-shortcut>
           <DefaultSubmit />
           <div class="clip-head">
             {isClip ? <SiteIcon item={item} host={host} /> : <span class="site-icon note-icon" aria-hidden="true"><Icon name="note" /></span>}
@@ -553,7 +555,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
             <div class="field note-field note-callout" data-editing={item.note ? undefined : ''}>
               <label for="item-note" class="visually-hidden">Note</label>
               {/* Reading view with working links; Edit (app.js) swaps in the textarea. */}
-              {item.note && <div class="note-view">{richText(item.note)}</div>}
+              {item.note && <div class="note-view md">{renderNote(item.note)}</div>}
               {item.note && (
                 <button type="button" class="quiet small note-edit" aria-label="Edit note">
                   <Icon name="pencil" />
@@ -577,8 +579,9 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                     </button>
                   )}
                 </div>
-                {item.note && <div class="note-view long">{richText(item.note)}</div>}
-                <textarea id="item-note" name="note" rows={14}>{item.note}</textarea>
+                {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase })}</div>}
+                <textarea id="item-note" name="note" rows={14} class="md-source">{item.note}</textarea>
+                <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
               </div>
             </section>
           )}
@@ -687,7 +690,7 @@ export function ClipDetails(props: { item: Item; folders: FolderRef[]; iconSrc: 
       {isClip && item.note.trim() && (
         <div class="cd-note">
           <span class="cd-note-label">Note</span>
-          {richText(item.note)}
+          <div class="md">{renderNote(item.note)}</div>
         </div>
       )}
     </header>
@@ -715,7 +718,7 @@ export function PrintToolbar(props: { itemId: number; current: 'readable' | 'sav
 }
 
 /** Readable export: the clip's details, then its text (a note's text for notes). Opens the print dialog. */
-export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null }) {
+export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null; assetBase: string }) {
   const { item, folders, savedPageUrl } = props;
   const isClip = item.kind === 'clip';
   const paragraphs = (isClip ? item.text : '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
@@ -740,7 +743,7 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
               {isClip ? (
                 paragraphs.length ? paragraphs.map((p) => <p>{p}</p>) : <p class="print-empty">No text was saved with this clip.</p>
               ) : (
-                <div style="white-space: pre-wrap">{richText(item.note)}</div>
+                <div class="md">{renderNote(item.note, { assetBase: props.assetBase })}</div>
               )}
             </div>
           </main>
@@ -758,9 +761,10 @@ export function NewNotePage({ user, folders, folderIds, error }: { user: User; f
       <section class="item-page">
         <h1>New note</h1>
         <Flash error={error} />
-        <form method="post" action="/notes" class="stack card">
+        <form method="post" action="/notes" class="stack card" data-save-shortcut>
           <input name="title" placeholder="Title" class="title-input" aria-label="Title" required autofocus />
-          <textarea name="note" rows={14} placeholder="Write anything…" aria-label="Note text"></textarea>
+          <textarea name="note" rows={14} class="md-source" placeholder="Write anything…" aria-label="Note text"></textarea>
+          <p class="hint md-hint">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves</p>
           <div class="row">
             <FolderPicker folders={folders} selected={folderIds} />
             <span class="spacer"></span>
