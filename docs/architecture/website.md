@@ -80,18 +80,35 @@ between them, print or go back; printing to PDF is the browser's.
 **Notes** (a note's text, and the note on a clip) are markdown, rendered on the server with
 markdown-it (`server/src/views/markdown.ts`): headings, lists, tables, quotes, code. Raw HTML in a
 note shows as text. Links go only to `http(s):` and `mailto:` addresses; `http(s)://` and `www.`
-addresses become links on their own; all open in a new tab. Pictures come only from the item's own
-files, written `![description](asset/<id>)` (the same relative path saved pages use) and served
-through the item's file route, centred on their own line with the description (if any) as a small
-italic caption under them; any other picture shows as its description, so a note never loads
-anything from elsewhere. Editing shows the markdown source (monospace), an Add picture button and a one-line hint. A
-picture pasted, dropped or chosen there uploads at once (`POST /assets`, `app.js`) and its markdown
-goes in at the cursor; it belongs to the note once the note is saved with it in; the
-reading view shows it formatted. On a clip or note page and New note, Cmd or Ctrl + Enter saves
-from any field, as in the extension's popup. List previews show the words without the markdown; search
-snippets come from the index, which holds the source.
+addresses become links on their own; all open in a new tab. List previews show the words without
+the markdown; search snippets come from the index, which holds the source.
+
+**Pictures in notes** come only from the item's own files, written
+`![description|size](asset/<id> "caption")` (the same relative path saved pages use; the form the
+editor below writes) and served through the item's file route. Each sits centred on its own line;
+the caption (the title, else the description) shows under it, small and italic. The size is a share
+of the picture fitted to the note (its own width, recorded at upload, or the note's if narrower),
+so it scales with the pane. Any other picture shows as its description: a note never loads
+anything from elsewhere.
+
+**Editing a note** uses the formatted (WYSIWYG) editor, Milkdown's Crepe
+(`server/web/editor.ts`, bundled by esbuild into `static/editor.js` and `editor.css`), loaded by
+`app.js` the first time a note is edited, and straight away on New note. Only the parts notes use
+are built in (no code highlighting, maths or AI). It edits the markdown in place: the note's
+textarea holds what it writes and the form posts it as before; with `preserveSource`, parts not
+edited keep their exact text. Formatted / Markdown in the note's band switches to the source; the
+textarea (with Add picture and paste or drop, `app.js`) is also what works without JavaScript or
+until the editor loads. A clip's note stays a plain textarea.
+
+A picture pasted, dropped or uploaded while editing a note goes to `POST /assets` with the note's
+id and is linked to the note at once, so it shows straight away; the next save unlinks pictures
+the note no longer names. On New note, the first picture saves the note first (`POST /notes` asking
+for JSON; "Untitled note" without a title) and the page carries on as that note's page. On a clip
+or note page and New note, Cmd or Ctrl + Enter saves from any field, as in the extension's popup.
 
 ## Static files
 
 Loaded once at startup and linked with a fingerprint of their content (`?v=…`), so browsers
 cache them for good yet fetch a changed file straight after an upgrade (`server/src/static.ts`).
+The note editor's bundle (`editor.js`, `editor.css`) is built from `server/web/` by
+`npm run build:editor` (part of `build` and `dev`) and not kept in git.

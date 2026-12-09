@@ -76,3 +76,4 @@ the design never shows something the app no longer has.
 | `ScrollLayout.dc.html` | Website: library that fits the window (built): only the list scrolls, pager as its footer, 15 per page; in the reading pane only the saved page scrolls |
 | `HeaderToolbar.dc.html` | Website: library controls in the top bar (built): folder heading, search and Reading pane beside the logo, lined up with the sidebar and list; a folder's ⋮ menu in the sidebar and its Edit folder dialog; folders as icons; window widths to try |
 | `NoteEditor.dc.html` | Website: a note being edited (markdown source, Add picture, a dropped picture uploading, the error line) and read (formatted, with pictures) |
+| `NoteWysiwyg.dc.html` | Website: editing a note formatted (WYSIWYG): formatting bar, line handle and / menu, picture with caption and resize, upload box, table, Formatted / Markdown switch in the band |

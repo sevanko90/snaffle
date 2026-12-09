@@ -19,6 +19,8 @@ import {
   itemHasAsset,
   addToFolder,
   itemFolders,
+  linkAssetToNote,
+  noteAssetIds,
   removeFromFolder,
   searchItems,
   setItemFolders,
@@ -28,7 +30,7 @@ import {
 } from '../store/items.ts';
 import { createFolder, deleteFolder, folderDeleteStats, getFolder, listFolders, matchFolders, updateFolder } from '../store/folders.ts';
 import { readPage } from '../store/pages.ts';
-import { holdUnsavedAsset, readAsset, saveAsset, sweepUnsavedAssets } from '../store/assets.ts';
+import { holdUnsavedAsset, pictureSize, pictureWidths, readAsset, saveAsset, setPictureSize, sweepUnsavedAssets } from '../store/assets.ts';
 import { bodyLimit } from 'hono/body-limit';
 import { keySource, PRINT_LINK_SECONDS, printLinkToken, printLinkValid } from '../crypto.ts';
 import { config } from '../config.ts';
@@ -151,6 +153,7 @@ webRoutes.get('/items/:id/print', (c) => {
       folders={itemFolders(item.id)}
       savedPageUrl={item.kind === 'clip' && item.page_file ? `/u/${c.var.user.id}/items/${item.id}/page?print` : null}
       assetBase={`/u/${c.var.user.id}/items/${item.id}/`}
+      pictureWidths={item.kind === 'note' ? pictureWidths(noteAssetIds(item.note)) : undefined}
     />,
   );
 });
@@ -182,6 +185,7 @@ webRoutes.get('/items/:id', (c) => {
     archived: itemAssetStats(item.id),
     view: c.req.query('view'),
     message: c.req.query('saved') ? 'Saved.' : undefined,
+    pictureWidths: item.kind === 'note' ? pictureWidths(noteAssetIds(item.note)) : undefined,
   };
   // The library's reading pane asks for the clip alone (also after a save, which redirects here).
   if (c.req.header('HX-Target') === 'pane') return c.html(<ClipView {...props} pane />);
@@ -356,9 +360,13 @@ webRoutes.post(
     const content = Buffer.from(await file.arrayBuffer());
     const mime = pictureType(content);
     if (!mime) return c.json({ error: 'Only PNG, JPEG, GIF and WebP pictures can be added.' }, 415);
+    const itemId = parseId(String(body.item ?? ''));
     sweepUnsavedAssets();
     const id = saveAsset(content, mime);
-    holdUnsavedAsset(id);
+    setPictureSize(id, pictureSize(content));
+    // A note being edited: linked now, so the editor (and the page) can show it straight away.
+    // Otherwise (the plain textarea on New note) it waits for the save.
+    if (!itemId || !linkAssetToNote(itemId, id)) holdUnsavedAsset(id);
     // No description: a file name isn't one. The user can type it between the brackets.
     return c.json({ id, markdown: `![](asset/${id})` });
   },
@@ -372,6 +380,12 @@ webRoutes.get('/notes/new', (c) => {
 webRoutes.post('/notes', async (c) => {
   const body = await c.req.parseBody({ all: true });
   const f = flat(body);
+  // The editor on New note saves the note as soon as a picture is added, so the picture can
+  // belong to it (and show): it asks for JSON, and an empty title becomes "Untitled note".
+  if (c.req.header('Accept')?.includes('application/json')) {
+    const id = createNote({ title: f.title ?? '', note: f.note ?? '', folderIds: chosenFolders(body) });
+    return c.json({ id, url: `/items/${id}`, assetBase: `/u/${c.var.user.id}/items/${id}/` });
+  }
   if (!(f.title ?? '').trim()) {
     const folderIds = (body.folders === undefined ? [] : [body.folders].flat()).map(parseFolderId).filter((n): n is number => !!n);
     return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderIds={folderIds} error="A title is required." />, 400);

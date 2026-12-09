@@ -80,3 +80,54 @@ export function sweepUnsavedAssets(maxAgeSeconds = 86400) {
     .all(maxAgeSeconds) as { id: string }[];
   deleteUnusedAssets(ids.map((r) => r.id));
 }
+
+/** A picture's size in pixels, from its header (PNG, JPEG, GIF, WebP); null if it can't tell. */
+export function pictureSize(b: Buffer): { width: number; height: number } | null {
+  try {
+    if (b.length >= 24 && b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+    if (b.length >= 10 && b.toString('latin1', 0, 4) === 'GIF8') return { width: b.readUInt16LE(6), height: b.readUInt16LE(8) };
+    if (b.length >= 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+      const kind = b.toString('latin1', 12, 16);
+      if (kind === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) };
+      if (kind === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+      if (kind === 'VP8L') {
+        const bits = b.readUInt32LE(21);
+        return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
+      }
+      return null;
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      // JPEG: walk the segments to the first start-of-frame.
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) return null;
+        const marker = b[i + 1]!;
+        const len = b.readUInt16BE(i + 2);
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { height: b.readUInt16BE(i + 5), width: b.readUInt16BE(i + 7) };
+        }
+        i += 2 + len;
+      }
+    }
+  } catch {
+    // A truncated header: no size.
+  }
+  return null;
+}
+
+/** Records a picture's size (pictures in notes are sized as a share of it). */
+export function setPictureSize(id: string, size: { width: number; height: number } | null) {
+  if (!size || !size.width || !size.height) return;
+  udb().prepare('UPDATE assets SET width = ?, height = ? WHERE id = ?').run(size.width, size.height, id);
+}
+
+/** Widths of the given pictures, for sizing them in a note. */
+export function pictureWidths(ids: string[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const get = udb().prepare('SELECT width FROM assets WHERE id = ?');
+  for (const id of new Set(ids)) {
+    const row = get.get(id) as { width: number | null } | undefined;
+    if (row?.width) out.set(id, row.width);
+  }
+  return out;
+}

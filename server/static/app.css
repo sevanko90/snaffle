@@ -501,4 +501,23 @@ details.log pre { margin: 8px 0 0; max-height: 420px; overflow: auto; padding: 1
 html:not(.js) .md-add-picture { display: none; }
 .note-field:not([data-editing]) .md-tools { display: none; }
 .clip-card .md-tools { margin: -6px 14px 14px; }
-.md-hint.error { color: var(--danger); }
+.md-error { margin: 0; flex-basis: 100%; color: var(--danger); }
+.md-error:empty { display: none; }
+
+/* The formatted note editor (editor.js) and the Formatted / Markdown switch. data-mode is set
+   once the editor has loaded; before that (or without it) the textarea is the editor. */
+.md-mode { display: none; }
+.note-field[data-editing][data-mode] .md-mode { display: inline-flex; }
+.md-mode button { height: 26px; min-height: 0; padding: 0 12px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font-size: 0.8125rem; font-weight: 500; box-shadow: none; }
+.md-mode button:hover { color: var(--ink); transform: none; }
+.note-field[data-mode=formatted] [data-md-mode=formatted], .note-field[data-mode=markdown] [data-md-mode=markdown] {
+  background: var(--surface); color: var(--ink); }
+.md-mode-row { display: flex; justify-content: flex-end; }
+.note-field[data-mode=formatted] textarea.md-source, .note-field[data-mode=formatted] .md-add-picture,
+.note-field[data-mode=formatted] .md-hint-source, .note-field:not([data-mode=formatted]) .md-hint-formatted,
+.note-field[data-mode=markdown] .md-editor, .note-field:not([data-editing]) .md-editor { display: none; }
+.md-editor { min-height: 300px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface); }
+.md-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.md-editor .milkdown .ProseMirror { padding: 12px 14px 12px 44px; min-height: 276px; outline: none; }
+.clip-card .md-editor { margin: 14px; }
