@@ -78,3 +78,4 @@ the design never shows something the app no longer has.
 | `NoteEditor.dc.html` | Website: a note being edited (markdown source, Add picture, a dropped picture uploading, the error line) and read (formatted, with pictures) |
 | `NoteWysiwyg.dc.html` | Website: editing a note formatted (WYSIWYG): formatting bar, line handle and / menu, picture with caption and resize, upload box, table, Link in the / menu, Formatted / Markdown switch in the band |
 | `NotePdf.dc.html` | Website: PDFs in a note, and a clipped PDF tab (built): chips in the text, PDF panel with a switch, Open and Download, dropping one while editing, phone and iPad, a clipped PDF tab |
+| `EvernoteImport.dc.html` | Website: import from Evernote (proposed): New note split button and its menu, import page (files, where to put them, tags), while importing, done with notes to look at |
