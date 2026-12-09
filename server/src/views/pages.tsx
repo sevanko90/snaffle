@@ -919,6 +919,56 @@ export function NewNotePage({ user, folders, folderIds, error }: { user: User; f
   );
 }
 
+// --- import from Evernote ----------------------------------------------------------------------
+
+/** Importing .enex files: the files, where the notes go, then progress and the result (app.js). */
+export function ImportPage({ user, folders }: { user: User; folders: Folder[] }) {
+  return (
+    <Layout title="Import from Evernote" user={user} nav="library">
+      <section class="narrow import-page">
+        <h1>Import from Evernote</h1>
+        <p class="muted">In Evernote, select notes or a notebook, then Export as ENEX (.enex). Each file can hold many notes.</p>
+        <noscript><p class="flash error">Importing needs JavaScript.</p></noscript>
+        <form class="stack card" data-import>
+          <label class="import-drop" data-import-drop>
+            <Icon name="note" size={24} />
+            <span class="import-drop-text" data-import-chosen>
+              <b>Choose .enex files</b>
+              <span class="hint">or drop them here</span>
+            </span>
+            <input type="file" name="files" accept=".enex,application/enex+xml,application/xml,text/xml" multiple required />
+          </label>
+          <fieldset class="import-where">
+            <legend>Put the notes in</legend>
+            <div class="import-option">
+              <label class="check"><input type="radio" name="where" value="new" checked /> A new folder</label>
+              <input name="name" class="import-name" placeholder="Named after the file" aria-label="New folder's name" maxlength={120} autocomplete="off" />
+            </div>
+            <div class="import-option">
+              <label class="check"><input type="radio" name="where" value="existing" /> Folders I have</label>
+              <FolderPicker folders={folders} selected={[]} />
+            </div>
+            <div class="import-option">
+              <label class="check"><input type="radio" name="where" value="none" /> No folder</label>
+            </div>
+            <p class="hint">With several files, each gets a new folder named after it.</p>
+          </fieldset>
+          <p class="hint">
+            Written notes keep their formatting, pictures and PDFs; web clips keep their saved page. Each note's
+            Evernote tags become a last line of its text, so search finds them. Dates are kept.
+          </p>
+          <div class="row wrap">
+            <span class="hint">Up to 500 MB a file. Importing the same notes twice makes copies.</span>
+            <span class="spacer"></span>
+            <button type="submit" class="primary">Import</button>
+          </div>
+        </form>
+        <div class="import-results" data-import-results aria-live="polite"></div>
+      </section>
+    </Layout>
+  );
+}
+
 // --- settings --------------------------------------------------------------------------------
 
 export function SettingsPage(props: {

@@ -18,7 +18,9 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/u/:user/items/:id/asset/:id` | an archived file of that page, or a picture in that note (owner's session; see [security.md](security.md#saved-pages-are-untrusted-html)) |
 | `/u/:user/items/:id/p/:signature/asset/:id` | the same files for the "page as saved" export, without a session, for an hour |
 | `POST /items/bulk` | the selection bar: add the ticked items to a folder, take them out of one, or delete them |
-| `/notes/new` | new note |
+| `/notes/new` | new note (the top bar's New note; its arrow's menu has Import Evernote file…) |
+| `/import` | import from Evernote: `.enex` files, and where the notes go (a new folder named after the file, folders you have, or none) |
+| `POST /import/enex` | one `.enex` file as the request body, read as it arrives; replies with a line of JSON every few notes, then the result (see below) |
 | `POST /assets` | a picture for a note being edited (JSON: its id and markdown); see [security.md](security.md) |
 | `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its menu in the sidebar; `back` is the library page to return to). `GET /folders/:id/edit` (`?delete`) is the dialog's contents. `GET /folders` goes to the library: there's no page of folders |
 | `/settings` | change password, passkeys, extension tokens |
@@ -118,6 +120,25 @@ id and is linked to the note at once, so it shows straight away; the next save u
 the note no longer names. On New note, the first picture saves the note first (`POST /notes` asking
 for JSON; "Untitled note" without a title) and the page carries on as that note's page. On a clip
 or note page and New note, Cmd or Ctrl + Enter saves from any field, as in the extension's popup.
+
+## Import from Evernote (`/import`, `import/enex.ts`)
+
+An Evernote export (`.enex`) is XML: notes with their title, dates, tags, source, ENML content
+(XHTML) and files (base64; the content places them by MD5). `app.js` sends each chosen file as
+the body of its own `POST /import/enex`; the server parses it with a streaming XML parser
+(saxes) as it arrives, saving each note before reading on, and streams progress back. Nothing
+is stored whole, and leaving the page stops the import (the notes so far are kept).
+- **Written notes** become notes: ENML to markdown (Turndown, with rules for Evernote's media,
+  ticks, checklists, code blocks and tables, whose first row becomes the heading). Pictures and
+  PDFs become the note's files (same limits as uploads: 20 MB, 50 MB); other files are left out.
+- **Web clips** (source `web.clip…`) become clips: the ENML is the saved page, its pictures the
+  page's files, the first picture the main one.
+- **Tags** become a last line, after `---`: "Imported tags from Evernote: …" (a clip's note).
+  Snaffle has folders, not tags. A note's source address, if any, is a line there too.
+- **Dates**: created and updated are kept. Encrypted text (`en-crypt`) needs Evernote's
+  passphrase: it becomes "Encrypted text (not imported)". The result lists notes with such
+  problems. A new folder that ends up empty (nothing imported) is removed.
+- Up to 500 MB a file. Importing twice makes copies.
 
 ## Static files
 

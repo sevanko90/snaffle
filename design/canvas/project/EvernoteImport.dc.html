@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle website: import from Evernote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.cap{margin:0;font-size:13px;font-weight:600;color:#5c6066}
+.note{margin:0;font-size:13px;color:#5c6066}
+.card{border:1px solid #e3dfd6;border-radius:12px;background:#ffffff}
+.btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:6px;border:1px solid #d9d4c8;background:#ffffff;color:#1f2328;font-size:15px;font-weight:500;box-sizing:border-box}
+.field{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:6px;border:1px solid #d9d4c8;background:#ffffff;color:#1f2328;font-size:15px;box-sizing:border-box}
+.radio{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.dot{width:18px;height:18px;border-radius:999px;border:1.5px solid #8a8d91;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.dot.on::after{content:"";width:9px;height:9px;border-radius:999px;background:var(--a)}
+.dot.on{border-color:var(--a)}
+.bar{height:6px;border-radius:999px;background:#e3dfd6;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--a)}
+.top{display:flex;align-items:center;gap:18px;height:56px;padding:0 20px;background:#ffffff;border-bottom:1px solid #e3dfd6;font-size:15px}
+.menu{position:absolute;right:0;top:46px;min-width:230px;padding:5px;border:1px solid #e3dfd6;border-radius:8px;background:#ffffff;box-shadow:0 6px 20px rgba(0,0,0,.12);display:flex;flex-direction:column;z-index:2}
+.menu span{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:5px;font-size:14px}
+.flash{padding:10px 14px;border-radius:6px;font-size:15px}
+</style>
+</helmet>
+<div style="--a:{{accent}};width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · import from Evernote (built)</p>
+<p style="margin:0;font-size:15px;color:#5c6066;max-width:1040px">New note becomes a split button: its arrow opens "Import Evernote file…". The import page takes one or more .enex files (Evernote: select notes or a notebook, Export, ENEX) and where to put them: a new folder named after the file, folders you have, or no folder. Written notes become notes (formatting, pictures, PDFs); web clips become clips with their saved page. Dates are kept. Folders, not tags: each note's tags become a last line of its text, so search still finds them.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start">
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p class="cap">Top bar: New note's menu open</p>
+<div class="card" style="overflow:visible;height:170px;position:relative">
+<div class="top" style="border-radius:12px 12px 0 0">
+<span style="display:inline-flex;align-items:center;gap:8px;font-weight:700"><span style="width:22px;height:22px;border-radius:6px;background:{{accent}}"></span>Snaffle</span>
+<span style="flex:1"></span>
+<span style="color:#5c6066">Settings</span><span style="color:#5c6066">Sign out</span>
+<span style="position:relative;display:inline-flex">
+<span style="display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:6px 0 0 6px;background:{{accent}};color:#ffffff;font-weight:600">New note</span>
+<span aria-label="More ways to add" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:36px;border-radius:0 6px 6px 0;background:{{accent}};color:#ffffff;border-left:1px solid rgba(255,255,255,.35);box-shadow:0 0 0 2px #ffffff,0 0 0 4px {{accent}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+<span class="menu">
+<span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Import Evernote file…</span>
+</span>
+</span>
+</div>
+</div>
+<p class="note">The main part still opens New note. The arrow is its own button ("More ways to add"), with a one-item menu for now; later imports can join it. On a phone the same two parts, the menu as a sheet.</p>
+
+<p class="cap" style="margin-top:14px">While importing</p>
+<section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:10px;font-size:15px"><b>Kitchen notes.enex</b><span style="color:#5c6066">38 MB</span><span style="flex:1"></span><span style="color:#5c6066">Reading notes: 112</span></div>
+<div class="bar"><i style="width:62%"></i></div>
+<p class="note">Notes are read as the file uploads and saved one by one. Keep the page open until it finishes; if you leave, the notes imported so far are kept.</p>
+</section>
+
+<p class="cap" style="margin-top:14px">Done</p>
+<section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+<div class="flash" style="background:#e5f1e8;color:#1d5a32">Imported 178 notes into <b>Kitchen notes</b>: 151 notes and 27 web clips.</div>
+<div class="flash" style="background:#fbf0d9;color:#6b4a0c">2 notes need a look:
+<ul style="margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.6">
+<li><b>Wifi passwords</b>: Has encrypted text, kept as "Encrypted text (not imported)".</li>
+<li><b>Holiday scans</b>: "scan.pdf" (74 MB) is over the 50 MB limit and was left out.</li>
+</ul></div>
+<div style="display:flex;gap:10px"><span class="btn" style="background:{{accent}};border-color:{{accent}};color:#ffffff;font-weight:600">Open Kitchen notes</span><span class="btn">Import another file</span></div>
+<p class="note">Several files: one card each, then these buttons.</p>
+</section>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p class="cap">Import page</p>
+<section class="card" style="padding:24px;display:flex;flex-direction:column;gap:18px">
+<h2 style="margin:0;font-size:24px;font-weight:700">Import from Evernote</h2>
+<p style="margin:0;font-size:15px;color:#5c6066;line-height:1.45">In Evernote, select notes or a notebook, then Export as ENEX (.enex). Each file can hold many notes.</p>
+
+<div style="border:1.5px dashed #c9c3b5;border-radius:12px;padding:18px;display:flex;align-items:center;gap:14px;background:#fbfaf7">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5c6066" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+<div style="flex:1;font-size:15px"><b>Kitchen notes.enex</b> <span style="color:#5c6066">· 38 MB</span><div style="font-size:13px;color:#5c6066">Drop more .enex files here, or</div></div>
+<span class="btn">Choose files…</span>
+</div>
+
+<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px">
+<legend style="font-size:15px;font-weight:600;margin-bottom:6px">Put the notes in</legend>
+<label class="radio"><span class="dot on"></span>A new folder <span class="field" style="width:240px;border-color:{{accent}};box-shadow:0 0 0 1px {{accent}}">Kitchen notes</span></label>
+<label class="radio"><span class="dot"></span>Folders I have <span class="btn" style="height:36px;font-size:14px;color:#8a8d91">▢ Choose folders ⌄</span></label>
+<label class="radio"><span class="dot"></span>No folder</label>
+</fieldset>
+<p class="note" style="margin-top:-8px">The new folder is named after the file (editable); with several files, one new folder each.</p>
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<p class="cap">Tags: kept as a searchable line at the end of each note (a clip's in its note)</p>
+<div style="border:1px solid #e3dfd6;border-radius:6px;padding:10px 14px;font-size:15px;line-height:1.45;background:#fbfaf7">
+<p style="margin:0 0 10px">…service due every 12 months.</p>
+<hr style="border:0;border-top:1px solid #e3dfd6;margin:0 0 10px">
+<p style="margin:0">Imported tags from Evernote: boiler, house, warranty</p>
+</div>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;border-top:1px solid #e3dfd6;padding-top:16px">
+<span class="note">Notes with the same title aren't merged: importing twice makes copies.</span>
+<span style="flex:1"></span>
+<span class="btn" style="background:{{accent}};border-color:{{accent}};color:#ffffff;font-weight:600">Import</span>
+</div>
+</section>
+<p class="note">Up to 500 MB per file. Encrypted text in a note can't be read without its passphrase: it is kept as a marked placeholder. Pictures and PDFs over the limits (20 MB, 50 MB) are left out and listed.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>

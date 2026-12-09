@@ -950,3 +950,152 @@ if (pane) {
   init(document);
   document.addEventListener('htmx:load', (event) => init(event.target));
 }
+
+// Import from Evernote (/import). Each chosen file is the body of its own request, which the
+// server reads as it arrives (nothing is stored whole); its reply is a line of JSON every few
+// notes, then the result. Files go one after another.
+(() => {
+  const form = document.querySelector('form[data-import]');
+  if (!form) return;
+  const input = form.querySelector('input[type=file]');
+  const chosen = form.querySelector('[data-import-chosen]');
+  const drop = form.querySelector('[data-import-drop]');
+  const nameField = form.querySelector('input[name=name]');
+  const results = document.querySelector('[data-import-results]');
+  const button = form.querySelector('[type=submit]');
+  const radio = (v) => form.querySelector(`input[name=where][value=${v}]`);
+  const size = (b) => (b >= 1048576 ? `${Math.round(b / 1048576)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  let running = false;
+
+  function showChosen() {
+    const files = [...input.files];
+    chosen.innerHTML = files.length
+      ? files.map((f) => `<span><b>${esc(f.name)}</b> <span class="hint">· ${size(f.size)}</span></span>`).join('') +
+        '<span class="hint">Choose others, or drop them here</span>'
+      : '<b>Choose .enex files</b><span class="hint">or drop them here</span>';
+    nameField.placeholder = files.length === 1 ? files[0].name.replace(/\.enex$/i, '') : 'Named after the file';
+    nameField.disabled = files.length > 1;
+  }
+  input.addEventListener('change', showChosen);
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer?.files.length) { input.files = e.dataTransfer.files; showChosen(); }
+  });
+  // Typing a name or ticking a folder picks that option.
+  nameField.addEventListener('input', () => { radio('new').checked = true; });
+  form.addEventListener('change', (e) => { if (e.target.name === 'folders' && e.target.checked) radio('existing').checked = true; });
+  // Enter in the picker's "New folder…" doesn't start the import (elsewhere it saves the form).
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.target.name !== 'new_folder') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.target.value.trim()) radio('existing').checked = true;
+  }, true);
+  window.addEventListener('beforeunload', (e) => { if (running) e.preventDefault(); });
+
+  function send(file, params, onLine) {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      let seen = 0;
+      let last = null;
+      const read = () => {
+        const text = xhr.responseText;
+        const end = text.lastIndexOf('\n') + 1;
+        for (const line of text.slice(seen, end).split('\n')) {
+          if (!line.trim()) continue;
+          try { last = JSON.parse(line); onLine(last); } catch {}
+        }
+        seen = Math.max(seen, end);
+      };
+      xhr.open('POST', `/import/enex?${params}`);
+      xhr.setRequestHeader('X-Snaffle-Import', '1');
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = (e) => onLine({ sent: e.loaded, total: e.total });
+      xhr.onprogress = read;
+      xhr.onload = () => {
+        read();
+        if (!last?.done && !last?.error) {
+          let message = 'The import failed.';
+          try { message = JSON.parse(xhr.responseText).error || message; } catch {}
+          last = { error: message };
+        }
+        resolve(last);
+      };
+      xhr.onerror = () => resolve({ error: 'The connection was lost. Notes imported so far are kept.', ...(last ?? {}) });
+      xhr.send(file);
+    });
+  }
+
+  function summary(r) {
+    const total = (r.notes ?? 0) + (r.clips ?? 0);
+    const into = r.folder ? ` into <b>${esc(r.folder.name)}</b>` : '';
+    if (r.notes && r.clips) return `Imported ${plural(total, 'note', 'notes')}${into}: ${plural(r.notes, 'note', 'notes')} and ${plural(r.clips, 'web clip', 'web clips')}.`;
+    return `Imported ${r.clips ? plural(r.clips, 'web clip', 'web clips') : plural(r.notes ?? 0, 'note', 'notes')}${into}.`;
+  }
+
+  function problems(list) {
+    if (!list?.length) return '';
+    const items = list.slice(0, 200).map((p) => `<li><b>${esc(p.title)}</b>: ${p.reasons.map(esc).join(' ')}</li>`).join('');
+    const more = list.length > 200 ? `<li>…and ${list.length - 200} more.</li>` : '';
+    return `<div class="flash notice">${plural(list.length, 'note needs', 'notes need')} a look:<ul>${items}${more}</ul></div>`;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const files = [...input.files];
+    if (!files.length || running) return;
+    const where = form.querySelector('input[name=where]:checked')?.value ?? 'new';
+    running = true;
+    button.disabled = true;
+    results.innerHTML = '';
+    let lastFolder = null;
+    for (const file of files) {
+      const params = new URLSearchParams({ where, file: file.name });
+      if (where === 'new' && files.length === 1) params.set('name', nameField.value.trim());
+      if (where === 'existing') {
+        params.set('folders', [...form.querySelectorAll('input[name=folders]:checked')].map((b) => b.value).join(','));
+        const fresh = form.querySelector('input[name=new_folder]')?.value.trim();
+        if (fresh) params.set('new_folder', fresh);
+      }
+      const card = document.createElement('section');
+      card.className = 'card stack import-job';
+      card.innerHTML = `<div class="row"><b>${esc(file.name)}</b><span class="hint">${size(file.size)}</span><span class="spacer"></span><span class="hint" data-status>Uploading…</span></div>
+        <div class="import-bar"><i></i></div>
+        <p class="hint">Keep this page open until it finishes. If you leave, the notes imported so far are kept.</p>`;
+      results.append(card);
+      const status = card.querySelector('[data-status]');
+      const bar = card.querySelector('.import-bar i');
+      const r = await send(file, params, (m) => {
+        if (m.sent != null) bar.style.width = `${Math.round((m.sent / (m.total || file.size)) * 100)}%`;
+        const n = (m.notes ?? 0) + (m.clips ?? 0);
+        if (m.bytes != null) status.textContent = `Reading notes: ${n}`;
+      });
+      if (r.folder) lastFolder = r.folder;
+      card.innerHTML = `<div class="row"><b>${esc(file.name)}</b><span class="hint">${size(file.size)}</span></div>
+        ${r.error ? `<div class="flash error">${esc(r.error)}</div>` : ''}
+        ${(r.notes || r.clips || !r.error) ? `<div class="flash ok">${summary(r)}</div>` : ''}
+        ${problems(r.problems)}`;
+    }
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    actions.innerHTML = `${lastFolder ? `<a class="button primary" href="/?folder=${lastFolder.id}">Open ${esc(lastFolder.name)}</a>` : '<a class="button primary" href="/">Open the library</a>'}
+      <button type="button" data-import-again>Import another file</button>`;
+    results.append(actions);
+    actions.querySelector('[data-import-again]').addEventListener('click', () => {
+      results.innerHTML = '';
+      input.value = '';
+      nameField.value = '';
+      showChosen();
+      input.focus();
+    });
+    running = false;
+    button.disabled = false;
+    input.value = '';
+    showChosen();
+  });
+})();

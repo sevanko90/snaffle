@@ -279,3 +279,5 @@ a.folder-chip:hover { border-color: var(--accent); color: var(--ink); }
 .md .pdf-chip.current { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-ink); }
 .md .pdf-chip.current small { color: inherit; }
 .md a { color: var(--accent); }
+.md ul.tasks { list-style: none; padding-left: 0.3em; }
+.md li.task input.task { all: revert; margin: 0 0.45em 0 0; vertical-align: -0.1em; accent-color: var(--accent); }

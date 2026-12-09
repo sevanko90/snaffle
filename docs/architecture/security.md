@@ -86,6 +86,13 @@ someone controlling the running server, which must decrypt to search and display
   download), `nosniff`, and framed only by the site (`frame-ancestors 'self'`, `X-Frame-Options`).
   The browser's own viewer shows it; any script a PDF carries runs, if at all, in that viewer's
   sandbox, not as the site. On phones and tablets it opens in its own tab.
+- Evernote imports (`POST /import/enex`) are sent by the signed-in owner's page with an
+  `X-Snaffle-Import` header (another site can't add one without CORS, which the website doesn't
+  allow). The file is parsed as it streams in and never written to disk unencrypted; at most
+  500 MB. The XML parser (saxes) reads no DTDs and fetches nothing, so no external entities or
+  entity expansion. ENML becomes markdown (rendered as every note is: no raw HTML) or, for a web
+  clip, a saved page (served sandboxed as any). Files are judged by their first bytes, with the
+  note upload limits.
 
 ## Crawlers
 
