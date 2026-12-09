@@ -1,6 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { raw } from 'hono/html';
-import { findLinks } from './util.ts';
+import { findLinks, unescapeAddresses } from './links.ts';
 
 // Notes are markdown. Raw HTML in a note is shown as text, links go only to web and mail
 // addresses, and pictures come only from the note's own files ("asset/<id>", the same relative
@@ -86,7 +86,7 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
  * example "/u/1/items/7/"; without it, pictures show as their description.
  */
 export function renderNote(note: string, { assetBase, widths }: Env = {}) {
-  return raw(md.render(note, { assetBase, widths } satisfies Env));
+  return raw(md.render(unescapeAddresses(note), { assetBase, widths } satisfies Env));
 }
 
 /**

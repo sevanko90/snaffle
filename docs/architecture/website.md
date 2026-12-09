@@ -98,7 +98,11 @@ are built in (no code highlighting, maths or AI). It edits the markdown in place
 textarea holds what it writes and the form posts it as before; with `preserveSource`, parts not
 edited keep their exact text. Formatted / Markdown in the note's band switches to the source; the
 textarea (with Add picture and paste or drop, `app.js`) is also what works without JavaScript or
-until the editor loads. A clip's note stays a plain textarea.
+until the editor loads. A clip's note stays a plain textarea. Web addresses become links as they are
+typed (on the space or Enter after them) or pasted, using the reading view's own matcher
+(`views/links.ts`); pasting an address over selected text links the text; Link in the / menu adds
+one. (A typed address left as text would be saved as `https\://`, markdown's escape that keeps it
+from linking; notes saved that way are read and edited as if it weren't there.)
 
 A picture pasted, dropped or uploaded while editing a note goes to `POST /assets` with the note's
 id and is linked to the note at once, so it shows straight away; the next save unlinks pictures

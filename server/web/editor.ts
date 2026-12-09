@@ -10,13 +10,64 @@ import { listItem } from '@milkdown/crepe/feature/list-item';
 import { placeholder } from '@milkdown/crepe/feature/placeholder';
 import { table } from '@milkdown/crepe/feature/table';
 import { toolbar } from '@milkdown/crepe/feature/toolbar';
+import { linkTooltipAPI } from '@milkdown/kit/component/link-tooltip';
 import { uploadConfig } from '@milkdown/kit/plugin/upload';
-import { remarkPreserveEmptyLinePlugin } from '@milkdown/kit/preset/commonmark';
-import { editorViewCtx } from '@milkdown/kit/core';
+import { clearTextInCurrentBlockCommand, linkSchema, remarkPreserveEmptyLinePlugin } from '@milkdown/kit/preset/commonmark';
+import { commandsCtx, editorViewCtx } from '@milkdown/kit/core';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
-import { TextSelection } from '@milkdown/kit/prose/state';
+import { Plugin, TextSelection } from '@milkdown/kit/prose/state';
+import type { EditorView } from '@milkdown/kit/prose/view';
+import { $prose } from '@milkdown/kit/utils';
+import { findLinks, unescapeAddresses } from '../src/views/links.ts';
 import './editor.css';
 
+// Material Symbols "link" (Apache 2.0), as Crepe's own menu icons are.
+// Web addresses become links as they are typed (on the space or Enter after them) or pasted, as
+// they do when the note is read. Without this an address stays plain text, which markdown saves
+// as "https\://…" so that it isn't read as a link.
+const autoLink = $prose((ctx) => {
+  const linkAt = (view: EditorView, pos: number) => {
+    const $pos = view.state.doc.resolve(pos);
+    if (!$pos.parent.isTextblock || $pos.parent.type.spec.code) return;
+    const before = $pos.parent.textBetween(0, $pos.parentOffset, undefined, '\ufffc');
+    const last = findLinks(before).at(-1);
+    // The address must end at the cursor, give or take the punctuation after it.
+    if (!last || !/^[.,;:!?'")\]}*_]*$/.test(before.slice(last[1]))) return;
+    const from = $pos.start() + last[0];
+    const to = $pos.start() + last[1];
+    const link = linkSchema.type(ctx);
+    if (view.state.doc.rangeHasMark(from, to, link)) return;
+    view.dispatch(view.state.tr.addMark(from, to, link.create({ href: last[2] })));
+  };
+  return new Plugin({
+    props: {
+      handleTextInput(view, from, _to, text) {
+        if (/^\s$/.test(text)) linkAt(view, from);
+        return false;
+      },
+      handleKeyDown(view, event) {
+        if (event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey && view.state.selection.empty) {
+          linkAt(view, view.state.selection.from);
+        }
+        return false;
+      },
+      handlePaste(view, event) {
+        const text = event.clipboardData?.getData('text/plain').trim() ?? '';
+        const [only] = findLinks(text);
+        if (!only || only[0] !== 0 || only[1] !== text.length || /\s/.test(text)) return false;
+        const link = linkSchema.type(ctx).create({ href: only[2] });
+        const { from, to, empty } = view.state.selection;
+        const tr = empty
+          ? view.state.tr.insert(from, view.state.schema.text(text, [link]))
+          : view.state.tr.addMark(from, to, link);
+        view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+    },
+  });
+});
+
+const LINK_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7h-4v2h4c1.65 0 3 1.35 3 3s-1.35 3-3 3h-4v2h4c2.76 0 5-2.24 5-5s-2.24-5-5-5zm-6 8H7c-1.65 0-3-1.35-3-3s1.35-3 3-3h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-2zm-3-4h8v2H8z"/></svg>';
 const NOTE_ASSET = /^asset\/([0-9a-f]{64})$/;
 const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
 
@@ -87,7 +138,7 @@ export async function mount(field: Field) {
     }
   };
 
-  const editor = new CrepeBuilder({ root: host, defaultValue: textarea.value, preserveSource: true })
+  const editor = new CrepeBuilder({ root: host, defaultValue: unescapeAddresses(textarea.value), preserveSource: true })
     .addFeature(cursor)
     .addFeature(listItem)
     .addFeature(linkTooltip)
@@ -96,6 +147,23 @@ export async function mount(field: Field) {
     .addFeature(placeholder, { text: 'Write anything…', mode: 'doc' })
     .addFeature(blockEdit, {
       textGroup: { h4: null, h5: null, h6: null },
+      // A link from the / menu: "link" goes in, selected, and the link box opens for its address
+      // (the same box as the formatting bar's link button, which needs text to hang the link on).
+      buildMenu: (builder) => {
+        builder.getGroup('text').addItem('link', {
+          label: 'Link',
+          icon: LINK_ICON,
+          onRun: (ctx) => {
+            ctx.get(commandsCtx).call(clearTextInCurrentBlockCommand.key);
+            const view = ctx.get(editorViewCtx);
+            const from = view.state.selection.from;
+            const tr = view.state.tr.insertText('link', from);
+            view.dispatch(tr.setSelection(TextSelection.create(tr.doc, from, from + 4)));
+            view.focus();
+            ctx.get(linkTooltipAPI.key).addLink(from, from + 4);
+          },
+        });
+      },
     })
     .addFeature(imageBlock, {
       onUpload: upload,
@@ -114,6 +182,7 @@ export async function mount(field: Field) {
   // An empty line would be saved as a literal "<br />", which notes (no raw HTML) show as text.
   // Without this, empty lines simply aren't kept, as in any markdown.
   editor.editor.remove(remarkPreserveEmptyLinePlugin);
+  editor.editor.use(autoLink);
 
   // Pictures pasted or dropped into the text: uploaded, then placed as picture blocks (no
   // description: a file name isn't one).
