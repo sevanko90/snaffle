@@ -5,8 +5,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "npm run build:editor && (esbuild web/editor.ts --bundle --format=esm --target=es2022 --outfile=static/editor.js --watch=forever --log-level=warning & CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=300 tsx watch --clear-screen=false --include 'static/*' src/index.ts)",
-    "build": "tsc -p . && npm run build:editor",
+    "dev": "npm run build:static && npm run build:editor && (esbuild web/editor.ts --bundle --format=esm --target=es2022 --outfile=static/editor.js --watch=forever --log-level=warning & CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=300 tsx watch --clear-screen=false --include 'static/*' src/index.ts)",
+    "build": "tsc -p . --noEmit && npm run build:server && npm run build:static && npm run build:editor",
+    "build:server": "node build-server.mjs",
+    "build:static": "node -e \"require('fs').copyFileSync(require.resolve('htmx.org/dist/htmx.min.js'), 'static/htmx.min.js')\"",
     "start": "node dist/index.js",
     "typecheck": "tsc -p . --noEmit && tsc -p web",
     "test": "node --import tsx --test 'test/**/*.test.ts'",

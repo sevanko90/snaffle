@@ -134,6 +134,7 @@ backwards compatible, since people update the extension and their server at diff
 | Command | What it does |
 |---|---|
 | `npm run dev` | server with auto-reload (the container's default command); also builds the note editor (`server/web/`) and rebuilds it on change |
+| `npm run build -w server` | what the image runs: type-check, bundle the server into `server/dist/` (esbuild), copy htmx and build the editor |
 | `npm run build:editor -w server` | build the note editor bundle once (`server/static/editor.js`, `editor.css`) |
 | `npm run typecheck` | type-check server and extension |
 | `npm test -w server` | server tests (`server/test/`, a throwaway data folder each run) |
