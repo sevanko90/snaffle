@@ -35,7 +35,12 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const alt = self.renderInlineAsText(token.children ?? [], options, env);
   const id = NOTE_ASSET.exec(String(token.attrGet('src') ?? ''))?.[1];
   if (!id || !assetBase) return md.utils.escapeHtml(alt);
-  return `<img src="${md.utils.escapeHtml(assetBase + 'asset/' + id)}" alt="${md.utils.escapeHtml(alt)}" loading="lazy">`;
+  // On its own line, with the description (if any) as a caption under it. Spans, as the picture
+  // sits inside a paragraph.
+  const text = alt.trim();
+  const img = `<img src="${md.utils.escapeHtml(assetBase + 'asset/' + id)}" alt="${md.utils.escapeHtml(text)}" loading="lazy">`;
+  const caption = text ? `<span class="md-caption" aria-hidden="true">${md.utils.escapeHtml(text)}</span>` : '';
+  return `<span class="md-picture">${img}${caption}</span>`;
 };
 
 // Links open in a new tab, as everywhere else on the site. A link to one of the note's own files

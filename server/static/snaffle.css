@@ -266,5 +266,7 @@ a.folder-chip:hover { border-color: var(--accent); color: var(--ink); }
 .md th, .md td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 .md th { background: var(--band); font-weight: 650; }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
-.md img { display: block; max-width: 100%; height: auto; margin: 0.5em 0; border-radius: var(--radius-sm); }
+.md img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--radius-sm); }
+.md .md-picture { display: block; margin: 0.75em 0; }
+.md .md-caption { display: block; margin: 4px 0 0; font-size: 0.8125rem; font-style: italic; text-align: center; color: var(--muted); }
 .md a { color: var(--accent); }

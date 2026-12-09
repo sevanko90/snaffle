@@ -63,6 +63,11 @@ someone controlling the running server, which must decrypt to search and display
   The library's site icons and main pictures load from the same route.
 - Archived files are untrusted too (an SVG can contain scripts): served with their own sandbox
   policy and `nosniff`.
+- Pictures in notes are uploaded by the signed-in owner to `POST /assets` (same-origin check as
+  every form, 20 MB at most). Only PNG, JPEG, GIF and WebP are taken, judged by their first bytes,
+  not the browser's word. A note serves only the pictures its markdown names (linked on save), and
+  the note's rendering only shows pictures from its own files. An upload that's never saved in a
+  note is deleted after a day (swept on the next upload).
 - The "page as saved" export runs one script, Snaffle's own, pinned by its hash in the page's
   policy; anything in the snapshot still can't run.
 

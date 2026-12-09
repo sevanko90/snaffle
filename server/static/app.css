@@ -493,8 +493,12 @@ button.wide { width: 100%; }
 details.log summary { cursor: pointer; font-weight: 600; }
 details.log pre { margin: 8px 0 0; max-height: 420px; overflow: auto; padding: 12px; border: 1px solid var(--line);
   border-radius: var(--radius); background: var(--band); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-/* Note source (markdown) while editing; the hint shows only then. */
+/* Note source (markdown) while editing; Add picture and the hint show only then. */
 .md-source { font-family: var(--mono); font-size: 0.9rem; }
+.md-source.drop-target { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.md-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .md-hint { margin: 0; }
-.note-field:not([data-editing]) .md-hint { display: none; }
-.clip-card .md-hint { margin: -6px 14px 14px; }
+html:not(.js) .md-add-picture { display: none; }
+.note-field:not([data-editing]) .md-tools { display: none; }
+.clip-card .md-tools { margin: -6px 14px 14px; }
+.md-hint.error { color: var(--danger); }

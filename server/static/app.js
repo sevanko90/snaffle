@@ -792,3 +792,82 @@ if (pane) {
     if (event.detail.target?.id === 'results') markRow();
   });
 }
+
+// Pictures in notes: paste, drop or Add picture uploads the picture (POST /assets) and puts its
+// markdown at the cursor. It belongs to the note once the note is saved with it in.
+{
+  let uploads = 0;
+  const sourceOf = (el) => el.closest('form')?.querySelector('textarea.md-source');
+  const say = (textarea, message) => {
+    const hint = textarea.closest('form')?.querySelector('.md-hint');
+    if (!hint) return;
+    hint.dataset.normal ??= hint.textContent;
+    hint.textContent = message || hint.dataset.normal;
+    hint.classList.toggle('error', !!message);
+  };
+  const replaceIn = (textarea, from, to) => {
+    const at = textarea.value.indexOf(from);
+    if (at < 0) return;
+    const cursor = textarea.selectionStart;
+    textarea.value = textarea.value.slice(0, at) + to + textarea.value.slice(at + from.length);
+    const moved = cursor > at ? cursor + to.length - from.length : cursor;
+    textarea.setSelectionRange(moved, moved);
+  };
+  async function addPictures(textarea, files) {
+    const pictures = [...files].filter((f) => /^image\//.test(f.type));
+    if (!pictures.length) return false;
+    say(textarea, '');
+    for (const file of pictures) {
+      const token = `![Uploading picture ${++uploads}…]()`;
+      const start = textarea.selectionStart;
+      const before = textarea.value.slice(0, start);
+      const gap = before && !before.endsWith('\n') ? '\n' : '';
+      textarea.setRangeText(`${gap}${token}\n`, start, textarea.selectionEnd, 'end');
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      const body = new FormData();
+      body.append('file', file);
+      try {
+        const res = await fetch('/assets', { method: 'POST', body });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'The picture could not be added.');
+        replaceIn(textarea, token, data.markdown);
+      } catch (err) {
+        replaceIn(textarea, `${token}\n`, '');
+        say(textarea, err.message || 'The picture could not be added.');
+      }
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return true;
+  }
+  document.addEventListener('paste', (event) => {
+    const textarea = event.target.closest?.('textarea.md-source');
+    const files = event.clipboardData?.files;
+    if (!textarea || !files?.length || ![...files].some((f) => /^image\//.test(f.type))) return;
+    event.preventDefault();
+    addPictures(textarea, files);
+  });
+  document.addEventListener('dragover', (event) => {
+    const textarea = event.target.closest?.('textarea.md-source');
+    if (!textarea || !event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    textarea.classList.add('drop-target');
+  });
+  document.addEventListener('dragleave', (event) => event.target.classList?.remove('drop-target'));
+  document.addEventListener('drop', (event) => {
+    const textarea = event.target.closest?.('textarea.md-source');
+    if (!textarea || !event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    textarea.classList.remove('drop-target');
+    textarea.focus();
+    addPictures(textarea, event.dataTransfer.files);
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('.md-add-picture');
+    if (button) button.parentElement.querySelector('.md-picture-file')?.click();
+  });
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches?.('.md-picture-file')) return;
+    const textarea = sourceOf(event.target);
+    if (textarea) addPictures(textarea, event.target.files).then(() => (event.target.value = ''));
+  });
+}

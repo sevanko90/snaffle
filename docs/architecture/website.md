@@ -15,9 +15,10 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/items/:id` | a clip or note: read, edit title and note, choose folders, export, delete |
 | `/items/:id/print` | export: the clip's details and readable text, to print or save as PDF |
 | `/u/:user/items/:id/page` | the saved page (sandboxed; owner only). `?print`: export of the page as saved |
-| `/u/:user/items/:id/asset/:id` | an archived file of that page (no cookie; see [security.md](security.md#saved-pages-are-untrusted-html)) |
+| `/u/:user/items/:id/asset/:id` | an archived file of that page, or a picture in that note (no cookie; see [security.md](security.md#saved-pages-are-untrusted-html)) |
 | `POST /items/bulk` | the selection bar: add the ticked items to a folder, take them out of one, or delete them |
 | `/notes/new` | new note |
+| `POST /assets` | a picture for a note being edited (JSON: its id and markdown); see [security.md](security.md) |
 | `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its menu in the sidebar; `back` is the library page to return to). `GET /folders/:id/edit` (`?delete`) is the dialog's contents. `GET /folders` goes to the library: there's no page of folders |
 | `/settings` | change password, passkeys, extension tokens |
 | `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
@@ -80,8 +81,11 @@ markdown-it (`server/src/views/markdown.ts`): headings, lists, tables, quotes, c
 note shows as text. Links go only to `http(s):` and `mailto:` addresses; `http(s)://` and `www.`
 addresses become links on their own; all open in a new tab. Pictures come only from the item's own
 files, written `![description](asset/<id>)` (the same relative path saved pages use) and served
-through the item's file route; any other picture shows as its description, so a note never loads
-anything from elsewhere. Editing shows the markdown source (monospace) with a one-line hint; the
+through the item's file route, centred on their own line with the description (if any) as a small
+italic caption under them; any other picture shows as its description, so a note never loads
+anything from elsewhere. Editing shows the markdown source (monospace), an Add picture button and a one-line hint. A
+picture pasted, dropped or chosen there uploads at once (`POST /assets`, `app.js`) and its markdown
+goes in at the cursor; it belongs to the note once the note is saved with it in; the
 reading view shows it formatted. On a clip or note page and New note, Cmd or Ctrl + Enter saves
 from any field, as in the extension's popup. List previews show the words without the markdown; search
 snippets come from the index, which holds the source.
