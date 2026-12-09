@@ -132,6 +132,12 @@ const MIGRATIONS: string[] = [
     INSERT OR IGNORE INTO item_folders (item_id, folder_id) VALUES (new.id, new.folder_id);
   END;
   `,
+  // 7: a picture's own size in pixels, for pictures in notes (sized as a share of it). Null for
+  // other files and older pictures.
+  `
+  ALTER TABLE assets ADD COLUMN width INTEGER;
+  ALTER TABLE assets ADD COLUMN height INTEGER;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

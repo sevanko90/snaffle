@@ -799,11 +799,8 @@ if (pane) {
   let uploads = 0;
   const sourceOf = (el) => el.closest('form')?.querySelector('textarea.md-source');
   const say = (textarea, message) => {
-    const hint = textarea.closest('form')?.querySelector('.md-hint');
-    if (!hint) return;
-    hint.dataset.normal ??= hint.textContent;
-    hint.textContent = message || hint.dataset.normal;
-    hint.classList.toggle('error', !!message);
+    const line = textarea.closest('form')?.querySelector('.md-error');
+    if (line) line.textContent = message;
   };
   const replaceIn = (textarea, from, to) => {
     const at = textarea.value.indexOf(from);
@@ -870,4 +867,39 @@ if (pane) {
     const textarea = sourceOf(event.target);
     if (textarea) addPictures(textarea, event.target.files).then(() => (event.target.value = ''));
   });
+}
+
+// Notes: the formatted (WYSIWYG) editor, editor.js, loaded the first time a note is edited (or
+// straight away when the note field starts in editing, as on New note). Until it loads, and if it
+// can't, the markdown textarea works as before. The Formatted / Markdown switch shows once loaded.
+{
+  const started = new WeakMap();
+  function startEditor(field, focus) {
+    if (!field?.dataset.editorSrc) return;
+    if (!started.has(field)) {
+      started.set(field, (async () => {
+        const css = field.dataset.editorCss;
+        if (css && !document.querySelector(`link[href="${css}"]`)) {
+          const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: css });
+          document.head.append(link);
+        }
+        const editor = await import(field.dataset.editorSrc);
+        await editor.mount(field);
+        field.snaffleModule = editor;
+      })().catch((err) => console.error('The formatted editor could not start', err)));
+    }
+    if (focus) started.get(field).then(() => field.querySelector('.ProseMirror')?.focus());
+  }
+  document.addEventListener('click', (event) => {
+    const edit = event.target.closest?.('.note-edit');
+    if (edit) startEditor(edit.closest('.note-field'), true);
+    const mode = event.target.closest?.('[data-md-mode]');
+    if (mode) {
+      const field = mode.closest('.note-field');
+      field?.snaffleModule?.setMode(field, mode.dataset.mdMode);
+    }
+  });
+  const autostart = (root) => root.querySelectorAll?.('.note-field[data-editor-src][data-editing]').forEach((f) => startEditor(f));
+  autostart(document);
+  document.addEventListener('htmx:load', (event) => autostart(event.target));
 }

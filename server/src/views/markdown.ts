@@ -25,22 +25,48 @@ md.linkify.add('www.', {
 
 md.validateLink = (url: string) => /^(https?:|mailto:)/i.test(url.trim()) || NOTE_ASSET.test(url.trim());
 
-type Env = { assetBase?: string };
+type Env = { assetBase?: string; widths?: Map<string, number> };
+
+/**
+ * A picture's brackets as the formatted editor (Milkdown) writes them: description, then its size
+ * as a share of the fitted size after a "|" ("Tap|0.78"); a bracket that is only a number is a
+ * size. Same rules as Milkdown's parseImageBlockAlt.
+ */
+export function pictureAlt(value: string): { alt: string; ratio: number } {
+  const written = (n: number) => (n > 0 && /^\d+\.\d{2}$/.test(n.toFixed(2)) ? Number(n.toFixed(2)) : null);
+  if (/^\d+\.\d+$/.test(value)) return { alt: '', ratio: written(Number(value)) ?? 1 };
+  const bar = value.lastIndexOf('|');
+  if (bar !== -1) {
+    const suffix = value.slice(bar + 1);
+    const ratio = /^\d+\.\d{2}$/.test(suffix) ? written(Number(suffix)) : null;
+    if (ratio !== null) return { alt: value.slice(0, bar), ratio };
+  }
+  return { alt: value, ratio: 1 };
+}
 
 // Pictures: the note's own files only, through the item's file route. Anything else is shown as
 // its description, so nothing outside loads.
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
-  const { assetBase } = (env ?? {}) as Env;
+  const { assetBase, widths } = (env ?? {}) as Env;
   const token = tokens[idx];
-  const alt = self.renderInlineAsText(token.children ?? [], options, env);
+  const { alt, ratio } = pictureAlt(self.renderInlineAsText(token.children ?? [], options, env));
   const id = NOTE_ASSET.exec(String(token.attrGet('src') ?? ''))?.[1];
   if (!id || !assetBase) return md.utils.escapeHtml(alt);
-  // On its own line, with the description (if any) as a caption under it. Spans, as the picture
-  // sits inside a paragraph.
+  // On its own line, with a caption under it: the title the formatted editor writes, else the
+  // description in the brackets. Spans, as the picture sits inside a paragraph.
+  const esc = md.utils.escapeHtml;
   const text = alt.trim();
-  const img = `<img src="${md.utils.escapeHtml(assetBase + 'asset/' + id)}" alt="${md.utils.escapeHtml(text)}" loading="lazy">`;
-  const caption = text ? `<span class="md-caption" aria-hidden="true">${md.utils.escapeHtml(text)}</span>` : '';
-  return `<span class="md-picture">${img}${caption}</span>`;
+  const caption = String(token.attrGet('title') ?? '').trim() || text;
+  // Sized as the editor shows it: a share of the picture fitted to the note (its own width, or
+  // the note's if narrower), so it scales with the pane.
+  const width = widths?.get(id);
+  const size =
+    ratio === 1 ? '' : width ? `min(${+(ratio * 100).toFixed(2)}%, ${Math.round(width * ratio)}px)` : `${+(ratio * 100).toFixed(2)}%`;
+  const img =
+    `<img src="${esc(assetBase + 'asset/' + id)}" alt="${esc(text)}" loading="lazy"` +
+    `${size ? ` style="width: ${size}"` : ''}>`;
+  const cap = caption ? `<span class="md-caption"${text === caption ? ' aria-hidden="true"' : ''}>${esc(caption)}</span>` : '';
+  return `<span class="md-picture">${img}${cap}</span>`;
 };
 
 // Links open in a new tab, as everywhere else on the site. A link to one of the note's own files
@@ -59,8 +85,8 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
  * A note as HTML. `assetBase` is where the item's files are served from (ending in "/"), for
  * example "/u/1/items/7/"; without it, pictures show as their description.
  */
-export function renderNote(note: string, { assetBase }: { assetBase?: string } = {}) {
-  return raw(md.render(note, { assetBase } satisfies Env));
+export function renderNote(note: string, { assetBase, widths }: Env = {}) {
+  return raw(md.render(note, { assetBase, widths } satisfies Env));
 }
 
 /**

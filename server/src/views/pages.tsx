@@ -452,6 +452,8 @@ type ClipViewProps = {
   archived: { count: number; bytes: number };
   view?: string;
   message?: string;
+  /** Pixel widths of the note's pictures, to size them as the editor did. */
+  pictureWidths?: Map<string, number>;
 };
 
 export function ItemPage(props: ClipViewProps) {
@@ -568,10 +570,11 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
           )}
           {!isClip && (
             <section class="card clip-card">
-              <div class="field note-field" data-editing={item.note ? undefined : ''}>
+              <div class="field note-field" data-editing={item.note ? undefined : ''} {...editorAttrs(assetBase, item.id)}>
                 <div class="clip-band">
                   <label for="item-note">Note</label>
                   <span class="spacer"></span>
+                  <NoteModeSwitch />
                   {item.note && (
                     <button type="button" class="quiet small note-edit">
                       <Icon name="pencil" />
@@ -579,7 +582,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                     </button>
                   )}
                 </div>
-                {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase })}</div>}
+                {item.note && <div class="note-view md long">{renderNote(item.note, { assetBase, widths: props.pictureWidths })}</div>}
                 <textarea id="item-note" name="note" rows={14} class="md-source">{item.note}</textarea>
                 <NoteTools />
               </div>
@@ -718,7 +721,7 @@ export function PrintToolbar(props: { itemId: number; current: 'readable' | 'sav
 }
 
 /** Readable export: the clip's details, then its text (a note's text for notes). Opens the print dialog. */
-export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null; assetBase: string }) {
+export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUrl: string | null; assetBase: string; pictureWidths?: Map<string, number> }) {
   const { item, folders, savedPageUrl } = props;
   const isClip = item.kind === 'clip';
   const paragraphs = (isClip ? item.text : '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
@@ -743,7 +746,7 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
               {isClip ? (
                 paragraphs.length ? paragraphs.map((p) => <p>{p}</p>) : <p class="print-empty">No text was saved with this clip.</p>
               ) : (
-                <div class="md">{renderNote(item.note, { assetBase: props.assetBase })}</div>
+                <div class="md">{renderNote(item.note, { assetBase: props.assetBase, widths: props.pictureWidths })}</div>
               )}
             </div>
           </main>
@@ -764,11 +767,32 @@ function NoteTools() {
       </button>
       <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="md-picture-file" hidden />
       <p class="hint md-hint">
-        Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…) · ⌘ or Ctrl + Enter saves
+        <span class="md-hint-source">Markdown works: **bold**, *italic*, # heading, - list, | table |, [link](https://…)</span>
+        <span class="md-hint-formatted">Type / for headings, lists, tables and pictures</span> · ⌘ or Ctrl + Enter saves
       </p>
+      <p class="hint md-error" role="status"></p>
     </div>
   );
 }
+
+/** Formatted (the editor) or Markdown (the source), while a note is edited. Shown once the
+ * editor has loaded (app.js). */
+function NoteModeSwitch() {
+  return (
+    <span class="view-switch md-mode" role="group" aria-label="Edit as">
+      <button type="button" data-md-mode="formatted">Formatted</button>
+      <button type="button" data-md-mode="markdown">Markdown</button>
+    </span>
+  );
+}
+
+/** What the note field needs to load the formatted editor (app.js) and show its pictures. */
+const editorAttrs = (assetBase: string | null, itemId: number | null) => ({
+  'data-editor-src': staticUrl('editor.js'),
+  'data-editor-css': staticUrl('editor.css'),
+  'data-item': itemId ?? undefined,
+  'data-asset-base': assetBase ?? undefined,
+});
 
 // --- new note --------------------------------------------------------------------------------
 
@@ -780,8 +804,13 @@ export function NewNotePage({ user, folders, folderIds, error }: { user: User; f
         <Flash error={error} />
         <form method="post" action="/notes" class="stack card" data-save-shortcut>
           <input name="title" placeholder="Title" class="title-input" aria-label="Title" required autofocus />
-          <textarea name="note" rows={14} class="md-source" placeholder="Write anything…" aria-label="Note text"></textarea>
-          <NoteTools />
+          <div class="field note-field new-note-field" data-editing="" {...editorAttrs(null, null)}>
+            <div class="md-mode-row">
+              <NoteModeSwitch />
+            </div>
+            <textarea name="note" rows={14} class="md-source" placeholder="Write anything…" aria-label="Note text"></textarea>
+            <NoteTools />
+          </div>
           <div class="row">
             <FolderPicker folders={folders} selected={folderIds} />
             <span class="spacer"></span>

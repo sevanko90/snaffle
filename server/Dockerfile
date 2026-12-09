@@ -36,7 +36,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
 COPY --from=build /app/server/dist server/dist
-COPY server/static server/static
+# static/ from the build stage: it includes the note editor bundle (editor.js, editor.css).
+COPY --from=build /app/server/static server/static
 COPY server/package.json server/
 RUN mkdir -p /data && chown node:node /data
 # Starts as root only to make the data folder usable (a NAS share, a volume created as root),

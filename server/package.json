@@ -5,13 +5,14 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=300 tsx watch --clear-screen=false --include 'static/*' src/index.ts",
-    "build": "tsc -p .",
+    "dev": "npm run build:editor && (esbuild web/editor.ts --bundle --format=esm --target=es2022 --outfile=static/editor.js --watch=forever --log-level=warning & CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=300 tsx watch --clear-screen=false --include 'static/*' src/index.ts)",
+    "build": "tsc -p . && npm run build:editor",
     "start": "node dist/index.js",
-    "typecheck": "tsc -p . --noEmit",
+    "typecheck": "tsc -p . --noEmit && tsc -p web",
     "user:create": "tsx src/cli.ts create-user",
     "user:password": "tsx src/cli.ts set-password",
-    "generate-key": "tsx src/cli.ts generate-key"
+    "generate-key": "tsx src/cli.ts generate-key",
+    "build:editor": "esbuild web/editor.ts --bundle --format=esm --minify --target=es2022 --outfile=static/editor.js --legal-comments=eof"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -23,8 +24,11 @@
     "tar": "^8.1.3"
   },
   "devDependencies": {
+    "@milkdown/crepe": "^7.25.0",
+    "@milkdown/kit": "^7.25.0",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   }
