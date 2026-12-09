@@ -150,6 +150,7 @@ webRoutes.get('/items/:id/print', (c) => {
       item={item}
       folders={itemFolders(item.id)}
       savedPageUrl={item.kind === 'clip' && item.page_file ? `/u/${c.var.user.id}/items/${item.id}/page?print` : null}
+      assetBase={`/u/${c.var.user.id}/items/${item.id}/`}
     />,
   );
 });
