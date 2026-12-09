@@ -57,10 +57,20 @@ someone controlling the running server, which must decrypt to search and display
   The policy allows only what was archived: nothing loads from the original site.
   `Referrer-Policy: no-referrer`.
 - The page is served at `/u/<user>/items/<clip>/page`, owner only, so its `asset/<id>` addresses
-  resolve to `/u/<user>/items/<clip>/asset/<id>`. That route is mounted before the sign-in check
-  and needs no cookie, because the sandboxed page (an opaque origin) can't send one: the
-  unguessable fingerprint is the credential, and it's served only for a file that clip uses.
-  The library's site icons and main pictures load from the same route.
+  resolve to `/u/<user>/items/<clip>/asset/<id>`. That route needs the owner's session and serves
+  only files linked to that item (a note's pictures use the same route).
+- Viewing: the page's frame (and the page itself, by its policy) is sandboxed with
+  `allow-same-origin` but **never** `allow-scripts`. Same-origin lets its file requests carry the
+  session cookie; with scripts off, nothing in the page can use that origin. Scripts and
+  same-origin together would let a frame act as the site (and remove its own sandbox), so the two
+  are never combined.
+- Export ("page as saved") runs one script, Snaffle's own, pinned by its hash, so it has no origin
+  and sends no cookie. Its files load through
+  `/u/<user>/items/<clip>/p/<expires>-<signature>/asset/<id>` (the page gets a `<base>` with that
+  path, so stylesheets' own relative addresses keep it): an HMAC of the item and expiry with the
+  owner's own link key, valid for **one hour**, for that item only. These addresses are the only
+  files served without a session, and the only ones sent with `Access-Control-Allow-Origin: *`
+  (the export's fonts are cross-origin).
 - Archived files are untrusted too (an SVG can contain scripts): served with their own sandbox
   policy and `nosniff`.
 - Pictures in notes are uploaded by the signed-in owner to `POST /assets` (same-origin check as
@@ -68,8 +78,6 @@ someone controlling the running server, which must decrypt to search and display
   not the browser's word. A note serves only the pictures its markdown names (linked on save), and
   the note's rendering only shows pictures from its own files. An upload that's never saved in a
   note is deleted after a day (swept on the next upload).
-- The "page as saved" export runs one script, Snaffle's own, pinned by its hash in the page's
-  policy; anything in the snapshot still can't run.
 
 ## Crawlers
 
