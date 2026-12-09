@@ -11,6 +11,7 @@ import { placeholder } from '@milkdown/crepe/feature/placeholder';
 import { table } from '@milkdown/crepe/feature/table';
 import { toolbar } from '@milkdown/crepe/feature/toolbar';
 import { uploadConfig } from '@milkdown/kit/plugin/upload';
+import { remarkPreserveEmptyLinePlugin } from '@milkdown/kit/preset/commonmark';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import './editor.css';
 
@@ -108,6 +109,10 @@ export async function mount(field: Field) {
       inlineUploadPlaceholderText: 'or paste or drop one here',
     });
 
+  // An empty line would be saved as a literal "<br />", which notes (no raw HTML) show as text.
+  // Without this, empty lines simply aren't kept, as in any markdown.
+  editor.editor.remove(remarkPreserveEmptyLinePlugin);
+
   // Pictures pasted or dropped into the text: uploaded, then placed as picture blocks (no
   // description: a file name isn't one).
   editor.editor.config((ctx) => {
@@ -135,6 +140,14 @@ export async function mount(field: Field) {
   await editor.create();
   field.snaffleEditor = editor;
   field.dataset.mode = 'formatted';
+
+  // The caption button shows the caption field: put the cursor in it, so typing goes there
+  // rather than replacing the (selected) picture.
+  host.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest?.('.milkdown-image-block .operation-item');
+    if (!button) return;
+    setTimeout(() => button.closest('.milkdown-image-block')?.querySelector<HTMLInputElement>('.caption-input')?.focus(), 0);
+  });
 
   // Saving always posts what the editor holds.
   field.closest('form')?.addEventListener(

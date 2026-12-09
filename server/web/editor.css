@@ -36,3 +36,12 @@
   --crepe-shadow-1: var(--shadow);
   --crepe-shadow-2: var(--shadow);
 }
+
+/* A picture's caption looks as it will when read: small, italic, centred, muted. */
+.md-editor .milkdown .milkdown-image-block .caption-input {
+  font-size: 0.8125rem;
+  font-style: italic;
+  font-weight: 400;
+  text-align: center;
+  color: var(--muted);
+}
