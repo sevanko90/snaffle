@@ -19,24 +19,34 @@ COPY package.json package-lock.json ./
 COPY server/package.json server/
 COPY extension/package.json extension/
 RUN npm ci -w server --omit=dev
-# The encrypted-SQLite module ships its C sources and a binary for every platform: keep only
-# this platform's (Alpine: musl), about 30 MB less.
-RUN cd node_modules/better-sqlite3-multiple-ciphers \
+# The bundle (dist/) holds every dependency but the encrypted-SQLite module, compiled C loaded at
+# run time. It ships its C sources and a binary for every platform: keep only this platform's
+# (Alpine: musl) and its JavaScript.
+RUN mkdir -p /out/node_modules \
+ && cd node_modules/better-sqlite3-multiple-ciphers \
  && keep="linuxmusl-$(node -p process.arch).node" \
  && test -f "prebuilds/$keep" \
  && find prebuilds -type f ! -name "$keep" -delete \
- && rm -rf deps src build binding.gyp
+ && rm -rf deps src build binding.gyp \
+ && cp -r . /out/node_modules/better-sqlite3-multiple-ciphers
 
-FROM node:26-alpine
-# npm, npx and corepack aren't used at run time (commands are "node dist/cli.js ..."): 18 MB.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# Node itself, without its debug symbols (about 20 MB less).
+FROM node:26-alpine AS node
+RUN apk add --no-cache binutils && strip /usr/local/bin/node
+
+# Plain Alpine and the node binary: no npm, npx, corepack or yarn (about 18 MB), which deleting
+# from the node image wouldn't remove (they'd stay in its layer). Same Alpine as node:26-alpine.
+FROM alpine:3.25
+RUN apk add --no-cache libstdc++ \
+ && addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 ENV NODE_ENV=production \
     PORT=8787 \
     DATA_DIR=/data
 WORKDIR /app
-COPY --from=deps /app/node_modules node_modules
+COPY --from=deps /out/node_modules node_modules
 COPY --from=build /app/server/dist server/dist
-# static/ from the build stage: it includes the note editor bundle (editor.js, editor.css).
+# static/ from the build stage: it includes the note editor bundle (editor.js, editor.css) and htmx.
 COPY --from=build /app/server/static server/static
 COPY server/package.json server/
 RUN mkdir -p /data && chown node:node /data

@@ -12,4 +12,5 @@ safari/SnaffleDev/
 e2e/report/
 e2e/results/
 server/static/editor.*
+server/static/htmx.min.js
 .scratch/

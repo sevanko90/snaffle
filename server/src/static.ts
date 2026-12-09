@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 
 // The website's few static files, loaded once at startup. Pages link to them with a fingerprint
 // of their content (?v=…), so browsers can cache them for good yet always fetch a changed file
 // straight after an upgrade.
 
 const staticDir = new URL('../static/', import.meta.url);
-const require = createRequire(import.meta.url);
 
 const read = (name: string) => fs.readFileSync(new URL(name, staticDir), 'utf8');
 const CSS = 'text/css; charset=utf-8';
@@ -23,7 +21,8 @@ export const STATIC: Record<string, { body: string; type: string; hash: string }
     // The formatted note editor (built from web/ by esbuild: npm run build:editor).
     'editor.js': { body: read('editor.js'), type: JS },
     'editor.css': { body: read('editor.css'), type: CSS },
-    'htmx.min.js': { body: fs.readFileSync(require.resolve('htmx.org/dist/htmx.min.js'), 'utf8'), type: JS },
+    // Copied from the htmx.org package by npm run build:static (so the image needs no node_modules for it).
+    'htmx.min.js': { body: read('htmx.min.js'), type: JS },
   }).map(([name, f]) => [name, { ...f, hash: createHash('sha256').update(f.body).digest('hex').slice(0, 10) }]),
 );
 

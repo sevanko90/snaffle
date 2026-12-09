@@ -6,6 +6,11 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). How to install, configure and upd
 ## Container
 
 - One image (`server/Dockerfile`, Node 26 on Alpine), one `/data` volume
+- The image is kept small: the server and its dependencies are bundled by esbuild
+  (`server/build-server.mjs`) into `dist/`, so only the encrypted-SQLite module (compiled C, this
+  platform's binary alone) is left in `node_modules`. pdf.js is built text-only (no canvas). The
+  final stage is plain Alpine with a stripped `node` binary copied in (no npm or yarn). htmx is
+  copied into `static/` at build (`npm run build:static`).
   (`deploy/compose.yaml`). Works on a NAS that runs containers, a VPS, a home server or a
   container hosting platform. Behind HTTPS (a reverse proxy, or the platform's) for passkeys
   and for the extension; plain HTTP works on a home network.
