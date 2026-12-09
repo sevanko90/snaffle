@@ -4,6 +4,7 @@ import path from 'node:path';
 import { userDir } from './config.ts';
 import { unwrapUserSecret, userKeys, type UserKeys } from './crypto.ts';
 import { db as accounts, migrate, openForUse, type DB } from './db.ts';
+import { sortPagesIntoFolders } from './pagefiles.ts';
 
 // Each user's clips, notes and folders live in their own encrypted database, with their saved
 // pages and archived files beside it in userdata/<id>/. A request runs "as" one user (see
@@ -194,6 +195,8 @@ export function userData(userId: number): UserData {
   };
   fs.mkdirSync(data.pagesDir, { recursive: true });
   fs.mkdirSync(data.assetsDir, { recursive: true });
+  const moved = sortPagesIntoFolders(dir);
+  if (moved) console.log(`User ${userId}'s data: moved ${moved} saved pages into subfolders.`);
   data.db = openForUse(userDbPath(userId), keys.dbKey);
   migrate(data.db, MIGRATIONS, `User ${userId}'s data`);
   openData.set(userId, data);
