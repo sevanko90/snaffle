@@ -359,7 +359,10 @@ html:not(.js) .chip-x { display: none; }
 .note-callout textarea { font-size: 0.94rem; }
 .js .clip-head-form:not(.dirty) .save-row { display: none; }
 .save-row { display: flex; justify-content: flex-end; gap: 8px; }
-.clip-card { padding: 0; overflow: hidden; }
+.clip-card { padding: 0; }
+/* Clip only the saved page (its frame's corners): the note editor's menus must reach past the card. */
+.clip-card.snapshot { overflow: hidden; }
+.clip-card > .clip-band:first-child { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
 .clip-band { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; background: var(--band);
   border-bottom: 1px solid var(--line); font-size: 0.875rem; }
 .clip-band h2, .clip-band label { margin: 0; font-size: 0.94rem; font-weight: 650; color: var(--ink); }

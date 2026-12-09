@@ -18,7 +18,7 @@
   --crepe-color-surface-low: var(--band);
   --crepe-color-on-surface: var(--ink);
   --crepe-color-on-surface-variant: var(--muted);
-  --crepe-color-outline: var(--control-line);
+  --crepe-color-outline: var(--muted);  /* icons, not just lines */
   --crepe-color-primary: var(--accent);
   --crepe-color-secondary: var(--accent-soft);
   --crepe-color-on-secondary: var(--accent-soft-ink);
@@ -68,3 +68,28 @@
 .md-editor .milkdown .milkdown-list-item-block li .label-wrapper svg { fill: var(--ink); }
 .md-editor .milkdown .ProseMirror :is(td, th) { border: 1px solid var(--line); }
 .md-editor .milkdown .ProseMirror th { background: var(--band); font-weight: 650; }
+
+/* Menus sized like Snaffle's own (folder picker, popovers): 13px text, 28px buttons, 18px icons. */
+.md-editor .milkdown .milkdown-toolbar { border: 1px solid var(--line); border-radius: var(--radius); padding: 2px; }
+.md-editor .milkdown .milkdown-toolbar .toolbar-item { width: 28px; height: 28px; min-height: 0; margin: 0; padding: 5px; color: var(--ink);
+  border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; }  /* not Snaffle's button look */
+.md-editor .milkdown .milkdown-toolbar .toolbar-item:hover { background: var(--hover); }
+.md-editor .milkdown .milkdown-toolbar .toolbar-item svg { width: 18px; height: 18px; color: var(--ink); fill: var(--ink); }
+.md-editor .milkdown .milkdown-toolbar .toolbar-item.active svg { color: var(--accent); fill: var(--accent); }
+.md-editor .milkdown .milkdown-toolbar .divider { height: 18px; margin: 5px 4px; }
+
+.md-editor .milkdown .milkdown-block-handle .operation-item { width: 24px; height: 24px; padding: 3px; }
+.md-editor .milkdown .milkdown-block-handle .operation-item svg { width: 18px; height: 18px; }
+
+.md-editor .milkdown .milkdown-slash-menu { border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; }
+.md-editor .milkdown .milkdown-slash-menu .tab-group { padding: 4px 4px 0; }
+.md-editor .milkdown .milkdown-slash-menu .tab-group ul { padding: 0 0 4px; gap: 2px; }
+.md-editor .milkdown .milkdown-slash-menu .tab-group ul li { padding: 3px 8px; font-size: 13px; font-weight: 500; line-height: 18px; border-radius: 999px; color: var(--muted); }
+.md-editor .milkdown .milkdown-slash-menu .tab-group ul li.selected { color: var(--accent-soft-ink); }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups { padding: 0 4px 4px; max-height: 280px; }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group h6 { padding: 8px 8px 4px; font-size: 11px; line-height: 14px; letter-spacing: 0.04em; }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group li { min-width: 180px; gap: 10px; padding: 5px 8px; border-radius: 6px; }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group li svg { width: 18px; height: 18px; color: var(--muted); fill: var(--muted); }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group li > span { font-size: 13px; font-weight: 400; line-height: 18px; }
+.md-editor .milkdown .milkdown-slash-menu .menu-groups .menu-group + .menu-group::before { margin: 4px 8px; }
+.md-editor .milkdown .milkdown-slash-menu ul { margin: 0; padding-left: 0; }
