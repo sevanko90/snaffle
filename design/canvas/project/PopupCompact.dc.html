@@ -18,7 +18,7 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 .scroll{scrollbar-width:thin;scrollbar-color:{{c.control}} transparent}
 </style>
 </helmet>
-<div class="pc" style="width:960px;height:740px;box-sizing:border-box;padding:28px 40px;background:{{c.canvas}};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:{{c.ink}};display:flex;flex-direction:column;gap:20px">
+<div class="pc" style="width:960px;height:1500px;box-sizing:border-box;padding:28px 40px;background:{{c.canvas}};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:{{c.ink}};display:flex;flex-direction:column;gap:20px">
 
 <div style="display:flex;flex-direction:column;gap:2px">
 <h1 style="margin:0;font:700 22px/1.3 system-ui;color:{{c.ink}}">Extension popup: compact, with one folder field (built)</h1>
@@ -96,9 +96,50 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 </div>
 
 </div>
+
+<div style="display:flex;gap:56px;align-items:flex-start">
+<div style="width:380px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px;min-height:40px"><p style="margin:0;font:600 14px system-ui;color:{{c.ink}}">Already clipped</p><p style="margin:0;font-size:13px;color:{{c.muted}}">A band above the form: how many times, the latest date and its folders, and Open.</p></div>
+<div style="width:380px;box-sizing:border-box;padding:12px;background:{{c.bg}};border-radius:10px;border:1px solid {{c.line}};display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.4">
+<div style="margin:-12px -12px 0;padding:8px 12px;background:{{c.band}};border-bottom:1px solid {{c.line}};border-radius:10px 10px 0 0;font-size:12px;line-height:1.6;color:{{c.inkSoft}};display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="color:{{c.accent}};display:inline-flex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Clipped 3 times, last on 4 Dec 2026 in</span><span style="display:inline-flex;align-items:center;gap:5px;font-weight:600"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:5px;background:{{t.purple.bg}};color:{{t.purple.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Reading list</span><span style="flex:1"></span><a href="#" style="font-weight:600">Open</a></div>
+<div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid {{c.line}}">
+<span style="display:inline-flex;align-items:center;gap:8px;font:700 15px system-ui"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:4px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</span>
+<span style="flex:1"></span><span style="font-size:12px;color:{{c.muted}}">To</span>
+<span style="height:26px;box-sizing:border-box;padding:0 8px;border-radius:6px;border:1px solid {{c.control}};display:inline-flex;align-items:center;font:500 12px system-ui">localhost:8787</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;color:{{c.muted}}">news.example.com</span>
+<input aria-label="Title (How sleep sh)" value="How sleep shapes memory, and what helps" style="height:30px;box-sizing:border-box;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:0 9px;font:400 13px system-ui"></div>
+<textarea aria-label="Note (How sleep sh)" placeholder="Why you're clipping this (optional)" style="border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};height:104px;box-sizing:border-box;padding:6px 9px;font:400 13px/1.4 system-ui;resize:none"></textarea>
+<div style="min-height:30px;box-sizing:border-box;padding:2px 4px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 3px;border-radius:999px;border:1px solid {{c.control}};font-size:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:5px;background:{{t.purple.bg}};color:{{t.purple.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Reading list</span><span style="flex:1;padding:0 4px;color:{{c.muted}}">Find or make another…</span></div>
+<button type="button" style="height:32px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui">Clip again</button>
+<p style="margin:0;text-align:center;font-size:12px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
+</div>
+</div>
+<div style="width:380px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px;min-height:40px"><p style="margin:0;font:600 14px system-ui;color:{{c.ink}}">While clipping</p><p style="margin:0;font-size:13px;color:{{c.muted}}">The button greys out and progress shows under it; the band hides. Closing the popup doesn't stop the clip.</p></div>
+<div style="width:380px;box-sizing:border-box;padding:12px;background:{{c.bg}};border-radius:10px;border:1px solid {{c.line}};display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.4">
+<div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid {{c.line}}">
+<span style="display:inline-flex;align-items:center;gap:8px;font:700 15px system-ui"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:4px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</span>
+<span style="flex:1"></span><span style="font-size:12px;color:{{c.muted}}">To</span>
+<span style="height:26px;box-sizing:border-box;padding:0 8px;border-radius:6px;border:1px solid {{c.control}};display:inline-flex;align-items:center;font:500 12px system-ui">localhost:8787</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;color:{{c.muted}}">news.example.com</span>
+<input aria-label="Title (How sleep sh)" value="How sleep shapes memory, and what helps" style="height:30px;box-sizing:border-box;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:0 9px;font:400 13px system-ui"></div>
+<textarea aria-label="Note (How sleep sh)" placeholder="Why you're clipping this (optional)" style="border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};height:104px;box-sizing:border-box;padding:6px 9px;font:400 13px/1.4 system-ui;resize:none">For the sleep chapter</textarea>
+<div style="min-height:30px;box-sizing:border-box;padding:2px 4px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 3px;border-radius:999px;border:1px solid {{c.control}};font-size:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:5px;background:{{t.purple.bg}};color:{{t.purple.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Reading list</span><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 3px;border-radius:999px;border:1px solid {{c.control}};font-size:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:5px;background:{{t.green.bg}};color:{{t.green.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Health</span><span style="flex:1;padding:0 4px;color:{{c.muted}}">Find or make another…</span></div>
+<button type="button" disabled style="height:32px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui;opacity:0.55">Clip page</button>
+<p style="margin:0;text-align:center;font-size:12px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-variant-numeric:tabular-nums">Saving files: 18 of 42 · 2.4 MB</p>
+<div style="height:8px;border-radius:4px;background:{{c.line}};overflow:hidden"><div style="width:43%;height:100%;background:{{c.accent}}"></div></div>
+<p style="margin:2px 0 0;font-size:12px;color:{{c.muted}};text-align:center">Closing this is fine: the clip carries on (leaving out any files over 5 MB) and the icon shows ✓ when it's saved.</p>
+</div>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":960,"height":740}}'>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":960,"height":1500}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -108,10 +149,10 @@ class Component extends DCLogic {
     const dark = this.props.dark ?? true;
     const c = dark ? {
       canvas: '#101214', bg: '#16181b', surface: '#1f2226', ink: '#e8e6e1', inkSoft: '#c9c7c2', muted: '#a3a7ae',
-      line: '#33373d', control: '#3b3f45', accent: '#cf9fd2', accentInk: '#1f0f21', accentSoft: '#3a2a3b', accentSoftInk: '#ecd6ed', hover: '#2a2d32'
+      line: '#33373d', control: '#3b3f45', accent: '#cf9fd2', accentInk: '#1f0f21', accentSoft: '#3a2a3b', accentSoftInk: '#ecd6ed', hover: '#2a2d32', band: '#1a1c20'
     } : {
       canvas: '#ffffff', bg: '#f7f5f0', surface: '#ffffff', ink: '#1f2328', inkSoft: '#3d4147', muted: '#5c6066',
-      line: '#e3dfd6', control: '#d9d4c8', accent: '#6b3a6e', accentInk: '#ffffff', accentSoft: '#efe4f0', accentSoftInk: '#532b56', hover: '#e7e3da'
+      line: '#e3dfd6', control: '#d9d4c8', accent: '#6b3a6e', accentInk: '#ffffff', accentSoft: '#efe4f0', accentSoftInk: '#532b56', hover: '#e7e3da', band: '#efece4'
     };
     const tones = {
       blue: ['#dce5fd', '#2446a8'], green: ['#dcefd9', '#2c6124'], pink: ['#f8d3f0', '#9c1a78'],

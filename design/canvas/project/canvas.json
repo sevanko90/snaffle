@@ -105,15 +105,7 @@
       "h": 820,
       "title": "Options: servers",
       "w": 920,
-      "x": 1360,
-      "y": 840
-    },
-    "Popup.dc.html": {
-      "h": 720,
-      "is_interactive": true,
-      "title": "Popup: clip (light, dark, while clipping)",
-      "w": 1320,
-      "x": 1360,
+      "x": 2380,
       "y": 0
     },
     "ScrollLayout.dc.html": {
@@ -151,11 +143,11 @@
       "y": 1840
     },
     "PopupCompact.dc.html": {
-      "h": 740,
+      "h": 1500,
       "is_interactive": true,
-      "title": "Popup: compact, one folder field (built)",
+      "title": "Popup: compact, one folder field, already clipped, while clipping (built)",
       "w": 960,
-      "x": 2760,
+      "x": 1360,
       "y": 0
     }
   },
@@ -170,7 +162,6 @@
   "notes": {},
   "order": [
     "Main.dc.html",
-    "Popup.dc.html",
     "PopupCompact.dc.html",
     "Options.dc.html",
     "WebLibrary.dc.html",

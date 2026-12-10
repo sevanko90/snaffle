@@ -65,8 +65,7 @@ the design never shows something the app no longer has.
 | Artboard | Shows |
 |---|---|
 | `Main.dc.html` | The design system: tokens, type, buttons, fields, tiles, icons |
-| `Popup.dc.html` | Extension popup: light, dark, while clipping (older sizes and folder dropdown; see PopupCompact) |
-| `PopupCompact.dc.html` | Extension popup, compact (built): 13 px type, the folder field with suggestions, beside the old popup |
+| `PopupCompact.dc.html` | Extension popup, compact (built): 13 px type, the folder field with suggestions, the already-clipped band and progress while clipping |
 | `Options.dc.html` | Extension settings: servers |
 | `WebLibrary.dc.html` | Website library: sidebar, folders, new folder popover (its list is older; see below) |
 | `LibraryOptionD.dc.html` | Website library list and search results: rows, pages, selection bar, phone |
