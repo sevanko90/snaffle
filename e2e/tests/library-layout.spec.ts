@@ -143,3 +143,42 @@ test('the sidebar can shrink to folder icons for a wider list, and stays that wa
   expect(await width('.sidebar')).toBe(220);
   await expect(page.locator('.folders-nav .name').first()).toBeVisible();
 });
+
+test('with the pane open in a narrow window, the folder icons still open out and have a +', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const folder = await folderOfClips(request, 'Narrow', 2);
+  await signIn(page);
+  await page.evaluate(() => {
+    localStorage.removeItem('snaffle:sidebar');
+    localStorage.setItem('snaffle:reading-pane', '1');
+  });
+  await page.goto(`${SERVER_URL}/?folder=${folder}`);
+  const width = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().width);
+  await expect(page.locator('#pane .item-page')).toBeVisible();
+
+  // Icons by default, with the button and a + for a new folder.
+  expect(await width('.sidebar')).toBe(52);
+  await expect(page.locator('.rail-toggle')).toBeVisible();
+  await expect(page.locator('.rail-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.new-folder > summary')).toBeVisible();
+  expect(await width('.new-folder > summary')).toBe(38);
+  await page.click('.new-folder > summary');
+  await expect(page.locator('.new-folder form')).toBeVisible();
+  await page.click('.new-folder > summary');
+
+  // Opened out: names show, the list and pane make room.
+  await page.click('.rail-toggle');
+  expect(await width('.sidebar')).toBe(220);
+  await expect(page.locator('.folders-nav .name').first()).toBeVisible();
+  const [list, pane] = await Promise.all([page.locator('#results .item-list').boundingBox(), page.locator('#pane').boundingBox()]);
+  expect(list!.width).toBeGreaterThanOrEqual(320);
+  expect(pane!.x + pane!.width).toBeLessThanOrEqual(1280);
+  await page.screenshot({ path: test.info().outputPath('narrow-open.png') });
+
+  // Not remembered: closing the pane goes back to the usual choice (names), and reopening it to icons.
+  expect(await page.evaluate(() => localStorage.getItem('snaffle:sidebar'))).toBeNull();
+  await page.click('.pane-toggle');
+  expect(await width('.sidebar')).toBe(220);
+  await page.click('.pane-toggle');
+  expect(await width('.sidebar')).toBe(52);
+});

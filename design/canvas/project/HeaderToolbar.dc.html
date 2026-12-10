@@ -19,13 +19,16 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 .scroll{scrollbar-width:thin;scrollbar-color:{{c.control}} transparent}
 .rail .nm,.rail .cnt,.rail .hd,.rail .kb,.rail .nf,.rail-on .bn{display:none!important}
 .rail .frow a,.rail > a{justify-content:center;padding:0 7px!important}
+.nfi{display:none!important}
+.rail .nfi{display:inline-flex!important}
+.nfi:hover{background:{{c.hover}}}
 </style>
 </helmet>
 <div style="width:1960px;height:1000px;box-sizing:border-box;padding:20px;background:{{c.canvas}};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;color:{{c.ink}}">
 <div style="height:60px;display:flex;align-items:flex-start;gap:24px">
 <div style="flex:1;min-width:0">
 <h2 style="margin:0;font:700 22px/1.3 system-ui;color:{{c.ink}}">Library controls in the top bar (built)</h2>
-<p style="margin:2px 0 0;font-size:15px;color:{{c.muted}}">Folder heading, search and Reading pane move up beside the logo; the list gets their height. The bar is as wide as the page: the logo lines up with the folders, New note with the right edge of the list or pane. Try: pick a folder, toggle the pane, shrink the folders to icons (the button under New folder…), change the window width.</p>
+<p style="margin:2px 0 0;font-size:15px;color:{{c.muted}}">Folder heading, search and Reading pane move up beside the logo; the list gets their height. The bar is as wide as the page: the logo lines up with the folders, New note with the right edge of the list or pane. Try: pick a folder, toggle the pane, shrink the folders to icons (the button under New folder…), change the window width. Under 1400 px with the pane open the folders start as icons, but the button still opens them out (the list and pane make room), and the icons end with a + for a new folder.</p>
 </div>
 <div role="group" aria-label="Window width" style="flex:none;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:{{c.hover}};margin-top:4px">
 <sc-for list="{{widths}}" as="w" hint-placeholder-count="3">
@@ -83,6 +86,7 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 </div>
 </sc-for>
 <div class="nf" style="margin-top:10px;height:38px;box-sizing:border-box;border:1px dashed {{c.control}};border-radius:6px;display:flex;align-items:center;padding:0 10px;color:{{c.muted}};font-size:14px">New folder…</div>
+<button type="button" class="nfi" aria-label="New folder" title="New folder" style="flex:none;align-self:center;margin-top:10px;width:38px;height:38px;box-sizing:border-box;padding:0;border:1px dashed {{c.control}};border-radius:6px;background:transparent;color:{{c.muted}};align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
 <button type="button" onClick="{{toggleRail}}" aria-pressed="{{rail}}" aria-label="Folders as icons" title="{{railTitle}}" style="flex:none;align-self:{{railAlign}};margin-top:8px;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;color:{{c.muted}};display:inline-flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="{{railArrow}}"/></svg></button>
 </aside>
 
@@ -202,7 +206,7 @@ a{color:{{c.accent}};text-decoration:none}a:hover{text-decoration:underline}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { menu: null, edit: null, eCol: 0, eIc: 0, paneOn: true, page: 1, sel: 0, folder: 'Kitchen refit', width: 1440, rail: false };
+    this.state = { menu: null, edit: null, eCol: 0, eIc: 0, paneOn: true, page: 1, sel: 0, folder: 'Kitchen refit', width: 1440, rail: false, narrowOpen: false };
   }
   renderVals() {
     const dark = this.props.dark ?? true;
@@ -325,6 +329,8 @@ class Component extends DCLogic {
     const navOn = (on) => ({ bg: on ? c.accentSoft : 'transparent', ink: on ? c.accentSoftInk : c.ink, weight: on ? 600 : 400, count: on ? c.accentSoftInk : c.muted });
     const allN = navOn(folder === null), unN = navOn(folder === '');
     const { width } = this.state;
+    const narrowPane = this.state.paneOn && width < 1400;
+    const rail = narrowPane ? !this.state.narrowOpen : this.state.rail;
     const { eCol, eIc } = this.state;
     const ck = ['amber', 'red', 'pink', 'purple', 'blue', 'teal', 'green', 'grey'];
     const tp = (k) => { const [a, b] = tones[k]; return dark ? { bg: b, fg: a } : { bg: a, fg: b }; };
@@ -346,14 +352,16 @@ class Component extends DCLogic {
       allBg: allN.bg, allInk: allN.ink, allWeight: allN.weight, allCount: allN.count,
       unBg: unN.bg, unInk: unN.ink, unWeight: unN.weight, unCount: unN.count,
       frameW: width + 'px',
-      rail: this.state.rail,
-      sideW: this.state.rail ? '52px' : '210px',
-      asideCls: this.state.rail ? 'rail' : '',
-      railCls: this.state.rail ? 'rail-on' : '',
-      railAlign: this.state.rail ? 'center' : 'flex-start',
-      railTitle: this.state.rail ? 'Show folder names' : 'Folders as icons',
-      railArrow: this.state.rail ? 'm14 9 3 3-3 3' : 'm16 15-3-3 3-3',
-      toggleRail: () => this.setState({ rail: !this.state.rail }),
+      rail,
+      sideW: rail ? '52px' : '210px',
+      asideCls: rail ? 'rail' : '',
+      railCls: rail ? 'rail-on' : '',
+      railAlign: rail ? 'center' : 'flex-start',
+      railTitle: rail ? 'Show folder names' : 'Folders as icons',
+      railArrow: rail ? 'm14 9 3 3-3 3' : 'm16 15-3-3 3-3',
+      // Under 1400 px with the pane open, the folders start as icons; the button opens them out
+      // for this width (the list and pane narrow), and closing the pane goes back to the choice.
+      toggleRail: () => narrowPane ? this.setState({ narrowOpen: !this.state.narrowOpen }) : this.setState({ rail: !this.state.rail }),
       widths: [1280, 1440, 1920].map((w) => ({ label: w + ' px', on: w === width, go: () => this.setState({ width: w }),
         bg: w === width ? c.surface : 'transparent', ink: w === width ? c.ink : c.muted, weight: w === width ? 600 : 400 })),
       paneOn,
