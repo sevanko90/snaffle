@@ -2,6 +2,55 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.5.0 (10 December 2026)
+Tag `server-v0.5.0`.
+
+A smaller image, a fix for the library in narrower windows, and folder suggestions for the new popup. Goes with **Extension 0.5.0** (for suggestions; older extensions from 0.3.3 still work).
+
+**Read "Before you update"**: this release removes an old database column that Server 0.4.0 still uses, so going back to 0.4.0 or earlier means restoring a backup.
+
+### New
+- **Folder suggestions for the extension.** The folder list the extension reads now says how many clips each folder has, when something last went into it and how many of a site's clips are in it, so Extension 0.5.0 can suggest folders as you clip.
+
+### Fixes
+- **Narrower windows with the reading pane open** (1100 to 1399 px wide): the folders start as icons as before, but the button under them opens them out again (the list and pane make room), and the icons end with a **+** for a new folder.
+
+### Changes
+- **A smaller image**: about 207 MB instead of 381 MB. Nothing to do.
+
+### Database
+User schema 10 and 11 remove leftovers: the old `themes` table and the `theme_id` and `folder_id` columns of items (folders have been their own list since Server 0.3.0). Each user's data is updated the first time it's used.
+
+### Before you update
+Server 0.4.0 and earlier still write `folder_id`, so they can't run on data this release has updated. To be able to go back, download a backup first (**Admin → Download backup**); restoring it on the older server is the way back.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.5.0` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+Passkeys still need HTTPS (or `localhost`); passwords work over HTTP.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.4.0...server-v0.5.0
+
+## Extension 0.5.0 (10 December 2026)
+Tag `extension-v0.5.0`.
+
+A more compact popup, with one field for folders.
+
+### New
+- **One folder field.** The folders you've chosen sit in the field as chips. Type to find a folder, or type a new name and press Enter to make it (**New folder: name**). The list opens above the field: latest used first, ↑/↓ and Enter to pick, Backspace to take the last one off, Escape to close.
+- **Suggested folders** under the field: the folders you've used most for this site, then the latest used, one click each. Needs Server 0.5.0.
+
+### Changes
+- **Smaller, tighter popup**: 13 px title and note (the title is no longer bold), smaller fields and button. The note keeps its height, so more of it shows, and it can no longer be resized.
+
+### Needs
+Server 0.5.0 for suggestions (older servers: no suggestions). Everything else: Server 0.2.3 or later, 0.3.0 for several folders, 0.4.0 for PDF tabs.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.4.3...extension-v0.5.0
+
 ## Server 0.4.0 (9 December 2026)
 Tag `server-v0.4.0`.
 
