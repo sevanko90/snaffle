@@ -9,7 +9,7 @@ import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
 import { createClip, findClipsOfUrl, getItem, type MissingAsset, type UploadedAsset } from '../store/items.ts';
 import { setPdfText } from '../store/assets.ts';
 import { isPdf, pdfText } from '../pdftext.ts';
-import { createFolder, listFolders } from '../store/folders.ts';
+import { createFolder, folderUsage, listFolders } from '../store/folders.ts';
 import { parseFolderId } from './helpers.ts';
 import { cleanUrl } from '../urlkey.ts';
 
@@ -53,7 +53,21 @@ apiRoutes.post('/auth/logout', (c) => {
   return c.json({ ok: true });
 });
 
-apiRoutes.get('/folders', (c) => c.json(listFolders().map((t) => ({ id: t.id, name: t.name, color: t.color, icon: t.icon }))));
+// count, lastUsed (unix seconds, or null) and, with ?site=<host>, siteClips: for the popup's
+// suggestions (Server 0.5.0; older extensions ignore them).
+apiRoutes.get('/folders', (c) => {
+  const site = c.req.query('site')?.toLowerCase().replace(/^www\./, '') || undefined;
+  const usage = folderUsage(site);
+  return c.json(
+    listFolders().map((t) => {
+      const u = usage.get(t.id);
+      return {
+        id: t.id, name: t.name, color: t.color, icon: t.icon, count: t.item_count, lastUsed: u?.lastUsed ?? null,
+        ...(site ? { siteClips: u?.siteClips ?? 0 } : {}),
+      };
+    }),
+  );
+});
 
 apiRoutes.post('/folders', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;

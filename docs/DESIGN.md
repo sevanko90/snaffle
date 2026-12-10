@@ -17,7 +17,7 @@ One look for the website and the browser extension. The code is the design syste
 | Export (print / Save as PDF): clip details header, readable text | `server/static/print.css` (always light; also used inside the saved page's shadow root) |
 | Website components: `Icon`, `Logo`, `Tile`, `FolderChip`, `FolderSelect`, `FolderPicker`, `LookPicker`, `ItemRow` | `server/src/views/components.tsx` |
 | Website behaviour: folder dropdown, Choose folders, look picker, popovers | `server/static/app.js` |
-| Extension Choose folders | `extension/utils/folderPicker.ts` (same behaviour as app.js: keep the two in step) |
+| Extension folder field (chips in the field, type to find or make one, suggestions) | `extension/utils/folderField.ts` |
 | Icons (Lucide), folder colours | `server/src/shared/icons.ts` |
 
 ## Rules for new UI
@@ -34,12 +34,16 @@ One look for the website and the browser extension. The code is the design syste
 - **Icons** come from `icons.ts`, always beside a text label, in the current text colour (folder
   tiles aside). Icon-only buttons need an `aria-label`.
 - **Spacing and shape:** gaps of 4, 6, 8, 10, 14, 20 px; radii `--radius-sm` (4), `--radius`
-  (6, fields and buttons), `--radius-lg` (12), pills 999px. Fields and buttons are `--control-h` tall: 40 px, 36 px in
+  (6, fields and buttons), `--radius-lg` (12), pills 999px. Fields and buttons are `--control-h` tall: 40 px, 30 px in
   the extension popup (set on `body.popup`). Popup 380 px wide, 12 px padding and
-  12 px between controls. Field and button borders `--control-line`; card borders `--line`.
+  10 px between controls; the popup's type is 13 px (12 px small text, 15 px brand), fields 30 px,
+  the Clip button 32 px, and the note a fixed 104 px that can't be resized. Field and button
+  borders `--control-line`; card borders `--line`.
+- **Whole pixels only** for font sizes: half sizes (13.5 px) render unevenly on some screens.
 - **Accessible as built:** real `button`, `a href`, `label` + `input`. Text at least 4.5:1 against
   its background in both light and dark. Focus ring: 2 px accent, 2 px offset (set globally).
-- **Words:** plain and short. It's a *folder* (not tag or theme), a *clip* or a *note*.
+- **Words:** plain and short. It's a *folder* (not tag or theme), a *clip* or a *note*. Text the
+  person typed goes after a colon, not in quotes: "New folder: Garage".
 
 ## Working with the design
 
@@ -61,7 +65,8 @@ the design never shows something the app no longer has.
 | Artboard | Shows |
 |---|---|
 | `Main.dc.html` | The design system: tokens, type, buttons, fields, tiles, icons |
-| `Popup.dc.html` | Extension popup: light, dark, while clipping |
+| `Popup.dc.html` | Extension popup: light, dark, while clipping (older sizes and folder dropdown; see PopupCompact) |
+| `PopupCompact.dc.html` | Extension popup, compact (built): 13 px type, the folder field with suggestions, beside the old popup |
 | `Options.dc.html` | Extension settings: servers |
 | `WebLibrary.dc.html` | Website library: sidebar, folders, new folder popover (its list is older; see below) |
 | `LibraryOptionD.dc.html` | Website library list and search results: rows, pages, selection bar, phone |
