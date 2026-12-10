@@ -20,8 +20,8 @@ Opened from the toolbar button or Alt+Shift+S.
 - **Note**: a fixed height (not resizable).
 - **Folder field** (`utils/folderField.ts`): the chosen folders are chips inside it. Focusing it
   opens a list upwards over the note (only as tall as the room above, since a popup can't grow
-  upwards): folders latest used first, then a pinned "New folder…" row. Typing filters the list;
-  a name no folder has offers "New folder: name", first and highlighted when nothing matches.
+  upwards), in whole rows: folders latest used first. Typing filters the list; a name no folder
+  has adds a pinned "New folder: name" row, highlighted when nothing else matches.
   Clicking a row adds or takes off that folder and keeps the list open; ↑/↓ and Enter do the
   same from the keyboard; Backspace in the empty field takes off the last chip; Escape closes
   the list; × on a chip takes it off. **Suggested**, under the field: up to 4 folders, those with
