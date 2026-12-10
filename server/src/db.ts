@@ -77,23 +77,41 @@ const MIGRATIONS: string[] = [
   `,
 ];
 
+/**
+ * A migration: SQL, run in one transaction. `editsSchema` is for one that edits a table's stored
+ * definition (PRAGMA writable_schema, and schema_version so SQLite reads it again), which
+ * defensive mode otherwise refuses: it is lifted for that migration alone, and the database's
+ * integrity is checked before it commits.
+ */
+export type Migration = string | { editsSchema: true; run: (db: DB) => void };
+
 /** Brings a database up to date. `name` labels it in the log (left out for in-memory ones). */
-export function migrate(db: DB, migrations: string[], name?: string) {
+export function migrate(db: DB, migrations: readonly Migration[], name?: string) {
   const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
   if (version > migrations.length && name) {
     // Fine under the additive rule above (an older release running on newer data); noted in case not.
     log.warn(`${name} is at schema ${version}, newer than this release (${migrations.length}). Carrying on: newer changes are additive.`);
   }
   for (let i = version; i < migrations.length; i++) {
+    const migration = migrations[i]!;
+    const editsSchema = typeof migration !== 'string';
+    if (editsSchema) db.unsafeMode(true);
     db.exec('BEGIN');
     try {
-      db.exec(migrations[i]!);
+      if (editsSchema) migration.run(db);
+      else db.exec(migration);
+      if (editsSchema) {
+        const check = db.prepare('PRAGMA integrity_check').pluck().all();
+        if (check.join() !== 'ok') throw new Error(`Integrity check failed: ${check.join('; ')}`);
+      }
       db.exec(`PRAGMA user_version = ${i + 1}`);
       db.exec('COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');
       if (name) log.error(`${name}: update to schema ${i + 1} failed; left at schema ${i}, unchanged.`, err);
       throw err;
+    } finally {
+      if (editsSchema) db.unsafeMode(false);
     }
     // Creating a new database isn't news; updating an existing one is.
     if (name && version > 0) log.info(`${name}: updated to schema ${i + 1}.`);
