@@ -5,10 +5,10 @@ Snaffle's server and browser extension are released separately, with their own v
 ## Server 0.5.1 (10 December 2026)
 Tag `server-v0.5.1`.
 
-Fixes the server not starting after updating to 0.5.0.
+Fixes the server not starting after updating to 0.5.0 on Intel and AMD machines (including Synology models with Intel CPUs).
 
 ### Fixes
-- **0.5.0 didn't start**, failing with `Error loading shared library libatomic.so.1`. The smaller image left out a system library node needs. The image build now starts node on each platform (Intel and ARM) before publishing, so this can't ship again.
+- **0.5.0 didn't start on Intel and AMD**, failing with `Error loading shared library libatomic.so.1`. The smaller image left out a system library node needs there; ARM servers weren't affected. The image build now starts node on each platform before publishing, so this can't ship again.
 
 ### Before you update
 Nothing new. If 0.5.0 never started on your server, your data wasn't changed, and the 0.5.0 notes still apply: download a backup first if you might go back to 0.4.0.
