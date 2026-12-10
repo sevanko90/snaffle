@@ -115,7 +115,6 @@ test('typing finds a folder (Enter adds it) or names a new one (Enter makes it)'
   await popup.fill('#ff-input', fresh);
   const lead = popup.locator('.ff-pinned > .ff-new');
   await expect(lead).toHaveText(new RegExp(`^New folder: ${fresh}Enter$`));
-  await expect(popup.locator('.ff-footer')).toHaveText('Enter makes it');
   await popup.screenshot({ path: test.info().outputPath('new-folder.png') });
   await popup.press('#ff-input', 'Enter');
   await expect(popup.locator('#ff-field')).toContainText(fresh);
@@ -134,8 +133,13 @@ test('in a short popup the folder list fits above the field', async ({ extContex
   const list = popup.locator('.ff-list');
   await expect(list).toBeVisible();
   expect(await list.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  // Whole rows only: the last one shown isn't cut off.
+  const box = await popup.locator('.ff-rows').evaluate((el) => ({ height: el.clientHeight, row: (el.firstElementChild as HTMLElement).offsetHeight }));
+  expect(box.height % box.row).toBe(0);
+  await expect(popup.locator('.ff-new')).toHaveCount(0); // nothing typed: no "New folder" row
+  // Typing a new name adds its row, still in view.
+  await popup.keyboard.type('Brand new name');
   await expect(popup.locator('.ff-pinned .ff-new')).toBeInViewport({ ratio: 1 });
-  await expect(popup.locator('.ff-footer')).toBeInViewport({ ratio: 1 });
   await popup.screenshot({ path: test.info().outputPath('short-popup.png') });
   await popup.close();
 });

@@ -37,8 +37,6 @@ export function folderField(
   let single = false;
   /** The highlighted row (an index into the rows shown), for ↑/↓ and Enter. */
   let active = 0;
-  /** "New folder…" was clicked with nothing typed: the field asks for the name. */
-  let naming = false;
   let error = '';
   const listeners: (() => void)[] = [];
 
@@ -92,7 +90,6 @@ export function folderField(
     if (isChosen(id)) chosen = chosen.filter((c) => c !== id);
     else chosen = single ? [id] : [...chosen, id];
     input.value = '';
-    naming = false;
     active = 0;
     changed();
   }
@@ -116,14 +113,12 @@ export function folderField(
     return q && !folders.some((f) => f.name.toLowerCase() === q.toLowerCase()) ? q : null;
   }
 
-  type Row = { kind: 'folder'; folder: PickerFolder } | { kind: 'new'; name: string | null };
-  /** The rows shown: the folders, then "New folder…"; a new name with no match leads instead. */
+  type Row = { kind: 'folder'; folder: PickerFolder } | { kind: 'new'; name: string };
+  /** The rows shown: the matching folders, then "New folder: name" for a name no folder has. */
   function currentRows(): Row[] {
     const found = matches().map((folder): Row => ({ kind: 'folder', folder }));
     const name = newName();
-    if (name && !found.length) return [{ kind: 'new', name }];
-    if (query() && !name) return found; // an existing folder's exact name: nothing to make
-    return [...found, { kind: 'new', name }];
+    return name ? [...found, { kind: 'new', name }] : found;
   }
 
   async function create(name: string) {
@@ -134,7 +129,6 @@ export function folderField(
       if (!folders.some((x) => x.id === f.id)) folders = [...folders, f];
       if (!isChosen(f.id)) chosen = single ? [f.id] : [...chosen, f.id];
       input.value = '';
-      naming = false;
       active = 0;
       changed();
     } catch (err) {
@@ -148,11 +142,7 @@ export function folderField(
 
   function choose(row: Row) {
     if (row.kind === 'folder') toggle(row.folder.id);
-    else if (row.name) void create(row.name);
-    else {
-      naming = true;
-      render();
-    }
+    else void create(row.name);
     input.focus();
   }
 
@@ -181,11 +171,11 @@ export function folderField(
       b.append(mark);
     } else {
       b.className += ' ff-new';
-      b.classList.toggle('lead', index === 0 && !!row.name);
+      b.classList.toggle('lead', index === 0); // nothing else matches: Enter makes it
       const name = el('span', 'ff-name');
-      name.textContent = row.name ? `New folder: ${row.name}` : 'New folder…';
+      name.textContent = `New folder: ${row.name}`;
       b.append(icon('plus', 14), name);
-      if (row.name && index === active) {
+      if (index === active) {
         const key = el('span', 'ff-key');
         key.textContent = 'Enter';
         b.append(key);
@@ -211,9 +201,10 @@ export function folderField(
     rows.scrollTop = scroll;
     rows.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
     input.setAttribute('aria-activedescendant', `ff-row-${active}`);
-    footer.classList.toggle('error', !!error);
-    const leadsNew = shown[0]?.kind === 'new' && !!(shown[0] as { name: string | null }).name;
-    footer.textContent = error || (leadsNew ? 'Enter makes it' : 'Enter adds · a new name makes a folder');
+    // Only for a folder that couldn't be made: the placeholder says the rest.
+    footer.hidden = !error;
+    footer.textContent = error;
+    fit();
   }
 
   function render() {
@@ -240,9 +231,7 @@ export function folderField(
       input,
       toggleButton,
     );
-    input.placeholder = naming
-      ? 'Name the new folder…'
-      : single
+    input.placeholder = single
         ? picked.length ? 'Find or make another (replaces it)…' : 'Find or make a folder…'
         : picked.length ? 'Find or make another…' : 'Find or make a folder…';
 
@@ -287,10 +276,18 @@ export function folderField(
     input.setAttribute('aria-expanded', 'true');
     toggleButton.setAttribute('aria-label', 'Hide folders');
     renderList();
-    // Room above the field, less the list's own padding, border, footer and the gap under it.
+  }
+
+  /**
+   * Fits the folders into the room above the field (a popup can't grow upwards), less the list's
+   * padding, border, the pinned "New folder: name" row and any error, in whole rows so none is
+   * cut off: 2 to 7 rows.
+   */
+  function fit() {
+    const ROW = 28;
     const overhead = list.getBoundingClientRect().height - rows.getBoundingClientRect().height;
     const room = field.getBoundingClientRect().top - 4 - overhead - 4;
-    rows.style.maxHeight = `${Math.max(56, Math.min(196, room))}px`;
+    rows.style.maxHeight = `${Math.max(2, Math.min(7, Math.floor(room / ROW))) * ROW}px`;
   }
   function close() {
     if (list.hidden) return;
@@ -299,7 +296,6 @@ export function folderField(
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
     toggleButton.setAttribute('aria-label', 'Show folders');
-    naming = false;
     error = '';
     render();
   }
@@ -310,7 +306,6 @@ export function folderField(
     close();
   });
   input.addEventListener('input', () => {
-    naming = false;
     error = '';
     active = 0;
     open();

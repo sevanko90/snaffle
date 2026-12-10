@@ -106,8 +106,7 @@ body.options h1 .logo { width: 32px; height: 32px; border-radius: 7px; }
 .ff-pinned > .ff-new { color: var(--accent); }
 .ff-pinned > .ff-new.lead { background: var(--accent-soft); color: var(--accent-soft-ink); font-weight: 600; }
 .ff-key { font-size: 12px; font-weight: 400; color: var(--muted); }
-.ff-footer { flex: none; margin: 4px -4px 0; padding: 6px 10px 2px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.ff-footer.error { color: var(--danger); }
+.ff-footer { flex: none; margin: 4px -4px 0; padding: 6px 10px 2px; border-top: 1px solid var(--line); font-size: 12px; color: var(--danger); }
 .ff-suggested { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .ff-suggested[hidden] { display: none; }
 .ff-suggested-label { font-size: 12px; color: var(--muted); margin-right: 2px; }
