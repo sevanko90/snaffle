@@ -8,7 +8,6 @@ export type ItemKind = 'clip' | 'note';
 export type Item = {
   id: number;
   kind: ItemKind;
-  folder_id: number | null;
   title: string;
   note: string;
   url: string | null;
@@ -171,15 +170,6 @@ function existingFolders(ids: readonly (number | null | undefined)[]): number[] 
   return [...new Set(ids)].filter((id): id is number => typeof id === 'number' && !!has.get(id));
 }
 
-/** Keeps items.folder_id (read by the previous release) on the folder each item has been in longest. */
-function syncFolderColumn(ids: readonly number[]) {
-  const stmt = udb().prepare(
-    `UPDATE items SET folder_id = (SELECT folder_id FROM item_folders WHERE item_id = items.id ORDER BY added_at, folder_id LIMIT 1)
-     WHERE id = ?`,
-  );
-  for (const id of ids) stmt.run(id);
-}
-
 function linkFolders(itemId: number, folderIds: readonly number[]) {
   // One after another, so the order chosen is the order kept (added_at is in whole seconds).
   const now = Math.floor(Date.now() / 1000);
@@ -195,7 +185,6 @@ export function setItemFolders(id: number, folderIds: readonly number[]) {
     const drop = udb().prepare('DELETE FROM item_folders WHERE item_id = ? AND folder_id = ?');
     for (const f of current) if (!keep.includes(f)) drop.run(id, f);
     linkFolders(id, keep.filter((f) => !current.includes(f)));
-    syncFolderColumn([id]);
     udb().prepare('UPDATE items SET updated_at = unixepoch() WHERE id = ?').run(id);
   });
 }
@@ -205,7 +194,6 @@ export function addToFolder(ids: readonly number[], folderId: number) {
   if (!existingFolders([folderId]).length) return;
   tx(() => {
     for (const id of ids) if (getItem(id)) linkFolders(id, [folderId]);
-    syncFolderColumn(ids);
   });
 }
 
@@ -214,7 +202,6 @@ export function removeFromFolder(ids: readonly number[], folderId: number) {
   tx(() => {
     const drop = udb().prepare('DELETE FROM item_folders WHERE item_id = ? AND folder_id = ?');
     for (const id of ids) drop.run(id, folderId);
-    syncFolderColumn(ids);
   });
 }
 
@@ -300,11 +287,10 @@ export function createClip(clip: NewClip): number {
       const folderIds = existingFolders(clip.folderIds ?? []);
       const { lastInsertRowid } = udb()
         .prepare(
-          `INSERT INTO items (kind, folder_id, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset, hero_asset, pdf_asset)
-           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO items (kind, title, note, url, host, site_name, byline, excerpt, text, page_file, page_bytes, missing, icon_asset, hero_asset, pdf_asset)
+           VALUES ('clip', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
-          folderIds[0] ?? null,
           clip.title.trim() || clip.url,
           clip.note?.trim() ?? '',
           clip.url,
@@ -351,8 +337,8 @@ export function createNote(note: { title: string; note: string; folderIds?: numb
   return tx(() => {
     const folderIds = existingFolders(note.folderIds ?? []);
     const { lastInsertRowid } = udb()
-      .prepare(`INSERT INTO items (kind, folder_id, title, note) VALUES ('note', ?, ?, ?)`)
-      .run(folderIds[0] ?? null, note.title.trim() || 'Untitled note', note.note);
+      .prepare(`INSERT INTO items (kind, title, note) VALUES ('note', ?, ?)`)
+      .run(note.title.trim() || 'Untitled note', note.note);
     const id = Number(lastInsertRowid);
     linkFolders(id, folderIds);
     linkNoteAssets(id, note.note);

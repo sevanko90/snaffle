@@ -74,13 +74,7 @@ export function folderDeleteStats(id: number): { items: number; elsewhere: numbe
 /** Deletes a folder. Its items are kept: they stay in their other folders, or go to "No folder". */
 export function deleteFolder(id: number) {
   tx(() => {
-    const items = (udb().prepare('SELECT item_id FROM item_folders WHERE folder_id = ?').all(id) as { item_id: number }[]).map((r) => r.item_id);
     udb().prepare('DELETE FROM folders WHERE id = ?').run(id); // its item_folders rows go with it
-    const sync = udb().prepare(
-      `UPDATE items SET folder_id = (SELECT folder_id FROM item_folders WHERE item_id = items.id ORDER BY added_at, folder_id LIMIT 1)
-       WHERE id = ?`,
-    );
-    for (const item of items) sync.run(item);
   });
 }
 
