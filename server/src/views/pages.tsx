@@ -410,10 +410,17 @@ export function HomePage(props: HomeProps) {
         <aside class="sidebar">
           <FoldersNav {...props} />
           <details class="new-folder popover">
-            <summary class="button dashed">New folder…</summary>
+            {/* As a rail, the summary is a + alone (its words stay for screen readers). */}
+            <summary class="button dashed">
+              <span class="nf-plus">
+                <Icon name="plus" />
+              </span>
+              <span class="nf-words">New folder…</span>
+            </summary>
             <NewFolderForm idPrefix="sidebar" />
           </details>
-          {/* Folders by their tiles alone, for a wider list (app.js remembers it; 900 px and up). */}
+          {/* Folders by their tiles alone, for a wider list (app.js remembers it; 900 px and up).
+              With the pane open in a narrow window the sidebar starts as a rail; this opens it out. */}
           <button type="button" class="rail-toggle quiet" aria-pressed="false" aria-label="Folders as icons" title="Folders as icons" hidden>
             <span class="rail-off">
               <Icon name="panel-left-close" />

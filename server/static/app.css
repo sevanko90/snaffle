@@ -256,8 +256,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   /* The narrower list: the pager's arrows without their words. */
   .pane-on .pager-step > span { display: none; }
 }
-/* The sidebar as a rail of folder tiles (names on hover): chosen with its button (.sidebar-rail),
- * or forced with the pane open when there isn't much room. The logo over it shows its mark alone. */
+/* The sidebar as a rail of folder tiles (names on hover): .sidebar-rail, set by app.js from its
+ * button, or by default with the pane open when there isn't much room (1100-1399 px), where the
+ * button still opens it out. The logo over it shows its mark alone; New folder… becomes a +. */
 .rail-toggle { align-self: flex-start; flex: none; width: 36px; padding: 0; justify-content: center; color: var(--muted); }
 .rail-toggle .rail-on, .sidebar-rail .rail-toggle .rail-off { display: none; }
 .sidebar-rail .rail-toggle .rail-on { display: contents; }
@@ -266,15 +267,17 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .sidebar-rail { --sidebar-w: 52px; }
   .sidebar-rail .folders-nav a { padding: 7px; justify-content: center; }
   .sidebar-rail .folders-nav .name, .sidebar-rail .folders-nav .count, .sidebar-rail .folders-nav h2,
-  .sidebar-rail .new-folder, .sidebar-rail .folder-menu, .sidebar-rail .topbar .brand-name { display: none; }
+  .sidebar-rail .folder-menu, .sidebar-rail .topbar .brand-name { display: none; }
   .sidebar-rail .rail-toggle { align-self: center; }
+  .sidebar-rail .new-folder { align-self: center; }
+  .sidebar-rail .new-folder > summary { width: 38px; padding: 0; justify-content: center; }
+  .sidebar-rail .new-folder .nf-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+.new-folder .nf-plus { display: none; }
+.sidebar-rail .new-folder .nf-plus { display: contents; }
+@media (max-width: 899px) { .sidebar-rail .new-folder .nf-plus { display: none; } }
 @media (min-width: 1100px) and (max-width: 1399px) {
-  .pane-on { --sidebar-w: 52px; }
   .pane-on .home { grid-template-columns: var(--sidebar-w) minmax(320px, 1fr) minmax(440px, 1.4fr); }
-  .pane-on .folders-nav a { padding: 7px; justify-content: center; }
-  .pane-on .folders-nav .name, .pane-on .folders-nav .count, .pane-on .folders-nav h2, .pane-on .new-folder,
-  .pane-on .folder-menu, .pane-on .topbar .brand-name, .pane-on .rail-toggle { display: none; }
 }
 .icon-only { width: 32px; padding: 0; justify-content: center; }
 

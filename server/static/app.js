@@ -690,6 +690,8 @@ function setPane(on) {
   document.documentElement.classList.toggle('pane-on', on);
   localStorage.setItem(PANE_KEY, on ? '1' : '0');
   document.querySelectorAll('.pane-toggle').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+  if (!on) railOpened = false;
+  showRail();
   if (!on) closePane();
   else if (!paneItem) openFirstVisible();
 }
@@ -742,20 +744,29 @@ function reloadList() {
 }
 
 // The sidebar's folders as icons (a rail), for a wider list: remembered, like the pane. The
-// class is set before the page draws (layout.tsx); this keeps the button in step.
+// class is set before the page draws (layout.tsx); this keeps it and the button in step.
+// With the pane open in a narrow window (1100-1399 px) the sidebar is a rail by default; the
+// button opens it out there until the pane closes, without changing the remembered choice.
 const RAIL_KEY = 'snaffle:sidebar';
-function setRail(on) {
+const railNarrow = matchMedia('(min-width: 1100px) and (max-width: 1399px)');
+let railOpened = false;
+const railByDefault = () => railNarrow.matches && document.documentElement.classList.contains('pane-on');
+function showRail() {
+  const on = railByDefault() ? !railOpened : localStorage.getItem(RAIL_KEY) === 'rail';
   document.documentElement.classList.toggle('sidebar-rail', on);
-  localStorage.setItem(RAIL_KEY, on ? 'rail' : 'full');
   document.querySelectorAll('.rail-toggle').forEach((b) => {
     b.setAttribute('aria-pressed', String(on));
     b.title = on ? 'Show folder names' : 'Folders as icons';
   });
 }
 document.querySelectorAll('.rail-toggle').forEach((b) => (b.hidden = false));
-setRail(localStorage.getItem(RAIL_KEY) === 'rail');
+showRail();
+railNarrow.addEventListener('change', showRail);
 document.addEventListener('click', (event) => {
-  if (event.target.closest?.('.rail-toggle')) setRail(!document.documentElement.classList.contains('sidebar-rail'));
+  if (!event.target.closest?.('.rail-toggle')) return;
+  if (railByDefault()) railOpened = !railOpened;
+  else localStorage.setItem(RAIL_KEY, document.documentElement.classList.contains('sidebar-rail') ? 'full' : 'rail');
+  showRail();
 });
 
 if (pane) {

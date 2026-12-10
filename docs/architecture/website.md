@@ -44,8 +44,9 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   (Everything, if the deleted folder was shown). Search in a folder says "Search in <folder>".
 - **Folders as icons** (900 px and up; a remembered choice, `snaffle:sidebar` in the browser):
   the button under New folder… shrinks the sidebar to a rail of folder tiles (names on hover) for
-  a wider list, and the logo above it to its mark. With the pane open between 1100 and 1399 px the
-  sidebar is a rail anyway, and the button is hidden.
+  a wider list, and the logo above it to its mark; New folder… becomes a + (same popover). With the
+  pane open between 1100 and 1399 px the sidebar starts as a rail; the button opens it out there
+  (the list and pane narrow) until the pane closes, without changing the remembered choice.
 - **Search as you type**: htmx replaces the count and results. Folders matching the search get a
   row above the results. 15 items a page; the pager is the list's footer.
 - **Rows**: site icon, title, site, folders, date, and the clip's main picture. Folders: the first,
