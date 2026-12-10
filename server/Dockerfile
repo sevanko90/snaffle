@@ -37,7 +37,8 @@ RUN apk add --no-cache binutils && strip /usr/local/bin/node
 # Plain Alpine and the node binary: no npm, npx, corepack or yarn (about 18 MB), which deleting
 # from the node image wouldn't remove (they'd stay in its layer). Same Alpine as node:26-alpine.
 FROM alpine:3.25
-RUN apk add --no-cache libstdc++ \
+# What node needs from Alpine: libstdc++ (and libgcc) everywhere, libatomic on ARM.
+RUN apk add --no-cache libstdc++ libgcc libatomic \
  && addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 ENV NODE_ENV=production \
@@ -49,6 +50,9 @@ COPY --from=build /app/server/dist server/dist
 # static/ from the build stage: it includes the note editor bundle (editor.js, editor.css) and htmx.
 COPY --from=build /app/server/static server/static
 COPY server/package.json server/
+# Fails the build (each platform; ARM under emulation) if node or the SQLite module can't load
+# here, e.g. a missing system library, rather than shipping an image that can't start.
+RUN node -e "const D = require('/app/node_modules/better-sqlite3-multiple-ciphers'); new D(':memory:').prepare('select 1').get()"
 RUN mkdir -p /data && chown node:node /data
 # Starts as root only to make the data folder usable (a NAS share, a volume created as root),
 # then runs as the folder's owner: see server/src/privileges.ts. Never runs as root.

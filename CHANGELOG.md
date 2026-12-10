@@ -2,6 +2,25 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.5.1 (10 December 2026)
+Tag `server-v0.5.1`.
+
+Fixes the server not starting on ARM (most NAS boxes, Raspberry Pi) after 0.5.0.
+
+### Fixes
+- **0.5.0 didn't start on ARM**, failing with `Error loading shared library libatomic.so.1`. The smaller image left out a system library node needs on ARM. Intel and AMD servers weren't affected. The image build now starts node on each platform before publishing, so this can't ship again.
+
+### Before you update
+Nothing new. If 0.5.0 never started on your server, your data wasn't changed, and the 0.5.0 notes still apply: download a backup first if you might go back to 0.4.0.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.5.1` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.5.0...server-v0.5.1
+
 ## Server 0.5.0 (10 December 2026)
 Tag `server-v0.5.0`.
 
