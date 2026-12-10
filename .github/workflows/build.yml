@@ -64,7 +64,16 @@ jobs:
           fi
           CHANGED=$(git diff --name-only "$(git merge-base "$BASE" HEAD)" HEAD)
           echo "$CHANGED"
-          if echo "$CHANGED" | grep -qE '^(extension/|safari/|scripts/safari|server/src/shared/|server/static/snaffle\.css$|package(-lock)?\.json$|\.github/workflows/build\.yml$)'; then
+          # package-lock.json counts only if more than the server's own entry changed (a server
+          # version bump changes that entry and nothing the extension is built from).
+          LOCK_OTHER=false
+          if echo "$CHANGED" | grep -qx 'package-lock.json'; then
+            MB=$(git merge-base "$BASE" HEAD)
+            if ! cmp -s <(git show "$MB:package-lock.json" | jq -S 'del(.packages.server)') <(jq -S 'del(.packages.server)' package-lock.json); then
+              LOCK_OTHER=true
+            fi
+          fi
+          if [ "$LOCK_OTHER" = true ] || echo "$CHANGED" | grep -qE '^(extension/|safari/|scripts/safari|server/src/shared/|server/static/snaffle\.css$|package\.json$|\.github/workflows/build\.yml$)'; then
             echo "extension=true" >> "$GITHUB_OUTPUT"
           else
             echo "extension=false" >> "$GITHUB_OUTPUT"
