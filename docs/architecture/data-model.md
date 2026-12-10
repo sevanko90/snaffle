@@ -46,7 +46,6 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
 | `assets` | id (keyed content fingerprint), mime, bytes, created_at, width and height (pictures in notes, recorded at upload; null otherwise), text and pages (PDFs in notes: their words, read at upload, and page count; null otherwise) |
 | `item_assets` | which item uses which file: a clip's archived files with the address each came from; a note's pictures and PDFs with `asset/<id>` as the address. Notes are linked on save to the files their markdown names (and unlinked from ones it no longer does); a file nothing uses is deleted |
 | `items_fts` | FTS5 index over title, note, url, text; kept in step by triggers |
-| `themes` | folders before schema 3, and `items.theme_id`; no longer used, kept so the previous release still ran; to be removed |
 
 - **Search**: FTS5 with the porter stemmer, ignoring accents. Ranked title > note > URL > page
   text (bm25 weights 10, 5, 2, 1). Snippets come from the index with matches highlighted. Folders
@@ -85,4 +84,11 @@ order and tracked with `PRAGMA user_version`. A failed migration rolls back and 
 database as it was. Changes are additive so the previous release still works on newer data; the
 rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schema history: 1
 initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture, 6 several
-folders per item.
+folders per item, 7 picture sizes, 8 PDF words and pages, 9 clipped PDFs, 10 the old `themes`
+table and `items.theme_id` removed.
+
+SQLite can't drop a column that has a foreign key, nor the key alone. A migration marked
+`editsSchema` (10 is one) removes the key from the table's stored definition with
+`PRAGMA writable_schema` and bumps `schema_version`, as SQLite documents for removing a
+constraint; no data moves. Defensive mode is lifted for that migration only, and
+`integrity_check` must pass before it commits.

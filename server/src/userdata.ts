@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { userDir } from './config.ts';
 import { unwrapUserSecret, userKeys, type UserKeys } from './crypto.ts';
-import { db as accounts, migrate, openForUse, type DB } from './db.ts';
+import { db as accounts, migrate, openForUse, type DB, type Migration } from './db.ts';
 import { sortPagesIntoFolders } from './pagefiles.ts';
 
 // Each user's clips, notes and folders live in their own encrypted database, with their saved
@@ -16,7 +16,7 @@ import { sortPagesIntoFolders } from './pagefiles.ts';
 // previous release's code, so people can roll back: add tables, or columns with defaults; don't
 // rename, drop or repurpose anything. A change that can't follow this needs written guidance
 // (release notes, README "Upgrading") on how to handle it before it ships.
-const MIGRATIONS: string[] = [
+const MIGRATIONS: Migration[] = [
   `
   CREATE TABLE themes (
     id INTEGER PRIMARY KEY,
@@ -150,10 +150,29 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE items ADD COLUMN pdf_asset TEXT;
   `,
+  // 10: the themes table and items.theme_id go: unused since 3 (folders), and not read by the
+  // previous release either. SQLite can't drop a column with a foreign key, and has no way to drop
+  // the key alone, so it is taken out of the table's stored definition first (SQLite's documented
+  // way to remove a constraint; no data moves). If the text doesn't match, DROP COLUMN fails and
+  // nothing changes. items.folder_id stays: the previous release still keeps it up to date.
+  {
+    editsSchema: true,
+    run: (db) => {
+      db.exec('DROP INDEX items_theme');
+      const version = db.pragma('schema_version', { simple: true }) as number;
+      db.pragma('writable_schema = ON');
+      db.prepare(`UPDATE sqlite_schema SET sql = replace(sql, 'theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL,', 'theme_id INTEGER,')
+        WHERE type = 'table' AND name = 'items'`).run();
+      // Makes SQLite read the edited definition again.
+      db.pragma(`schema_version = ${version + 1}`);
+      db.pragma('writable_schema = OFF');
+      db.exec('ALTER TABLE items DROP COLUMN theme_id; DROP TABLE themes;');
+    },
+  },
 ];
 
 /** For tests: the user database migrations, in order. */
-export const USER_MIGRATIONS: readonly string[] = MIGRATIONS;
+export const USER_MIGRATIONS: readonly Migration[] = MIGRATIONS;
 
 /** Schema version of a user database this code expects. */
 export const USER_SCHEMA_VERSION = MIGRATIONS.length;
