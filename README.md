@@ -159,6 +159,8 @@ it found and what to change. Needs Server 0.2.11 or later.
   ever has to break this will say so in its release notes, with steps.
   **Server 0.4.0** is one: it moves saved pages into subfolders, so going back to an older server
   needs them moved back first (the command is in its release notes and CHANGELOG.md).
+  **The server release after 0.4.0** is another: it drops an old column that 0.4.0 still writes,
+  so rolling back to 0.4.0 or earlier means restoring a backup made before upgrading.
 - A backup first (Admin → Download backup) never hurts.
 
 ### Server log

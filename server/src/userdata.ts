@@ -11,6 +11,23 @@ import { sortPagesIntoFolders } from './pagefiles.ts';
 // runAs): the store modules only ever see that user's database, keys and folders, so one
 // user's data can't leak into another's by a missing filter.
 
+/**
+ * Removes a column's foreign key from a table's stored definition (for an editsSchema migration):
+ * SQLite can't drop a column that has one, nor the key alone. `definition` is the column's text as
+ * the table stores it, `plain` the same without the key; only the constraint goes, never the
+ * column, or the rows would no longer match the table. Throws if the text isn't found.
+ */
+function dropForeignKey(db: DB, table: string, definition: string, plain: string) {
+  const version = db.pragma('schema_version', { simple: true }) as number;
+  db.pragma('writable_schema = ON');
+  const { changes } = db
+    .prepare(`UPDATE sqlite_schema SET sql = replace(sql, ?, ?) WHERE type = 'table' AND name = ? AND instr(sql, ?) > 0`)
+    .run(definition, plain, table, definition);
+  db.pragma(`schema_version = ${version + 1}`); // makes SQLite read the edited definition again
+  db.pragma('writable_schema = OFF');
+  if (changes !== 1) throw new Error(`${table}: no column defined as "${definition}"`);
+}
+
 // Each entry runs once, in order. Never edit a released migration: append a new one.
 // Project rule: changes are additive and non-breaking. A newer database must still work with the
 // previous release's code, so people can roll back: add tables, or columns with defaults; don't
@@ -159,14 +176,19 @@ const MIGRATIONS: Migration[] = [
     editsSchema: true,
     run: (db) => {
       db.exec('DROP INDEX items_theme');
-      const version = db.pragma('schema_version', { simple: true }) as number;
-      db.pragma('writable_schema = ON');
-      db.prepare(`UPDATE sqlite_schema SET sql = replace(sql, 'theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL,', 'theme_id INTEGER,')
-        WHERE type = 'table' AND name = 'items'`).run();
-      // Makes SQLite read the edited definition again.
-      db.pragma(`schema_version = ${version + 1}`);
-      db.pragma('writable_schema = OFF');
+      dropForeignKey(db, 'items', 'theme_id INTEGER REFERENCES themes(id) ON DELETE SET NULL', 'theme_id INTEGER');
       db.exec('ALTER TABLE items DROP COLUMN theme_id; DROP TABLE themes;');
+    },
+  },
+  // 11: items.folder_id goes: a copy of the item's first folder (item_folders is the list since 6),
+  // kept only so Server 0.4.0 and earlier still ran. Rolling back to those no longer works. Its
+  // foreign key is removed from the stored definition first, as in 10.
+  {
+    editsSchema: true,
+    run: (db) => {
+      db.exec('DROP TRIGGER items_folder_ai; DROP INDEX items_folder;');
+      dropForeignKey(db, 'items', 'folder_id INTEGER REFERENCES folders(id) ON DELETE SET NULL', 'folder_id INTEGER');
+      db.exec('ALTER TABLE items DROP COLUMN folder_id;');
     },
   },
 ];

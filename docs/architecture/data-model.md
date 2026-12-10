@@ -41,7 +41,7 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
 | Table | Columns |
 |---|---|
 | `folders` | name (unique, any case), description, color, icon (names from `server/src/shared/icons.ts`) |
-| `items` | kind (`clip` or `note`), folder_id (a copy of the folder the item has been in longest, or null; see below), title, note, url, host (without `www.`, for browsing by site), site_name, byline, excerpt, text (readable text, for search; for a note, the words of its PDFs), page_file and page_bytes (the saved page), missing (JSON `[{url, reason}]` of what couldn't be archived), icon_asset (site icon), hero_asset (main picture), pdf_asset (a clipped PDF, shown in place of a saved page; migration 9), timestamps |
+| `items` | kind (`clip` or `note`), title, note, url, host (without `www.`, for browsing by site), site_name, byline, excerpt, text (readable text, for search; for a note, the words of its PDFs), page_file and page_bytes (the saved page), missing (JSON `[{url, reason}]` of what couldn't be archived), icon_asset (site icon), hero_asset (main picture), pdf_asset (a clipped PDF, shown in place of a saved page; migration 9), timestamps |
 | `item_folders` | which folders each item is in (any number; none is "No folder"), and when it was added |
 | `assets` | id (keyed content fingerprint), mime, bytes, created_at, width and height (pictures in notes, recorded at upload; null otherwise), text and pages (PDFs in notes: their words, read at upload, and page count; null otherwise) |
 | `item_assets` | which item uses which file: a clip's archived files with the address each came from; a note's pictures and PDFs with `asset/<id>` as the address. Notes are linked on save to the files their markdown names (and unlinked from ones it no longer does); a file nothing uses is deleted |
@@ -51,9 +51,7 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
   text (bm25 weights 10, 5, 2, 1). Snippets come from the index with matches highlighted. Folders
   whose name matches the search are shown as their own row above the results.
 - **Several folders**: an item is in every folder `item_folders` lists for it, shown in the order
-  they were added. `items.folder_id` follows the first of them, only so the previous release (one
-  folder per item) still runs; a trigger lists a clip that release saves. Folder changes made
-  while running the previous release are lost on upgrading again.
+  they were added.
 - **Deleting a folder** keeps its items: they stay in their other folders, and items in no other
   folder go to "No folder". It never deletes clips. A new folder gets
   the least-used colour, so folders look distinct. Creating a folder that exists (any case)
@@ -85,10 +83,11 @@ database as it was. Changes are additive so the previous release still works on 
 rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schema history: 1
 initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture, 6 several
 folders per item, 7 picture sizes, 8 PDF words and pages, 9 clipped PDFs, 10 the old `themes`
-table and `items.theme_id` removed.
+table and `items.theme_id` removed, 11 `items.folder_id` removed (a copy of the first folder, kept
+for releases before 6's list; Server 0.4.0 and earlier no longer run on schema 11).
 
 SQLite can't drop a column that has a foreign key, nor the key alone. A migration marked
-`editsSchema` (10 is one) removes the key from the table's stored definition with
+`editsSchema` (10 and 11) removes the key from the table's stored definition (`dropForeignKey`) with
 `PRAGMA writable_schema` and bumps `schema_version`, as SQLite documents for removing a
 constraint; no data moves. Defensive mode is lifted for that migration only, and
 `integrity_check` must pass before it commits.
