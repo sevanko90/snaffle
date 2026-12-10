@@ -17,14 +17,20 @@ Opened from the toolbar button or Alt+Shift+S.
 - **Server** chooser (with several servers); the server's name opens its website. If the active
   server isn't signed in, it offers the options page. Clipping Snaffle's own website is refused.
 - **Title** (editable; the cursor starts in the note, since the title is almost always right).
-- **Choose folders** (`utils/folderPicker.ts`, the same control as the website's clip page): its
-  list opens upwards from the button, which never moves, and is only as tall as the room above it (a popup cannot grow upwards), with "New folder…" pinned under the scrolling folders; the chosen folders are chips below it.
-  A tick box keeps the list open, a folder's name ticks it and closes the list, × takes one off,
-  "New folder…" creates one on the server. Starts with the folders last used; clipping a page
-  again starts in the folders its latest clip is in.
+- **Note**: a fixed height (not resizable).
+- **Folder field** (`utils/folderField.ts`): the chosen folders are chips inside it. Focusing it
+  opens a list upwards over the note (only as tall as the room above, since a popup can't grow
+  upwards): folders latest used first, then a pinned "New folder…" row. Typing filters the list;
+  a name no folder has offers "New folder: name", first and highlighted when nothing matches.
+  Clicking a row adds or takes off that folder and keeps the list open; ↑/↓ and Enter do the
+  same from the keyboard; Backspace in the empty field takes off the last chip; Escape closes
+  the list; × on a chip takes it off. **Suggested**, under the field: up to 4 folders, those with
+  the most clips from this site first, then the latest used (servers from 0.5.0; none before).
+  Starts with the folders last used; clipping a page again starts in the folders its latest clip
+  is in. Servers before 0.3 keep one folder per clip: choosing one replaces the other.
 - **"Already clipped"**: if this page was clipped before, says when (and how many times), with a
   link to open it, and its first folder then "+N". Clipping again saves a new copy.
-- **Note**, then **Clip**. A progress bar follows reading, downloading and uploading.
+- **Clip**. A progress bar follows reading, downloading and uploading.
 - **Large files**: if any file is still over 5 MB after shrinking, the popup lists them with a
   thumbnail and size, unticked; only ticked ones are kept. Closing the popup leaves them out.
   Rare in practice, since images are shrunk first (see below).

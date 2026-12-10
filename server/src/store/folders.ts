@@ -25,6 +25,21 @@ export function listFolders(): FolderWithCount[] {
     .all() as FolderWithCount[];
 }
 
+/**
+ * How each folder is used, for the popup's suggestions: when something last went into it, and
+ * (given a site's host, without www.) how many of that site's items are in it.
+ */
+export function folderUsage(host?: string): Map<number, { lastUsed: number | null; siteClips: number }> {
+  const rows = udb()
+    .prepare(
+      `SELECT f.id, max(x.added_at) AS last_used, coalesce(sum(i.host = ?), 0) AS site_clips
+       FROM folders f LEFT JOIN item_folders x ON x.folder_id = f.id LEFT JOIN items i ON i.id = x.item_id
+       GROUP BY f.id`,
+    )
+    .all(host ?? null) as { id: number; last_used: number | null; site_clips: number }[];
+  return new Map(rows.map((r) => [r.id, { lastUsed: r.last_used, siteClips: r.site_clips }]));
+}
+
 export function getFolder(id: number): Folder | undefined {
   return udb().prepare('SELECT * FROM folders WHERE id = ?').get(id) as Folder | undefined;
 }

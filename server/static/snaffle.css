@@ -37,7 +37,7 @@
   --radius-sm: 4px;
   --radius: 6px;
   --radius-lg: 12px;
-  --control-h: 40px;        /* fields and buttons; the extension popup uses 36px */
+  --control-h: 40px;        /* fields and buttons; the extension popup uses 30px */
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Menlo, Consolas, monospace;
   color-scheme: light dark;

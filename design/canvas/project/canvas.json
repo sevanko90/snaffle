@@ -63,7 +63,7 @@
       "y": 4300
     },
     "Main.dc.html": {
-      "h": 1771,
+      "h": 1800,
       "title": "Design system",
       "w": 1292,
       "x": 0,
@@ -149,6 +149,14 @@
       "w": 1280,
       "x": 2720,
       "y": 1840
+    },
+    "PopupCompact.dc.html": {
+      "h": 740,
+      "is_interactive": true,
+      "title": "Popup: compact, one folder field (built)",
+      "w": 960,
+      "x": 2760,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -163,6 +171,7 @@
   "order": [
     "Main.dc.html",
     "Popup.dc.html",
+    "PopupCompact.dc.html",
     "Options.dc.html",
     "WebLibrary.dc.html",
     "WebClip.dc.html",

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle popup: compact, and choosing folders</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
+.pc input::placeholder,.pc textarea::placeholder{color:{{c.muted}}}
+.opt:hover{background:{{c.hover}}}
+.sug:hover{border-color:{{c.accent}};color:{{c.ink}}}
+.pill:hover{border-color:{{c.accent}}}
+.scroll{scrollbar-width:thin;scrollbar-color:{{c.control}} transparent}
+</style>
+</helmet>
+<div class="pc" style="width:960px;height:740px;box-sizing:border-box;padding:28px 40px;background:{{c.canvas}};font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:{{c.ink}};display:flex;flex-direction:column;gap:20px">
+
+<div style="display:flex;flex-direction:column;gap:2px">
+<h1 style="margin:0;font:700 22px/1.3 system-ui;color:{{c.ink}}">Extension popup: compact, with one folder field (built)</h1>
+<p style="margin:0;font-size:14px;color:{{c.muted}}">Same 380 px popup. Type drops a step, whole pixels only: 13 px title and note (title not bold), 12 px small text, 30 px fields; the header stays. The note keeps today's height (more lines at the smaller size) and can't be resized. Folders: one field (A, chosen). Try it: click in, type, Enter, Backspace.</p>
+</div>
+
+<div style="display:flex;gap:56px;align-items:flex-start">
+
+<!-- Now -->
+<div style="width:380px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px;min-height:58px"><p style="margin:0;font:600 14px system-ui;color:{{c.ink}}">Now</p><p style="margin:0;font-size:13px;color:{{c.muted}}">15 px type, 36 px fields, bold title. Folders: a big button, a long list over the form, chips under it.</p></div>
+<div style="width:380px;box-sizing:border-box;padding:12px;background:{{c.bg}};border-radius:10px;border:1px solid {{c.line}};display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.45">
+<div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid {{c.line}}">
+<span style="display:inline-flex;align-items:center;gap:8px;font-weight:700"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:4px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</span>
+<span style="flex:1"></span><span style="font-size:13px;color:{{c.muted}}">To</span>
+<span style="height:30px;box-sizing:border-box;padding:0 10px;border-radius:6px;border:1px solid {{c.control}};display:inline-flex;align-items:center;font:500 13px system-ui">localhost:8787</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;color:{{c.muted}}">github.com</span>
+<input aria-label="Title (now)" value="GitHub" style="height:36px;box-sizing:border-box;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:0 10px;font:600 15px system-ui"></div>
+<textarea aria-label="Note (now)" rows="4" placeholder="Why you're clipping this (optional)" style="border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:8px 10px;font:400 15px/1.45 system-ui;resize:none"></textarea>
+<button type="button" style="height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:6px;border:1px dashed {{c.control}};background:transparent;color:{{c.accent}};font:500 15px system-ui;text-align:left"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Choose folders</button>
+<div style="display:flex"><span style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 4px;border-radius:999px;border:1px solid {{c.control}};font-size:14px"><span aria-hidden="true" style="width:24px;height:24px;border-radius:6px;background:{{t.pink.bg}};color:{{t.pink.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Recipes ×</span></div>
+<button type="button" style="height:36px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 15px system-ui">Clip page</button>
+<p style="margin:0;text-align:center;font-size:13px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
+</div>
+</div>
+
+<!-- A: type or tap -->
+<div style="width:380px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;flex-direction:column;gap:2px;min-height:58px"><p style="margin:0;font:600 14px system-ui;color:{{c.ink}}">Compact · one folder field</p><p style="margin:0;font-size:13px;color:{{c.muted}}">One folder field: chosen folders sit in it, typing finds or creates one. Under it, folders you used for this site and lately: one tap each.</p></div>
+<div style="width:380px;box-sizing:border-box;padding:12px;background:{{c.bg}};border-radius:10px;border:1px solid {{c.line}};display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.4">
+<div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid {{c.line}}">
+<span style="display:inline-flex;align-items:center;gap:8px;font:700 15px system-ui"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:4px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</span>
+<span style="flex:1"></span><span style="font-size:12px;color:{{c.muted}}">To</span>
+<span style="height:26px;box-sizing:border-box;padding:0 8px;border-radius:6px;border:1px solid {{c.control}};display:inline-flex;align-items:center;font:500 12px system-ui">localhost:8787</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:12px;color:{{c.muted}}">github.com</span>
+<input aria-label="Title (A)" value="GitHub" style="height:30px;box-sizing:border-box;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:0 9px;font:400 13px system-ui"></div>
+<textarea aria-label="Note (A)" rows="6" placeholder="Why you're clipping this (optional)" style="border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};height:104px;box-sizing:border-box;padding:6px 9px;font:400 13px/1.4 system-ui;resize:none"></textarea>
+
+<div style="position:relative;display:flex;flex-direction:column;gap:6px">
+<sc-if value="{{a.open}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;z-index:5;left:0;right:0;bottom:calc(100% + 4px);box-sizing:border-box;padding:4px;border-radius:8px;border:1px solid {{c.control}};background:{{c.surface}};box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column">
+<div role="listbox" aria-label="Folders" class="scroll" style="max-height:176px;overflow:auto;display:flex;flex-direction:column">
+<sc-if value="{{a.createTop}}" hint-placeholder-val="{{ false }}">
+<button type="button" role="option" aria-selected="true" class="opt" onClick="{{a.create}}" style="flex:none;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;border:0;border-radius:5px;background:{{c.accentSoft}};color:{{c.accent}};font:600 13px system-ui;text-align:left;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{a.createLabel}}</span><span style="font:400 12px system-ui;color:{{c.muted}}">Enter</span></button>
+</sc-if>
+<sc-for list="{{a.matches}}" as="f" hint-placeholder-count="5">
+<button type="button" role="option" class="opt" aria-selected="{{f.on}}" onClick="{{f.toggle}}" style="flex:none;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;border:0;border-radius:5px;background:{{f.rowBg}};color:{{c.ink}};font:13px system-ui;text-align:left;cursor:pointer"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:5px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{f.name}}</span><span style="font-size:12px;color:{{c.muted}}">{{f.count}}</span><span aria-hidden="true" style="width:14px;color:{{c.accent}};font-weight:700">{{f.mark}}</span></button>
+</sc-for>
+<sc-if value="{{a.createBottom}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="opt" onClick="{{a.createOrName}}" style="flex:none;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:{{c.accent}};font:400 13px system-ui;text-align:left;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{a.createLabel}}</span></button>
+</sc-if>
+</div>
+<div style="flex:none;margin:4px -4px 0;padding:6px 10px 2px;border-top:1px solid {{c.line}};font-size:12px;color:{{c.muted}}">{{a.footer}}</div>
+</div>
+</sc-if>
+<div style="min-height:30px;box-sizing:border-box;padding:3px;border-radius:6px;border:1px solid {{a.fieldLine}};background:{{c.surface}};display:flex;flex-wrap:wrap;align-items:center;gap:4px">
+<sc-for list="{{a.chosen}}" as="f" hint-placeholder-count="1">
+<span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 2px 0 3px;border-radius:999px;background:{{c.hover}};font-size:12px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:999px;background:{{f.bg}};color:{{f.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>{{f.name}}<button type="button" aria-label="Remove {{f.name}}" onClick="{{f.toggle}}" style="width:18px;height:18px;padding:0;border:0;border-radius:999px;background:transparent;color:{{c.muted}};font:14px/1 system-ui;cursor:pointer">×</button></span>
+</sc-for>
+<input aria-label="Add a folder" placeholder="{{a.placeholder}}" value="{{a.query}}" onInput="{{a.onInput}}" onFocus="{{a.onFocus}}" onKeyDown="{{a.onKey}}" style="flex:1 1 90px;min-width:90px;height:22px;border:0;outline:0;background:transparent;color:{{c.ink}};padding:0 4px;font:13px system-ui">
+<sc-if value="{{a.open}}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Close folder list" onClick="{{a.close}}" style="width:22px;height:22px;padding:0;border:0;background:transparent;color:{{c.muted}};font:13px system-ui;cursor:pointer">⌃</button></sc-if>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">
+<span style="font-size:12px;color:{{c.muted}};margin-right:2px">Suggested</span>
+<sc-for list="{{a.suggested}}" as="f" hint-placeholder-count="3">
+<button type="button" class="sug" onClick="{{f.toggle}}" style="display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 6px;border-radius:999px;border:1px dashed {{c.control}};background:transparent;color:{{c.inkSoft}};font:12px system-ui;cursor:pointer"><span aria-hidden="true" style="width:8px;height:8px;border-radius:999px;background:{{f.dot}}"></span>{{f.name}}</button>
+</sc-for>
+</div>
+</div>
+
+<button type="button" style="height:32px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui">Clip page</button>
+<p style="margin:0;text-align:center;font-size:12px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":true},"$preview":{"width":960,"height":740}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { aOn: ['Music and hifi'], aQuery: '', aOpen: false, aNaming: false, extra: [] };
+  }
+  renderVals() {
+    const dark = this.props.dark ?? true;
+    const c = dark ? {
+      canvas: '#101214', bg: '#16181b', surface: '#1f2226', ink: '#e8e6e1', inkSoft: '#c9c7c2', muted: '#a3a7ae',
+      line: '#33373d', control: '#3b3f45', accent: '#cf9fd2', accentInk: '#1f0f21', accentSoft: '#3a2a3b', accentSoftInk: '#ecd6ed', hover: '#2a2d32'
+    } : {
+      canvas: '#ffffff', bg: '#f7f5f0', surface: '#ffffff', ink: '#1f2328', inkSoft: '#3d4147', muted: '#5c6066',
+      line: '#e3dfd6', control: '#d9d4c8', accent: '#6b3a6e', accentInk: '#ffffff', accentSoft: '#efe4f0', accentSoftInk: '#532b56', hover: '#e7e3da'
+    };
+    const tones = {
+      blue: ['#dce5fd', '#2446a8'], green: ['#dcefd9', '#2c6124'], pink: ['#f8d3f0', '#9c1a78'],
+      amber: ['#f6e6c8', '#7a4f0a'], purple: ['#e8e0f5', '#53378a'], red: ['#fbdcd2', '#a3301b'],
+      teal: ['#c8eeee', '#0a6467'], grey: ['#e9e6df', '#4a4e54']
+    };
+    const tp = (k) => { const [a, b] = tones[k]; return dark ? { bg: b, fg: a } : { bg: a, fg: b }; };
+    const t = {}; Object.keys(tones).forEach((k) => { t[k] = tp(k); });
+    // Latest first (when each was last used).
+    const defs = [
+      ['Music and hifi', 'amber', 12], ['Documentation', 'blue', 31], ['Work', 'grey', 24], ['Recipes', 'pink', 18],
+      ['Cooking', 'blue', 9], ['News', 'red', 40], ['Booze', 'teal', 5], ['Home', 'blue', 7], ['Kitchen refit', 'green', 16],
+      ['Reading list', 'purple', 22], ['Garden', 'green', 4], ['Travel', 'red', 6], ['Car', 'grey', 3], ['Health', 'teal', 8]
+    ].concat(this.state.extra.map((n) => [n, 'grey', 0]));
+    const folders = defs.map(([name, tone, count]) => ({ name, count, ...t[tone], dot: tones[tone][dark ? 0 : 1] }));
+    const byName = (n) => folders.find((f) => f.name === n);
+    // Used for github.com before, then latest.
+    const forSite = ['Documentation', 'Work'];
+
+    // A
+    const { aOn, aQuery, aOpen } = this.state;
+    const aToggle = (n) => () => this.setState({ aOn: aOn.includes(n) ? aOn.filter((x) => x !== n) : aOn.concat(n), aQuery: '' });
+    const q = aQuery.trim().toLowerCase();
+    const aMatches = folders.filter((f) => !q || f.name.toLowerCase().includes(q))
+      .sort((x, y) => (q ? x.name.toLowerCase().indexOf(q) - y.name.toLowerCase().indexOf(q) : 0));
+    const aCreate = () => { const n = aQuery.trim(); if (!n) return; this.setState({ extra: this.state.extra.concat(n), aOn: aOn.concat(n), aQuery: '' }); };
+    const aCanCreate = !!q && !folders.some((f) => f.name.toLowerCase() === q);
+    const aNaming = this.state.aNaming;
+    const a = {
+      open: aOpen, query: aQuery,
+      placeholder: aNaming ? 'Name the new folder…' : aOn.length ? 'Find or make another…' : 'Find or make a folder…',
+      fieldLine: aOpen ? c.accent : c.control,
+      chosen: aOn.map((n) => ({ ...byName(n), toggle: aToggle(n) })),
+      suggested: forSite.concat(folders.map((f) => f.name)).filter((n, i, all) => all.indexOf(n) === i && !aOn.includes(n)).slice(0, 4)
+        .map((n) => ({ ...byName(n), toggle: aToggle(n) })),
+      matches: aMatches.map((f) => ({ ...f, on: aOn.includes(f.name), mark: aOn.includes(f.name) ? '✓' : '', rowBg: 'transparent', toggle: aToggle(f.name) })),
+      createTop: aCanCreate && !aMatches.length,
+      createBottom: !(aCanCreate && !aMatches.length) && !(q && !aCanCreate),
+      createLabel: aCanCreate ? 'New folder: ' + aQuery.trim() : 'New folder…',
+      createOrName: () => (aCanCreate ? aCreate() : this.setState({ aNaming: true, aOpen: true })),
+      footer: aCanCreate && !aMatches.length ? 'Enter makes it' : 'Enter adds the first · a new name makes a folder',
+      create: aCreate,
+      onInput: (e) => this.setState({ aQuery: e.target.value, aOpen: true, aNaming: false }),
+      onFocus: () => this.setState({ aOpen: true }),
+      close: () => this.setState({ aOpen: false, aQuery: '', aNaming: false }),
+      onKey: (e) => {
+        if (e.key === 'Escape') this.setState({ aOpen: false, aQuery: '' });
+        else if (e.key === 'Backspace' && !aQuery && aOn.length) this.setState({ aOn: aOn.slice(0, -1) });
+        else if (e.key === 'Enter') { e.preventDefault(); if (aMatches[0] && q) aToggle(aMatches[0].name)(); else aCreate(); }
+      }
+    };
+
+    return { c, t, a };
+  }
+}
+</script>
+</body>
+</html>

@@ -21,21 +21,27 @@ input, textarea, select { width: 100%; }
 .progress .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted, #8a8a93); }
 
 /* --- popup --- */
-body.popup { width: 380px; padding: 12px; --control-h: 36px; }
-body.popup .stack { gap: 12px; }
+/* Compact: 13 px text, 30 px fields, whole-pixel sizes only (half sizes render unevenly). */
+body.popup { width: 380px; padding: 12px; --control-h: 30px; font-size: 13px; line-height: 1.4; }
+body.popup .stack { gap: 10px; }
+body.popup .meta { font-size: 12px; }
+body.popup input, body.popup textarea { font-size: 13px; }
+body.popup button.primary { height: 32px; font-size: 14px; font-weight: 600; }
+/* As tall as before the type got smaller (more lines now), and not resizable. */
+body.popup #note { height: 104px; padding: 6px 9px; line-height: 1.4; resize: none; }
 .popup-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.popup-head .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em;
+.popup-head .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
   color: var(--ink); text-decoration: none; }
 .popup-head .open-site { color: var(--muted); margin-left: -4px; }
 .popup-head a.brand[href]:hover, .popup-head a.brand[href]:hover .open-site { color: var(--accent); }
-.server-name { font-size: 13px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.server-switch { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.server-switch select { width: auto; max-width: 210px; height: 30px; border-radius: 6px; padding: 0 28px 0 8px; background-position: right 8px center; font-size: 13px; font-weight: 500; }
-.title-block { display: flex; flex-direction: column; gap: 4px; }
-.title { font-weight: 600; }
+.server-name { font-size: 12px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-switch { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.server-switch select { width: auto; max-width: 210px; height: 26px; border-radius: 6px; padding: 0 26px 0 8px; background-position: right 8px center; font-size: 12px; font-weight: 500; }
+.title-block { display: flex; flex-direction: column; gap: 3px; }
+.title { font-weight: 400; }
 /* "Already clipped on …": a band across the top, under the header, seen before filling in the form */
 .already { margin: -12px -12px 0; padding: 8px 12px; background: var(--band); border-bottom: 1px solid var(--line);
-  font-size: 13px; line-height: 1.6; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  font-size: 12px; line-height: 1.6; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .already > svg { color: var(--accent); }
 .already .where { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
 .already .tile { width: 18px; height: 18px; border-radius: 5px; }
@@ -64,33 +70,49 @@ body.options h1 .logo { width: 32px; height: 32px; border-radius: 7px; }
 .dashed { align-self: flex-start; border-style: dashed; box-shadow: none; }
 .dashed:hover { transform: none; box-shadow: none; border-color: var(--accent); }
 
-/* "Choose folders": the button where the folder dropdown was; its list opens upwards from the
-   button's top edge (which never moves), and the chosen folders show as chips below it. */
-.folder-picker { display: flex; flex-direction: column; gap: 8px; }
-.fp-anchor { position: relative; }
-.fp-button { width: 100%; justify-content: flex-start; gap: 8px; padding: 0 10px; border-style: dashed; box-shadow: none;
-  color: var(--accent); font-weight: 500; }
-.fp-button:hover, .fp-button:active, .fp-button[aria-expanded=true] { transform: none; box-shadow: none; border-color: var(--accent); color: var(--accent); }
-.fp-label { flex: 1; text-align: left; }
-.fp-list { position: absolute; z-index: 30; bottom: calc(100% + 4px); left: 0; right: 0; max-height: 300px; padding: 4px;
-  display: flex; flex-direction: column;
+/* The folder field: chosen folders as chips inside it, typing finds or names one. Its list opens
+   upwards over the note (the field never moves); "Suggested" folders sit under it. */
+.folder-field { display: flex; flex-direction: column; gap: 6px; }
+.ff-anchor { position: relative; }
+.ff-field { min-height: var(--control-h); box-sizing: border-box; padding: 3px; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface); cursor: text; }
+.ff-field.open, .ff-field:focus-within { border-color: var(--accent); }
+.ff-input { flex: 1 1 90px; min-width: 90px; width: auto; height: 22px; padding: 0 4px; border: 0; outline: 0; box-shadow: none;
+  background: transparent; font-size: 13px; }
+.ff-input:focus { outline: 0; box-shadow: none; }
+.ff-toggle { flex: none; width: 22px; height: 22px; padding: 0; border: 0; box-shadow: none; background: transparent; color: var(--muted); }
+.ff-toggle:hover, .ff-toggle:active { transform: none; box-shadow: none; color: var(--ink); }
+.ff-field:not(.open) .ff-toggle svg { transform: rotate(180deg); }
+.ff-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 2px 0 3px; border-radius: 999px;
+  background: var(--hover); font-size: 12px; max-width: 100%; }
+.ff-chip .tile { width: 16px; height: 16px; border-radius: 999px; }
+.ff-chip-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ff-chip-x { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 999px; box-shadow: none;
+  background: transparent; color: var(--muted); }
+.ff-chip-x:hover, .ff-chip-x:active { transform: none; box-shadow: none; color: var(--ink); background: var(--control-line); }
+.ff-list { position: absolute; z-index: 30; left: 0; right: 0; bottom: calc(100% + 4px); padding: 4px; display: flex; flex-direction: column;
   border-radius: 8px; border: 1px solid var(--control-line); background: var(--surface); box-shadow: var(--shadow); }
-.fp-rows { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.fp-list > .fp-sep, .fp-list > .fp-new, .fp-list > .fp-new-input { flex: none; }
-.fp-option { display: flex; align-items: center; height: 36px; border-radius: 6px; }
-.fp-option:hover { background: var(--hover); }
-.fp-list button { height: 36px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; font-weight: 400; }
-.fp-list button:hover, .fp-list button:active { transform: none; box-shadow: none; }
-.fp-tick { flex: none; width: 34px; padding: 0; justify-content: center; }
-.fp-box { width: 18px; height: 18px; box-sizing: border-box; border-radius: 4px; border: 1.5px solid var(--control-line);
-  background: var(--surface); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; }
-.fp-tick[aria-checked=true] .fp-box { border-color: var(--accent); background: var(--accent); }
-.fp-name { flex: 1; min-width: 0; justify-content: flex-start; gap: 10px; padding: 0 8px 0 0; color: var(--ink); }
-.fp-name > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.fp-sep { height: 1px; margin: 4px 0; background: var(--line); }
-.fp-list .fp-new { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 8px; color: var(--accent); }
-.fp-list .fp-new:hover { background: var(--hover); color: var(--accent); }
-.fp-new-input { height: 36px; }
-.fp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.fp-none { font-size: 14px; color: var(--muted); }
+.ff-box { display: flex; flex-direction: column; min-height: 0; }
+.ff-rows { overflow: auto; display: flex; flex-direction: column; }
+.ff-rows[hidden] { display: none; }
+.ff-pinned { flex: none; display: flex; flex-direction: column; }
+.ff-rows > button, .ff-pinned > button { flex: none; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; border: 0; border-radius: 5px;
+  box-shadow: none; background: transparent; color: var(--ink); font-size: 13px; font-weight: 400; text-align: left; }
+.ff-rows > button:hover, .ff-rows > button.active, .ff-pinned > button:hover, .ff-pinned > button.active { transform: none; box-shadow: none; background: var(--hover); }
+.ff-rows .tile { width: 18px; height: 18px; border-radius: 5px; }
+.ff-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ff-count { font-size: 12px; color: var(--muted); }
+.ff-mark { flex: none; width: 14px; display: inline-flex; color: var(--accent); }
+.ff-pinned > .ff-new { color: var(--accent); }
+.ff-pinned > .ff-new.lead { background: var(--accent-soft); color: var(--accent-soft-ink); font-weight: 600; }
+.ff-key { font-size: 12px; font-weight: 400; color: var(--muted); }
+.ff-footer { flex: none; margin: 4px -4px 0; padding: 6px 10px 2px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.ff-footer.error { color: var(--danger); }
+.ff-suggested { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ff-suggested[hidden] { display: none; }
+.ff-suggested-label { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.ff-suggestion { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: 999px;
+  border: 1px dashed var(--control-line); box-shadow: none; background: transparent; color: var(--ink-soft); font-size: 12px; font-weight: 400; }
+.ff-suggestion:hover, .ff-suggestion:active { transform: none; box-shadow: none; border-color: var(--accent); color: var(--ink); }
+.ff-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--tile-fg, var(--muted)); }
 .already .more-folders { line-height: 1.5; }

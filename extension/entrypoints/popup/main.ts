@@ -1,6 +1,6 @@
 import '../../assets/ui.css';
 import { icon, tile } from '../../utils/folderSelect';
-import { folderPicker, type PickerFolder } from '../../utils/folderPicker';
+import { folderField, type PickerFolder } from '../../utils/folderField';
 import { browser } from 'wxt/browser';
 import { api, getActiveSlot, getSettings, listSlots, serverLabel, setActiveSlot, type Slot } from '../../utils/settings';
 import { POPUP_PORT, type ClipDecision, type ClipProgress, type ClipRequest, type ClipResult, type LargeFile } from '../../utils/messages';
@@ -97,14 +97,19 @@ async function init() {
     if (p?.type === 'progress' && clipButton.disabled) showProgress(p);
   });
   form.hidden = false;
-  type ApiFolder = { id: number; name: string; color?: string; icon?: string };
-  // Servers before 0.2 don't send a colour or icon: those folders show as grey folders.
-  const asPicked = (t: ApiFolder): PickerFolder => ({ id: String(t.id), name: t.name, color: t.color ?? 'grey', icon: t.icon ?? 'folder' });
-  const picker = folderPicker($('folder-picker'), {
+  type ApiFolder = { id: number; name: string; color?: string; icon?: string; count?: number; lastUsed?: number | null; siteClips?: number };
+  // Servers before 0.2 don't send a colour or icon: those folders show as grey folders. Before
+  // 0.5 they don't say how folders are used: no suggestions then.
+  const asPicked = (t: ApiFolder): PickerFolder => ({
+    id: String(t.id), name: t.name, color: t.color ?? 'grey', icon: t.icon ?? 'folder',
+    count: t.count, lastUsed: t.lastUsed, siteClips: t.siteClips,
+  });
+  const site = new URL(tab.url).hostname.replace(/^www\./, '');
+  const picker = folderField($('folder-field'), {
     create: async (name) => asPicked(await api<ApiFolder>('/folders', { method: 'POST', body: { name } })),
   });
   title.value = tab.title ?? '';
-  $('url').textContent = new URL(tab.url).hostname.replace(/^www\./, '');
+  $('url').textContent = site;
   // The cursor starts in the note (the title is almost always the page's own). Browsers focus
   // a field of their own once the popup has opened, which can be after this: take it back then,
   // unless you've already moved to another field.
@@ -118,7 +123,7 @@ async function init() {
 
   try {
     const [folders, me] = await Promise.all([
-      api<ApiFolder[]>('/folders'),
+      api<ApiFolder[]>(`/folders?site=${encodeURIComponent(site)}`),
       api<{ features?: string[] }>('/me').catch(() => ({ features: [] as string[] })),
     ]);
     // Servers before 0.3 keep one folder per clip.
