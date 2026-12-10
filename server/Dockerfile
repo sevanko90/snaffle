@@ -37,7 +37,7 @@ RUN apk add --no-cache binutils && strip /usr/local/bin/node
 # Plain Alpine and the node binary: no npm, npx, corepack or yarn (about 18 MB), which deleting
 # from the node image wouldn't remove (they'd stay in its layer). Same Alpine as node:26-alpine.
 FROM alpine:3.25
-# What node needs from Alpine: libstdc++ (and libgcc) everywhere, libatomic on ARM.
+# What the node binary links against: libstdc++, libgcc and libatomic (Intel and ARM alike).
 RUN apk add --no-cache libstdc++ libgcc libatomic \
  && addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
