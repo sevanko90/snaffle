@@ -25,7 +25,25 @@ export default defineConfig({
       },
     },
     // Firefox needs a stable add-on ID for signing and store updates. Random, not personal.
-    ...(browser === 'firefox' ? { browser_specific_settings: { gecko: { id: '{21ebb8da-872f-4e29-a8b4-706e944f66d9}', strict_min_version: '128.0' } } } : {}),
+    // data_collection_permissions: Firefox's built-in consent prompt, which AMO requires of new
+    // add-ons. Sending to the user's own server still counts as transmitting, so declare it: the
+    // page snapshot (websiteContent), its address and title (browsingActivity), and the username
+    // and password sent at sign-in (authenticationInfo). The prompt exists from Firefox 140
+    // (142 on Android).
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: '{21ebb8da-872f-4e29-a8b4-706e944f66d9}',
+              strict_min_version: '140.0',
+              data_collection_permissions: {
+                required: ['websiteContent', 'browsingActivity', 'authenticationInfo'],
+              },
+            },
+            gecko_android: { strict_min_version: '142.0' },
+          },
+        }
+      : {}),
   }),
   // Development runs inside a container, so don't try to launch a browser. Load
   // extension/.output/chrome-mv3-dev (dev server) or chrome-mv3 (build) as an unpacked
