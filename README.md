@@ -192,6 +192,7 @@ anyone's clips; the one-time setup code is printed to the container output only.
 | `DATA_DIR` | `./data` | Database and saved pages |
 | `MAX_CLIP_MB` | `256` | Largest clip upload accepted (page plus its images and fonts). A reverse proxy in front may have its own, smaller limit |
 | `ALLOW_NETWORK_FS` | unset | `1` to start even if `DATA_DIR` is on NFS/SMB |
+| `SHARING` | `on` | `off` turns sharing by link off for the whole server: Share buttons go, and every existing link stops working (they work again if it's turned back on). Share links use `PUBLIC_URL` |
 
 ## Licence
 

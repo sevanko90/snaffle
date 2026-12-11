@@ -138,7 +138,7 @@ backwards compatible, since people update the extension and their server at diff
 | `npm run build -w server` | what the image runs: type-check, bundle the server into `server/dist/` (esbuild), copy htmx and build the editor |
 | `npm run build:editor -w server` | build the note editor bundle once (`server/static/editor.js`, `editor.css`) |
 | `npm run typecheck` | type-check server and extension |
-| `npm test -w server` | server tests (`server/test/`, a throwaway data folder each run) |
+| `npm test -w server` | server tests (`server/test/`, a throwaway data folder each run; builds the static files and editor first, since some tests load the whole site) |
 | `npm run ext:dev` | extension dev server with hot reload (load `extension/.output/chrome-mv3-dev`) |
 | `npm run ext:build` | build the extension for Chrome, Edge and Firefox (`extension/.output/chrome-mv3`, `edge-mv3`, `firefox-mv3`) |
 | `npm run build -w extension` | Chrome only (also `build:edge`, `build:firefox`, `build:safari`) |

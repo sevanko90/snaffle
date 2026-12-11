@@ -23,6 +23,11 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `POST /import/enex` | one `.enex` file as the request body, read as it arrives; replies with a line of JSON every few notes, then the result (see below) |
 | `POST /assets` | a picture for a note being edited (JSON: its id and markdown); see [security.md](security.md) |
 | `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its menu in the sidebar; `back` is the library page to return to). `GET /folders/:id/edit` (`?delete`) is the dialog's contents. `GET /folders` goes to the library: there's no page of folders |
+| `/shares` | Shared links: every link made, live ones first, with when each was last opened; Copy link, Stop sharing |
+| `/shares/new?folder=ID` / `?item=ID` | share a folder (its ⋮ menu in the sidebar) or a clip or note (Share in its toolbar): title, message and how long the link works (until stopped, 1, 7 or 30 days); or, if it's shared, its link and Stop sharing |
+| `POST /shares`, `/shares/:id/revoke` | make a link (or return the live one); stop one (`back`: where to return) |
+| `/s/:token` | the share page, for anyone with the link (`?item=ID` opens one in the pane; `&view=text`, `&pdf=`). See below |
+| `/s/:token/items/:id/page`, `…/asset/:id`, `…/icon`, `…/hero` | a shared item's saved page and files (see [security.md](security.md#share-links)) |
 | `/settings` | change password, passkeys, extension tokens |
 | `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
 | `/invite/:token` | create an account from an invite |
@@ -67,6 +72,26 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   pager (a long folder list scrolls in the sidebar). In the reading pane the toolbar, title,
   folders and note stay put and only the saved page (its frame, or the readable text) scrolls.
   Smaller windows and phones scroll the whole page.
+
+## Sharing by link
+
+The top bar's **Shared** opens `/shares`. A shared folder has a link mark beside its name in the
+sidebar (adding to it publishes); `GET /api/folders` says which folders are shared. The routes are
+404 when `SHARING=off`, and the Share entries are hidden.
+
+**The share page** (`/s/:token`, `views/share.tsx`) is the library's list and reading pane, scoped to
+the share and read-only, with no account links:
+- a **banner**: "Shared by Bob · 3 Dec", the share's title (else the folder's name) and message, and
+  "Archived copies, not the live pages";
+- the **list**: the shared clips and notes as standard rows (site icon, title, site, the start of
+  the page or the note, date), newest first, up to 500. No sidebar, search, selection or folders;
+- the **reading pane**: title, site and link to the original, date, then the saved page (or readable
+  text), a clipped PDF, or a note's text with its pictures and PDFs, all through the share's routes.
+  No editing, folders, delete or export. The first item opens in it; a one-item share is just the pane.
+- **Phones** (under 900 px): the list, then a chosen item as the whole page with "All items" to go
+  back (plain links, `?item=`; no script needed).
+
+Not built yet (#17): share notes, comments, and the shared mark on chips and pickers.
 
 ## A clip or note (`/items/:id`)
 

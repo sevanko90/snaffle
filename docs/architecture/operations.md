@@ -20,7 +20,8 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). How to install, configure and upd
   is given to `node`. `PUID` and `PGID` choose the user instead. It checks the user can really
   write there before carrying on.
 - **Settings**: `PUBLIC_URL`, `ENCRYPTION_KEY`, `PORT`, `DATA_DIR`, `MAX_CLIP_MB`, `RP_NAME`,
-  `ALLOW_NETWORK_FS` (see the README).
+  `ALLOW_NETWORK_FS`, `SHARING` (see the README). Server users are trusted not to share foolishly, so
+  shares need no admin approval; `SHARING=off` is the admin's switch for the whole server.
 
 ## Startup
 

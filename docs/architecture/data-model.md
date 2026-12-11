@@ -32,9 +32,10 @@ A data folder from the single-user version (a `clips.db` at the top) is refused 
 | `passkeys` | WebAuthn credentials: id, public key, counter, transports, name, last used |
 | `invites` | sign-up links: token hash, note (who it's for), created by, expiry (7 days), used at/by |
 | `reset_links` | password-reset links made by the admin: token hash, user, expiry (24 hours) |
+| `share_links` | which user's database a share link belongs to: token hash, user, share id (in their `shares`). Written with the share, deleted when it's stopped (and, for a share whose folder or item was deleted, the next time the link is opened) |
 
 Tokens and links are stored only as hashes. Deleting a user cascades to their sessions, tokens,
-passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
+passkeys, reset links and share links; their `userdata/<id>/` folder is deleted with them.
 
 ## Each user's `clips.db`
 
@@ -46,6 +47,7 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
 | `assets` | id (keyed content fingerprint), mime, bytes, created_at, width and height (pictures in notes, recorded at upload; null otherwise), text and pages (PDFs in notes: their words, read at upload, and page count; null otherwise) |
 | `item_assets` | which item uses which file: a clip's archived files with the address each came from; a note's pictures and PDFs with `asset/<id>` as the address. Notes are linked on save to the files their markdown names (and unlinked from ones it no longer does); a file nothing uses is deleted |
 | `items_fts` | FTS5 index over title, note, url, text; kept in step by triggers |
+| `shares` | a folder or one item shared by link (exactly one of folder_id, item_id): token (the link's secret, so the owner can copy the link again; `users.db` has only its hash), title, message, allow_comments (for comments, not built yet), created_at, expires_at (null: until stopped), revoked_at, last_opened_at (at most hourly), comments_seen_at. Deleting the folder or item deletes its share |
 
 - **Search**: FTS5 with the porter stemmer, ignoring accents. Ranked title > note > URL > page
   text (bm25 weights 10, 5, 2, 1). Snippets come from the index with matches highlighted. Folders
@@ -56,6 +58,10 @@ passkeys and reset links; their `userdata/<id>/` folder is deleted with them.
   folder go to "No folder". It never deletes clips. A new folder gets
   the least-used colour, so folders look distinct. Creating a folder that exists (any case)
   returns the existing one.
+- **Shares**: "shared" isn't a stored flag; a folder or item is shared while it has a share that isn't
+  revoked or expired, and has at most one such share. Stopping a share and sharing again makes a new
+  link, so the old one stays dead. Shares are in the owner's database, so backup and restore include
+  them. See [security.md](security.md#share-links).
 - **"Already clipped"**: addresses are compared ignoring http/https, `www.`, a trailing slash,
   the fragment, query order and tracking parameters (`utm_*`, `fbclid`…); a new clip's address
   is saved without tracking parameters or fragment (`server/src/urlkey.ts`).
@@ -84,7 +90,8 @@ rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schem
 initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture, 6 several
 folders per item, 7 picture sizes, 8 PDF words and pages, 9 clipped PDFs, 10 the old `themes`
 table and `items.theme_id` removed, 11 `items.folder_id` removed (a copy of the first folder, kept
-for releases before 6's list; Server 0.4.0 and earlier no longer run on schema 11).
+for releases before 6's list; Server 0.4.0 and earlier no longer run on schema 11), 12 shares.
+`users.db`: 1 initial, 2 share links.
 
 SQLite can't drop a column that has a foreign key, nor the key alone. A migration marked
 `editsSchema` (10 and 11) removes the key from the table's stored definition (`dropForeignKey`) with

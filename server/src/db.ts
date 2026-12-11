@@ -75,6 +75,17 @@ const MIGRATIONS: string[] = [
     expires_at INTEGER NOT NULL
   );
   `,
+  // 2: share links (see store/shares.ts). A share lives in its owner's database; this finds whose
+  // database a link belongs to, by the hash of its token. Deleting the user deletes their links.
+  `
+  CREATE TABLE share_links (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    share_id INTEGER NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE INDEX share_links_user ON share_links(user_id, share_id);
+  `,
 ];
 
 /**

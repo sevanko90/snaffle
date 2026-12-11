@@ -13,12 +13,15 @@ function nextColor(): FolderColor {
   const colors = Object.keys(FOLDER_COLORS) as FolderColor[];
   return colors.reduce((best, c) => ((used.get(c) ?? 0) < (used.get(best) ?? 0) ? c : best), colors[0]!);
 }
-export type FolderWithCount = Folder & { item_count: number };
+/** `shared`: the folder has a live share (adding to it publishes), 1 or 0. */
+export type FolderWithCount = Folder & { item_count: number; shared: number };
 
 export function listFolders(): FolderWithCount[] {
   return udb()
     .prepare(
-      `SELECT t.*, count(x.item_id) AS item_count
+      `SELECT t.*, count(x.item_id) AS item_count,
+              EXISTS (SELECT 1 FROM shares s WHERE s.folder_id = t.id AND s.revoked_at IS NULL
+                      AND (s.expires_at IS NULL OR s.expires_at > unixepoch())) AS shared
        FROM folders t LEFT JOIN item_folders x ON x.folder_id = t.id
        GROUP BY t.id ORDER BY t.name COLLATE NOCASE`,
     )

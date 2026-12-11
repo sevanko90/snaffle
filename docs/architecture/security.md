@@ -1,7 +1,8 @@
 # Security
 
 Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/crypto.ts`, `server/src/auth/`,
-`server/src/app.ts` (headers), `server/src/routes/web.tsx` (saved pages and files).
+`server/src/app.ts` (headers), `server/src/routes/web.tsx` and `files.ts` (saved pages and files),
+`server/src/routes/share.tsx` (share links).
 
 ## Encryption at rest
 
@@ -93,6 +94,37 @@ someone controlling the running server, which must decrypt to search and display
   entity expansion. ENML becomes markdown (rendered as every note is: no raw HTML) or, for a web
   clip, a saved page (served sandboxed as any). Files are judged by their first bytes, with the
   note upload limits.
+
+## Share links
+
+A folder or one clip or note can be shared by link (`/s/<token>`; 32 random bytes). Whoever has the
+link sees a read-only copy and needs no account. Code: `server/src/store/shares.ts`,
+`server/src/routes/share.tsx`.
+
+- **Finding the share**: `users.db`'s `share_links` maps the token's hash to the owner and share id;
+  the share itself (and the token, so the owner can copy the link again) is in the owner's encrypted
+  database. Every request looks the link up again and checks the share is live (not revoked, not
+  expired) and the owner not disabled, so stopping a share cuts off its page and files at once.
+  Anything else, an unknown token included, gets the same "This link has ended" page (404), which
+  says nothing about what was shared.
+- **Reading as the owner, safely**: a share's requests run as its owner (`runAs`), who can see the
+  whole library. So the share routes never call the general store functions with values from the
+  request: they go through `shareItems`, `shareItem` and `shareAsset`, which check that the item is
+  in the share (in the shared folder now, or the shared item) and return only what a share shows.
+  **A clip's own note is never shown on a link** (it's blanked); a note's text is (the note is the
+  content).
+- **Files**: `/s/<token>/items/<id>/page`, `…/asset/<id>`, `…/icon`, `…/hero`. The saved page and
+  its files get exactly the owner's sandbox policies (`routes/files.ts`), and the page is framed
+  sandboxed without scripts, so the banner can't be covered or restyled by it. For a note, a file is
+  served only if the note's **saved** text names it (`asset/<id>`), not merely because it is linked:
+  a picture pasted into a note is linked at once, before the note is saved. PDFs keep their rule
+  (no sandbox only when stored as a PDF and still starting `%PDF-`; framed only by the site).
+  Files are cached for an hour at most, `private`, since a share can be stopped.
+- **Limits**: share routes are throttled per address (3,000 requests in 10 minutes: a page view
+  loads a saved page and its files). The page and its files send no referrer, so the link isn't
+  leaked to sites the viewer follows a link to; the page carries the same `noindex` header as the rest.
+- **Switching off**: `SHARING=off` hides the owner's pages and makes every link end, without
+  deleting anything.
 
 ## Crawlers
 

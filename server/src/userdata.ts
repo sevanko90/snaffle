@@ -191,6 +191,28 @@ const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE items DROP COLUMN folder_id;');
     },
   },
+  // 12: shares (a folder or one item, by link; see store/shares.ts). "Shared" isn't a stored flag:
+  // a share is live while it isn't revoked or expired. Deleting the folder or item deletes its
+  // share. users.db's share_links points each link's token at its row here.
+  `
+  CREATE TABLE shares (
+    id INTEGER PRIMARY KEY,
+    folder_id INTEGER REFERENCES folders(id) ON DELETE CASCADE,
+    item_id INTEGER REFERENCES items(id) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,         -- the link's secret, so the owner can copy the link again
+    title TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    allow_comments INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    expires_at INTEGER,
+    revoked_at INTEGER,
+    last_opened_at INTEGER,
+    comments_seen_at INTEGER,
+    CHECK ((folder_id IS NULL) <> (item_id IS NULL))
+  );
+  CREATE INDEX shares_folder ON shares(folder_id) WHERE folder_id IS NOT NULL;
+  CREATE INDEX shares_item ON shares(item_id) WHERE item_id IS NOT NULL;
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

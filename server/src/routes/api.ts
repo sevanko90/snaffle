@@ -62,7 +62,7 @@ apiRoutes.get('/folders', (c) => {
     listFolders().map((t) => {
       const u = usage.get(t.id);
       return {
-        id: t.id, name: t.name, color: t.color, icon: t.icon, count: t.item_count, lastUsed: u?.lastUsed ?? null,
+        id: t.id, name: t.name, color: t.color, icon: t.icon, count: t.item_count, shared: !!t.shared, lastUsed: u?.lastUsed ?? null,
         ...(site ? { siteClips: u?.siteClips ?? 0 } : {}),
       };
     }),
