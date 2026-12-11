@@ -63,8 +63,9 @@ options, enter `http://localhost:8787` and your login. Keep `ext:dev` running wh
 reload the web page you're clipping after content-script changes. The dev server listens on
 port 8788 (`WXT_DEV_PORT`), published by docker-compose.yml.
 
-For a normal build instead (no dev server), run `npm run ext:build` and load
-`extension/.output/chrome-mv3`; after changes, rebuild and click the reload icon on the card.
+For a normal build instead (no dev server), run `npm run ext:build`. It builds Chrome, Edge and
+Firefox into `extension/.output/chrome-mv3`, `edge-mv3` and `firefox-mv3`; load the one for your
+browser. After changes, rebuild and click the reload icon on the card.
 
 **Hot reload on Windows:** file-change events often don't reach the container when the code is
 on the Windows drive. If saves aren't picked up, set `CHOKIDAR_USEPOLLING=true` in `.env` and
@@ -139,8 +140,8 @@ backwards compatible, since people update the extension and their server at diff
 | `npm run typecheck` | type-check server and extension |
 | `npm test -w server` | server tests (`server/test/`, a throwaway data folder each run) |
 | `npm run ext:dev` | extension dev server with hot reload (load `extension/.output/chrome-mv3-dev`) |
-| `npm run ext:build` | build the extension |
-| `npm run build:firefox -w extension` | Firefox build in `extension/.output/firefox-mv3` |
+| `npm run ext:build` | build the extension for Chrome, Edge and Firefox (`extension/.output/chrome-mv3`, `edge-mv3`, `firefox-mv3`) |
+| `npm run build -w extension` | Chrome only (also `build:edge`, `build:firefox`, `build:safari`) |
 | `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/` |
 | `npm run user:password` | reset a forgotten password (any user; others can also get a reset link from the admin) |
 | `npm run generate-key -w server` | print a new random `ENCRYPTION_KEY` |
