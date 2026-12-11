@@ -12,6 +12,7 @@ import { apiRoutes } from './routes/api.ts';
 import { adminRoutes } from './routes/admin.tsx';
 import { authRoutes } from './routes/auth.tsx';
 import { assetRoutes, webRoutes } from './routes/web.tsx';
+import { shareAdminRoutes, shareRoutes } from './routes/share.tsx';
 
 const EXTENSION_ORIGIN = /^(chrome|moz|safari-web)-extension:\/\//;
 
@@ -76,7 +77,9 @@ export function createApp() {
     referrerPolicy: 'same-origin',
   });
   // Saved pages and their archived files set their own, stricter sandbox policy instead.
-  site.use((c, next) => (/^\/u\/\d+\/items\/\d+\/(page|asset\/[0-9a-f]{64})$/.test(c.req.path) ? next() : headers(c, next)));
+  // So do a share's (see routes/share.tsx).
+  const ownPolicy = /^\/(u\/\d+|s\/[\w-]+)\/items\/\d+\/(page|asset\/[0-9a-f]{64})$/;
+  site.use((c, next) => (ownPolicy.test(c.req.path) ? next() : headers(c, next)));
   site.use(
     csrf({
       origin: (origin, c) => {
@@ -90,8 +93,10 @@ export function createApp() {
   );
   site.route('/', authRoutes);
   site.route('/', assetRoutes); // see assetRoutes for why this is before the login check
+  site.route('/', shareRoutes); // share links: no account needed
   site.use(requireSession);
   site.route('/', adminRoutes);
+  site.route('/', shareAdminRoutes);
   site.route('/', webRoutes);
 
   app.route('/', site);

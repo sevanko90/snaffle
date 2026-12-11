@@ -16,6 +16,8 @@ export const config = {
   encryptionKey: process.env.ENCRYPTION_KEY ?? '',
   /** Largest clip upload accepted (bytes). */
   maxClipBytes: Number(process.env.MAX_CLIP_MB ?? 256) * 1024 * 1024,
+  /** Sharing by link (SHARING=off turns it off for the whole server: links stop working). */
+  sharing: (process.env.SHARING ?? 'on').toLowerCase() !== 'off',
 };
 
 // Layout of the data folder:

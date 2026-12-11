@@ -29,3 +29,18 @@ export function recordFailure(...keys: string[]) {
 export function clearFailures(...keys: string[]) {
   for (const key of keys) failures.delete(key);
 }
+
+// A plain request limit (share links: anyone can open them): at most `max` requests for a key
+// within `windowMs`. Counts the request and says whether it's allowed.
+const hits = new Map<string, { count: number; first: number }>();
+
+export function allowRequest(key: string, max: number, windowMs: number, now = Date.now()): boolean {
+  const h = hits.get(key);
+  if (!h || now - h.first > windowMs) {
+    if (hits.size > 10_000) for (const [k, v] of hits) if (now - v.first > windowMs) hits.delete(k);
+    hits.set(key, { count: 1, first: now });
+    return true;
+  }
+  h.count++;
+  return h.count <= max;
+}

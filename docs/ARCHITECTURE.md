@@ -16,7 +16,7 @@ This file is the overview. The details are in [architecture/](architecture/):
 | [operations.md](architecture/operations.md) | Container, data folder permissions, startup checks, locked mode, backup and restore, log, admin |
 
 These describe what Snaffle does now. Planned work is in the
-[GitHub issues](https://github.com/sevanko90/snaffle/issues) (e.g. [sharing by link](https://github.com/sevanko90/snaffle/issues/17)); when it ships, the docs here are
+[GitHub issues](https://github.com/sevanko90/snaffle/issues) (e.g. comments on [shared links](https://github.com/sevanko90/snaffle/issues/17)); when it ships, the docs here are
 updated to match. How to install and run it is in [README.md](../README.md); how to work on it, in
 [DEVELOPMENT.md](../DEVELOPMENT.md); how it looks, in [DESIGN.md](DESIGN.md).
 
@@ -36,7 +36,9 @@ updated to match. How to install and run it is in [README.md](../README.md); how
    notes; a clip can be in several. General clips of interest stay in "No folder".
 6. **Organise**: select clips and notes to add them to a folder, take them out of one or delete
    them; edit titles and notes; create folders, and rename, restyle or delete one from its heading.
-7. **Host friends** (admin): invite people by link, watch space used per person, reset
+7. **Share by link**: a folder ("For the plumber") or one clip or note, read-only, to someone
+   without an account. The owner sees every link and when it was last opened, and can stop it.
+8. **Host friends** (admin): invite people by link, watch space used per person, reset
    passwords, disable or delete accounts, back up the server. The admin can't see their clips.
 
 ## Overview

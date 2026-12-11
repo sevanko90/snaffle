@@ -9,6 +9,7 @@ import type { NoteFile } from '../store/assets.ts';
 import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './util.ts';
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
+import { config } from '../config.ts';
 
 type User = { id: number; username: string; role: string };
 
@@ -333,7 +334,13 @@ export function FoldersNav(props: Pick<HomeProps, 'folders' | 'total' | 'unfiled
         <div class="folder-row">
           <a href={link(String(t.id))} class={props.folderParam === String(t.id) ? 'active' : ''} title={t.description ? `${t.name}: ${t.description}` : t.name}>
             <Tile folder={t} />
-            <span class="name">{t.name}</span> <span class="count">{t.item_count}</span>
+            <span class="name">{t.name}</span>
+            {t.shared ? (
+              <span class="shared-mark" title="Shared by link: what you add here is shared too" aria-label="shared">
+                <Icon name="link" size={12} />
+              </span>
+            ) : null}{' '}
+            <span class="count">{t.item_count}</span>
           </a>
           {/* Edit and delete open #folder-dialog (app.js). */}
           <details class="popover folder-menu">
@@ -345,6 +352,12 @@ export function FoldersNav(props: Pick<HomeProps, 'folders' | 'total' | 'unfiled
                 <Icon name="pencil" size={15} />
                 Edit folder…
               </button>
+              {config.sharing && (
+                <a role="menuitem" class="menu-item" href={`/shares/new?folder=${t.id}`}>
+                  <Icon name="link" size={15} />
+                  {t.shared ? 'Shared link…' : 'Share folder…'}
+                </a>
+              )}
               <button type="button" role="menuitem" class="menu-item danger" data-folder-dialog={`/folders/${t.id}/edit?delete`}>
                 <Icon name="trash" size={15} />
                 Delete folder
@@ -521,6 +534,12 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
           {/* Enter in a field submits with the form's first submit button, here or inside it:
               this must be Save, never Delete below. */}
           <DefaultSubmit form="item-form" />
+          {config.sharing && (
+            <a class="button small" href={`/shares/new?item=${item.id}`} target="_top">
+              <Icon name="link" />
+              Share
+            </a>
+          )}
           <a class="button small" href={`/items/${item.id}/print`} target="_blank">
             <Icon name="download" />
             Export PDF
@@ -779,7 +798,7 @@ export function PrintPage(props: { item: Item; folders: FolderRef[]; savedPageUr
 /** Under a note being edited: Add picture (also paste or drop one into the text; app.js) and the
  * markdown hint. */
 /** A clipped PDF's file name: the address's last part, else the title. */
-function pdfFileName(item: Item): string {
+export function pdfFileName(item: Item): string {
   let last = '';
   try {
     last = decodeURIComponent(new URL(item.url ?? '').pathname.split('/').pop() ?? '');
@@ -795,9 +814,11 @@ function pdfFileName(item: Item): string {
  * (links, so it works without JavaScript; app.js swaps the frame instead), Open and Download.
  * Phones and tablets, which don't show a PDF in a frame, get a card with Open PDF instead (CSS).
  */
-function PdfPanel(props: {
+export function PdfPanel(props: {
   item: Item;
   assetBase: string;
+  /** Where a PDF's tab links (without JavaScript); the item's page by default. */
+  tabHref?: (pdfId: string) => string;
   files: Map<string, NoteFile>;
   pdfs: { id: string; name: string }[];
   chosen?: string;
@@ -821,7 +842,7 @@ function PdfPanel(props: {
           <nav class="view-switch pdf-switch" aria-label="PDF">
             {pdfs.map((p) => (
               <a
-                href={`/items/${item.id}?pdf=${p.id}`}
+                href={props.tabHref?.(p.id) ?? `/items/${item.id}?pdf=${p.id}`}
                 data-pdf-tab={p.id}
                 data-src={url(p.id)}
                 data-download={download(p)}

@@ -34,9 +34,10 @@ import { ENEX_MAX_MB, importEnex } from '../import/enex.ts';
 import { readPage } from '../store/pages.ts';
 import { holdUnsavedAsset, noteFiles, pictureSize, readAsset, saveAsset, setPdfText, setPictureSize, sweepUnsavedAssets } from '../store/assets.ts';
 import { isPdf, pdfText } from '../pdftext.ts';
+import { savedPagePolicy, sendFile, sendPicture } from './files.ts';
 import { NOTE_PDF_MB, NOTE_PICTURE_MB, pdfName, pictureType } from '../notefiles.ts';
 import { bodyLimit } from 'hono/body-limit';
-import { keySource, PRINT_LINK_SECONDS, printLinkToken, printLinkValid } from '../crypto.ts';
+import { keySource, printLinkToken, printLinkValid } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ImportPage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
@@ -166,15 +167,8 @@ webRoutes.get('/items/:id/print', (c) => {
  * untrusted, so served with the same headers as the saved page's files. */
 for (const [path, column] of [['icon', 'icon_asset'], ['hero', 'hero_asset']] as const) {
   webRoutes.get(`/items/:id/${path}`, (c) => {
-    const item = getItem(parseId(c.req.param('id')) ?? 0);
-    const id = item?.[column];
-    const asset = id ? readAsset(id) : null;
-    if (!asset || !/^image\//.test(asset.mime) || !SAFE_TYPES.test(asset.mime)) return c.notFound();
-    c.header('Content-Type', asset.mime);
-    c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
-    c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Cache-Control', 'private, max-age=31536000, immutable');
-    return c.body(new Uint8Array(asset.content));
+    const id = getItem(parseId(c.req.param('id')) ?? 0)?.[column];
+    return sendPicture(c, id ? readAsset(id) : null);
   });
 }
 
@@ -267,30 +261,11 @@ webRoutes.get('/u/:uid/items/:id/page', async (c) => {
       ? withBase.replace(/<body(\s[^>]*)?>/i, (m) => m + header)
       : header + withBase;
   }
-  c.header(
-    'Content-Security-Policy',
-    [
-      // Never scripts and same-origin together. Viewing: same-origin, no scripts (so its file
-      // requests carry the cookie). Export: our one script, no origin.
-      `sandbox allow-popups allow-popups-to-escape-sandbox${printing ? ' allow-scripts allow-modals' : ' allow-same-origin'}`,
-      "default-src 'none'",
-      ...(printing ? [`script-src ${PRINT_SCRIPT_HASH}`] : []),
-      // Only what was archived: nothing is loaded from the original site, so the page shows
-      // exactly what was saved, and viewing it doesn't tell other sites anything.
-      "img-src 'self' data: blob:",
-      "style-src 'self' 'unsafe-inline' data:",
-      "font-src 'self' data:",
-      "media-src 'self' data:",
-      "frame-ancestors 'self'",
-    ].join('; '),
-  );
+  c.header('Content-Security-Policy', savedPagePolicy(printing ? PRINT_SCRIPT_HASH : undefined));
   c.header('Referrer-Policy', 'no-referrer');
   c.header('X-Content-Type-Options', 'nosniff');
   return c.html(withBase);
 });
-
-// text/css: stylesheets the extension archives for web components in the saved page.
-const SAFE_TYPES = /^(text\/css|image\/(png|jpeg|gif|webp|avif|svg\+xml|x-icon|vnd\.microsoft\.icon|bmp)|font\/[\w-]+|application\/(font-woff2?|x-font-\w+|vnd\.ms-fontobject)|audio\/[\w.+-]+|video\/[\w.+-]+)$/;
 
 /** One of an item's files (a saved page's archived file, or a picture in a note), if it's linked
  * to that item. Runs as the owner. */
@@ -298,35 +273,7 @@ function serveItemAsset(c: Context, itemId: number | null, assetId: string, { si
   if (!itemId || !itemHasAsset(itemId, assetId)) return c.notFound();
   const asset = readAsset(assetId);
   if (!asset) return c.notFound();
-  c.header('X-Content-Type-Options', 'nosniff');
-  c.header('Referrer-Policy', 'no-referrer');
-  if (asset.mime === 'application/pdf' && isPdf(asset.content) && !signed) {
-    // A note's PDF, for the browser's own viewer, which won't open under a sandbox. The viewer is
-    // the browser's (its PDF scripting, if any, runs in the viewer's own sandbox, not as this
-    // site); framed only by this site. ?name=<name> names it (the viewer's title and Save);
-    // ?download=<name> saves it straight away.
-    const download = c.req.query('download');
-    const name = (download ?? c.req.query('name') ?? '').replace(/[\u0000-\u001f"\\/]/g, '').trim();
-    c.header('Content-Type', 'application/pdf');
-    c.header('Content-Security-Policy', "frame-ancestors 'self'");
-    c.header('X-Frame-Options', 'SAMEORIGIN');
-    if (name) c.header('Content-Disposition', `${download === undefined ? 'inline' : 'attachment'}; filename="${name.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name)}`);
-    c.header('Cache-Control', 'private, max-age=31536000, immutable');
-    return c.body(new Uint8Array(asset.content));
-  }
-  // Files are untrusted (an SVG can contain scripts): sandbox them, never sniff types.
-  c.header('Content-Type', SAFE_TYPES.test(asset.mime) ? asset.mime : 'application/octet-stream');
-  c.header('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
-  if (signed) {
-    // The export has an opaque origin, so its font requests are cross-origin, and browsers only
-    // use cross-origin fonts with this header. The signed address is what grants access.
-    c.header('Access-Control-Allow-Origin', '*');
-    c.header('Cache-Control', `private, max-age=${PRINT_LINK_SECONDS}`);
-  } else {
-    // Content-addressed, so it never changes; private: only this browser keeps a copy.
-    c.header('Cache-Control', 'private, max-age=31536000, immutable');
-  }
-  return c.body(new Uint8Array(asset.content));
+  return sendFile(c, asset, { signed });
 }
 
 /** A saved page's files and a note's pictures: the owner only, with their session. The saved

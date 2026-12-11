@@ -2,9 +2,10 @@ import { staticUrl } from '../static.ts';
 import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
 import { keySource } from '../crypto.ts';
+import { config } from '../config.ts';
 import { Icon, IconSprite, Logo } from './components.tsx';
 
-export type Section = 'library' | 'settings' | 'admin';
+export type Section = 'library' | 'shares' | 'settings' | 'admin';
 type Props = {
   title: string;
   user?: { username: string; role?: string } | null;
@@ -51,6 +52,7 @@ export function Layout({ title, user, nav, toolbar, children }: Props) {
                 <nav>
                   {/* In the library, the logo leads there. */}
                   {nav !== 'library' && link('library', '/', 'Library')}
+                  {config.sharing && link('shares', '/shares', 'Shared')}
                   {link('settings', '/settings', 'Settings')}
                   {user.role === 'admin' && link('admin', '/admin', 'Admin')}
                   <form method="post" action="/logout" class="inline">

@@ -8,7 +8,7 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/routes/api.ts`.
 | POST | `/api/auth/token` | username, password and device name → API token (throttled like the website's sign-in) |
 | POST | `/api/auth/logout` | revoke this token |
 | GET | `/api/me` | check the token: username, server version, `features` (`stylesheet-files`, `several-folders`, `pdf-clips`) |
-| GET | `/api/folders` | folders for the popup: id, name, color, icon, count, lastUsed (unix seconds or null); with `?site=<host>`, siteClips (that site's clips in it), for suggestions |
+| GET | `/api/folders` | folders for the popup: id, name, color, icon, count, shared (has a live share link), lastUsed (unix seconds or null); with `?site=<host>`, siteClips (that site's clips in it), for suggestions |
 | POST | `/api/folders` | create a folder from the popup (returns the existing one if the name is taken) |
 | GET | `/api/clips?url=…` | earlier clips of this page, for "already clipped": count, and the latest few with their `folders` (and `folder`, the first, for older extensions) |
 | POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file. `meta.folderIds` (older extensions: `folderId`), and `newFolder` to create one as well. A PDF tab: `meta.pdf` names the file part that is the PDF, and there's no `html`; the server reads its words |
