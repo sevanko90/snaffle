@@ -1,9 +1,17 @@
 # Extension
 
-Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Built with WXT for Chrome, Edge and Safari
+Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Built with WXT for Chrome, Edge, Firefox and Safari
 (`extension/`). Entry points: `popup/`, `options/`, `background.ts` (the service worker),
 `capture.content.ts`; the capture itself is `utils/capture.ts`. Building and releasing:
 [DEVELOPMENT.md](../../DEVELOPMENT.md).
+
+## Firefox
+
+The Firefox manifest declares what the extension transmits, for Firefox's built-in data consent
+prompt (AMO requires it of new add-ons): website content, browsing activity (the page's address
+and title) and authentication info (the sign-in), all required, since sending them to your own
+server is the whole point. Nothing optional, as there's no telemetry. The prompt exists from
+Firefox 140 (142 on Android), so those are the minimum versions.
 
 ## Options
 
