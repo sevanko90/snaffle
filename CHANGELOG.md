@@ -2,6 +2,30 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.6.0 (11 December 2026)
+Tag `server-v0.6.0`.
+
+Share a folder, or a single clip or note, by a link that needs no account. The reading pane is now on by default.
+
+### New
+- **Sharing by link.** Choose **Share folder…** from a folder's ⋮ menu, or **Share** on a clip or note. You can add a title and a message, and choose how long the link works (until you stop it, or 1, 7 or 30 days). Whoever has the link sees a read-only list and reading pane, which works well on a phone. A shared folder stays live: anything you add to it appears on the link, and a link icon beside it in the sidebar shows it's shared. Your own notes on clips are never shown on a link.
+- **Shared** in the top bar lists every link you've made and when each was last opened, with **Copy link** and **Stop sharing**. A stopped or expired link shows "This link has ended" and nothing else.
+- **For the admin:** `SHARING=off` turns sharing off for the whole server. Share buttons disappear and every link stops working, but nothing is deleted. Links use `PUBLIC_URL`, so set it to the address people can reach.
+
+### Changes
+- **The reading pane is on by default** in browsers that haven't chosen yet. If you've turned it off, it stays off.
+
+### Database
+User schema 12 adds the `shares` table, and accounts schema 2 adds `share_links`. Both only add tables, so 0.5.x still runs on the updated data.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.6.0` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.5.1...server-v0.6.0
+
 ## Server 0.5.1 (10 December 2026)
 Tag `server-v0.5.1`.
 
