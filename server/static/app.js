@@ -771,7 +771,8 @@ document.addEventListener('click', (event) => {
 
 if (pane) {
   document.querySelectorAll('.pane-toggle').forEach((b) => (b.hidden = false));
-  setPane(localStorage.getItem(PANE_KEY) === '1');
+  // On unless turned off in this browser: new browsers start with the pane.
+  setPane(localStorage.getItem(PANE_KEY) !== '0');
   document.addEventListener('click', (event) => {
     if (event.target.closest('.pane-toggle')) return setPane(!document.documentElement.classList.contains('pane-on'));
     const step = event.target.closest('[data-pane-step]');

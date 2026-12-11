@@ -57,7 +57,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   ticking any shows the floating **selection bar**: Add to folder (or to a new one: "New folder…"
   asks for its name in the bar), Remove from folder (only the
   folders the ticked items are in, with "2 of 3" counts), Delete.
-- **Reading pane** (wide screens, 1100 px and up; a remembered choice): a clip opens beside the
+- **Reading pane** (wide screens, 1100 px and up; on by default, and turning it off is remembered
+  in the browser): a clip opens beside the
   list, Outlook style, with previous and next. Its links and forms stay in the pane (`hx-boost`),
   and saving or deleting refreshes the list. The first row opens with the pane. Previous and next
   carry on to the page before or after. On narrower screens a row opens the clip page.
