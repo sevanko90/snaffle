@@ -1254,9 +1254,9 @@ export function AdminPage(props: {
                     </td>
                     <td class="actions">
                       {!self && (
-                        <details class="menu">
+                        <details class="popover user-menu">
                           <summary class="button small">Manage</summary>
-                          <div class="menu-body card stack">
+                          <div class="user-menu-body card stack">
                             <form method="post" action={`/admin/users/${u.id}/reset`}>
                               <button type="submit" class="small wide">Password reset link</button>
                             </form>
@@ -1264,7 +1264,7 @@ export function AdminPage(props: {
                               <button type="submit" class="small wide">{u.disabled ? 'Enable account' : 'Disable account'}</button>
                             </form>
                             <form method="post" action={`/admin/users/${u.id}/delete`} class="stack">
-                              <label class="small">
+                              <label class="confirm">
                                 Type <strong>{u.username}</strong> to delete the account and all its data
                                 <input name="confirm" autocomplete="off" required />
                               </label>

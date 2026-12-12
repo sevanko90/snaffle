@@ -490,12 +490,13 @@ document.addEventListener('keydown', (event) => {
   event.target.form?.requestSubmit();
 });
 
-// A folder's menu in the sidebar opens below its button, placed in the window (it is fixed, so
-// the sidebar's scrolling doesn't cut it off), or above it near the bottom.
+// A folder's menu in the sidebar, and a user's Manage menu on the admin page, open below their
+// button, placed in the window (they are fixed, so the sidebar's or the users table's scrolling
+// doesn't cut them off), or above it near the bottom.
 document.addEventListener('toggle', (event) => {
   const d = event.target;
-  if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('folder-menu') || !d.open) return;
-  const list = d.querySelector('.folder-menu-list');
+  if (!(d instanceof HTMLDetailsElement) || !d.matches('.folder-menu, .user-menu') || !d.open) return;
+  const list = d.querySelector('.folder-menu-list, .user-menu-body');
   const r = d.querySelector('summary').getBoundingClientRect();
   const below = r.bottom + 4 + list.offsetHeight <= window.innerHeight;
   list.style.top = `${below ? r.bottom + 4 : r.top - 4 - list.offsetHeight}px`;

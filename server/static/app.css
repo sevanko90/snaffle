@@ -503,12 +503,10 @@ button.danger-fill, button.danger-fill:hover { background: var(--danger); border
 .users-table .num .meter { width: 80px; margin-left: auto; }
 .users-table tr.disabled td { opacity: 0.6; }
 .users-table .actions { text-align: right; }
-.menu { position: relative; display: inline-block; }
-.menu > summary { list-style: none; }
-.menu > summary::-webkit-details-marker { display: none; }
-.menu-body { position: absolute; right: 0; z-index: 5; width: 260px; margin-top: 0.3rem; text-align: left;
-  box-shadow: var(--shadow); }
-.menu-body label.small { font-size: 0.82rem; }
+/* Fixed and placed by app.js, so the table's sideways scrolling doesn't cut it off. */
+.user-menu { display: inline-block; }
+.popover.user-menu[open] > .user-menu-body { position: fixed; width: 260px; text-align: left; }
+.user-menu-body label.confirm { font-size: 0.82rem; }
 button.wide { width: 100%; }
 .new-link { margin-bottom: 1rem; border-color: var(--accent); }
 .new-link .key-box code { overflow-wrap: anywhere; }
