@@ -501,7 +501,8 @@ button.danger-fill, button.danger-fill:hover { background: var(--danger); border
 .users-table th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .users-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .users-table .num .meter { width: 80px; margin-left: auto; }
-.users-table tr.disabled td { opacity: 0.6; }
+/* Not the actions cell: opacity would also make its Manage menu see-through. */
+.users-table tr.disabled td:not(.actions) { opacity: 0.6; }
 .users-table .actions { text-align: right; }
 /* Fixed and placed by app.js, so the table's sideways scrolling doesn't cut it off. */
 .user-menu { display: inline-block; }
