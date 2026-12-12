@@ -428,10 +428,6 @@ html:not(.js) .chip-x { display: none; }
 }
 /* Fixed (placed by app.js), so the sidebar's scrolling doesn't cut it off. */
 .popover.folder-menu[open] > .folder-menu-list { position: fixed; width: 190px; padding: 4px; display: flex; flex-direction: column; gap: 0; }
-.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 400; justify-content: flex-start; box-shadow: none; }
-.menu-item:hover { background: var(--hover); }
-.menu-item.danger, .menu-item.danger:hover { color: var(--danger); }
 .folder-dialog { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border: 1px solid var(--control-line);
   border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .folder-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
@@ -565,11 +561,8 @@ html:not(.js) .md-add-picture { display: none; }
 .import-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .import-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 
-/* New note's split button: the arrow opens other ways to add (Import Evernote file…). */
-.split-button { display: inline-flex; align-items: stretch; }
-.split-button > .button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.add-menu > summary { height: 100%; width: 34px; padding: 0; justify-content: center; border-top-left-radius: 0; border-bottom-left-radius: 0;
-  border-left: 1px solid color-mix(in srgb, var(--accent-ink) 35%, transparent); }
+/* New note's split button (snaffle.css): the arrow opens other ways to add (Import Evernote file…). */
+.add-menu > summary { height: 100%; }
 .popover.add-menu[open] > .add-menu-list { left: auto; right: 0; width: 230px; padding: 4px; display: flex; flex-direction: column; }
 .add-menu-list .menu-item { text-decoration: none; color: var(--ink); }
 .import-results .flash, .import-where .hint { margin: 0; }
@@ -626,3 +619,10 @@ html:not(.js) .md-add-picture { display: none; }
   .share-open .share-list, body.share-open:not(:has(.share-body.one)) .share-banner { display: none; }
   .share-open .share-back { display: inline-flex; }
 }
+
+/* --- bookmarks (clips of only the address) --- */
+.item-kind { margin-left: 6px; padding: 0 6px; font-size: 11px; vertical-align: 1px; }
+.bookmark-only { margin: 0; }
+.note-address > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; width: fit-content; cursor: pointer; }
+.note-address > summary::-webkit-details-marker { display: none; }
+.note-address[open] > summary { display: none; }

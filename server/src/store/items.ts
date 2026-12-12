@@ -33,6 +33,13 @@ export type Item = {
 
 export type MissingAsset = { url: string; reason: string };
 
+/** A bookmark: a clip of only the address (and title, note, folders, site icon), with no saved
+ * page, readable text or PDF. Saved by the extension's "Clip bookmark" or New note with a web
+ * address; not a kind of its own, so older releases show it as a clip. */
+export const isBookmark = (item: Pick<Item, 'kind' | 'page_file' | 'pdf_asset' | 'text'>) =>
+  item.kind === 'clip' && !item.page_file && !item.pdf_asset && !item.text;
+
+
 /** A folder as an item shows it. */
 export type FolderRef = { id: number; name: string; color: string; icon: string };
 
@@ -46,6 +53,8 @@ export type ItemSummary = Pick<
   snippet: string | null;
   /** Roughly how many words the whole note has (the summary carries only its start). */
   note_words: number;
+  /** 1 for a bookmark (see isBookmark); missing where a list doesn't say. */
+  bookmark?: number;
 };
 
 /** `undefined` = all items, `null` = items in no folder, number = one folder. */
@@ -114,7 +123,8 @@ const parseFolders = (json: string | null): FolderRef[] => (json ? (JSON.parse(j
 
 const SUMMARY_COLUMNS = `i.id, i.kind, ${FOLDERS_JSON('i.id')} AS folders, i.title, i.url, i.site_name,
   i.excerpt, substr(i.note, 1, 400) AS note, i.icon_asset, i.hero_asset, i.created_at,
-  ${WORDS('i.note')} AS note_words`;
+  ${WORDS('i.note')} AS note_words,
+  (i.kind = 'clip' AND i.page_file IS NULL AND i.pdf_asset IS NULL AND coalesce(i.text, '') = '') AS bookmark`;
 
 export function searchItems(opts: SearchOptions): { items: ItemSummary[]; hasMore: boolean; total: number } {
   const limit = Math.min(opts.limit ?? 50, 200);

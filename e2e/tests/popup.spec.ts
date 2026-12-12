@@ -4,12 +4,12 @@ import { expect, test } from '../support/snaffle.ts';
 import { SERVER_URL, SITE, STATE_FILE } from '../support/env.ts';
 
 /** Opens the popup as if `url` were the active tab. */
-async function popupFor(context: BrowserContext, extensionId: string, url: string) {
+async function popupFor(context: BrowserContext, extensionId: string, url: string, tabId = 999999) {
   const popup = await context.newPage();
-  await popup.addInitScript((url) => {
-    const fake = async () => [{ id: 999999, url, title: 'A page', active: true }];
+  await popup.addInitScript(([url, id]) => {
+    const fake = async () => [{ id, url, title: 'A page', active: true }];
     for (const api of [(globalThis as any).chrome, (globalThis as any).browser]) if (api?.tabs) api.tabs.query = fake;
-  }, url);
+  }, [url, tabId] as const);
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   return popup;
 }
@@ -173,4 +173,36 @@ test('the popup starts with the cursor in the note, the title filled in', async 
   expect(await popup.locator('#note').evaluate((el) => getComputedStyle(el).resize)).toBe('none');
   await popup.screenshot({ path: test.info().outputPath('popup.png') });
   await popup.close();
+});
+
+test('Clip bookmark, from Clip page\'s arrow, saves the address without the page', async ({ extContext, extensionWorker, extensionId }) => {
+  const url = `${SITE}/shop.html?bookmark=${Math.random().toString(36).slice(2, 8)}`;
+  const page = await extContext.newPage();
+  await page.goto(url, { waitUntil: 'load' });
+  const tabId = await extensionWorker.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0]?.id, url);
+  const popup = await popupFor(extContext, extensionId, url, tabId);
+  await expect(popup.locator('#clip-form')).toBeVisible();
+  await expect(popup.locator('#clip-menu')).toBeHidden();
+  await popup.locator('#title').fill('Bookmarked shop');
+  await popup.locator('#clip-more').click();
+  await expect(popup.locator('#clip-more')).toHaveAttribute('aria-expanded', 'true');
+  // Escape and a click elsewhere close the menu; the arrow opens it again.
+  await popup.keyboard.press('Escape');
+  await expect(popup.locator('#clip-menu')).toBeHidden();
+  await popup.locator('#clip-more').click();
+  await popup.locator('#note').click();
+  await expect(popup.locator('#clip-menu')).toBeHidden();
+  await popup.locator('#clip-more').click();
+  await popup.locator('#clip-bookmark').click();
+  await expect(popup.locator('#status')).toContainText('Saved as a bookmark.');
+  const itemUrl = await popup.locator('#status a').getAttribute('href');
+  await popup.close();
+
+  const item = await extContext.newPage();
+  await item.goto(itemUrl!);
+  await expect(item.locator('.bookmark-only')).toContainText('only the address was saved');
+  await expect(item.locator('textarea[name=title]')).toHaveValue('Bookmarked shop');
+  await expect(item.locator('.snapshot')).toHaveCount(0);
+  await item.close();
+  await page.close();
 });

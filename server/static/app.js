@@ -503,6 +503,19 @@ document.addEventListener('toggle', (event) => {
   list.style.left = `${Math.max(8, r.right - list.offsetWidth)}px`;
 }, true);
 
+// New note with a web address: saved as a bookmark, so the title may be left empty (the site's
+// name is used) and the button says what will be saved.
+document.addEventListener('input', (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || !field.closest('[data-note-address]')) return;
+  const form = field.form;
+  const bookmark = !!field.value.trim();
+  const title = form?.querySelector('[data-note-title]');
+  if (title) title.required = !bookmark;
+  const save = form?.querySelector('[data-note-save]');
+  if (save) save.textContent = bookmark ? 'Save bookmark' : 'Save note';
+});
+
 // Admin page, a user's Manage menu: Delete permanently stays disabled until their name is typed
 // (trimmed, any case, as the server checks it).
 document.addEventListener('input', (event) => {

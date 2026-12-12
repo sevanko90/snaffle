@@ -121,6 +121,19 @@ button:hover, .button:hover { background: var(--hover); color: var(--ink); }
 button:disabled, .button[aria-disabled='true'] { opacity: 0.6; cursor: wait; transform: none; }
 .small { height: 32px; padding: 0 10px; font-size: 0.875em; }
 
+/* Split button: the main action, and an arrow (.split-arrow) for other ways to do it (New note on
+ * the website, Clip page in the popup). */
+.split-button { display: inline-flex; align-items: stretch; }
+.split-button > :first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-arrow { width: 34px; padding: 0; justify-content: center; border-top-left-radius: 0; border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, var(--accent-ink) 35%, transparent); }
+
+/* A row in a menu (a split button's, a folder's ⋮): icon and words, no border. */
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 400; justify-content: flex-start; box-shadow: none; }
+.menu-item:hover { background: var(--hover); }
+.menu-item.danger, .menu-item.danger:hover { color: var(--danger); }
+
 /* The form's default (Enter) button: present for the browser, invisible to people. */
 .default-submit { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip-path: inset(50%); border: 0; box-shadow: none; }

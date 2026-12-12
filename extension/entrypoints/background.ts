@@ -391,8 +391,13 @@ async function clip(req: ClipRequest): Promise<ClipResult> {
   const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, asked: 0, done: 0, slot, stylesheetFiles };
   sessions.set(req.tabId, session);
   progress(req.tabId, 'reading', session, true);
+  const tab = await browser.tabs.get(req.tabId).catch(() => null);
+  if (req.bookmark) {
+    sessions.delete(req.tabId);
+    return clipBookmark(req, tab, slot);
+  }
   // A tab showing a PDF is clipped as the PDF itself (the browser's viewer has no page to read).
-  const tabUrl = (await browser.tabs.get(req.tabId).catch(() => null))?.url ?? '';
+  const tabUrl = tab?.url ?? '';
   const pdfType = await browser.scripting
     .executeScript({ target: { tabId: req.tabId }, func: () => document.contentType })
     .then((r) => r[0]?.result === 'application/pdf')
@@ -509,6 +514,57 @@ async function finish(req: ClipRequest, page: CapturedPage, session: Session, in
     return { ok: true, itemUrl: saved.url, archived: session.files.length, missing: missing.length };
   } catch (err) {
     return failed(req.tabId, err);
+  }
+}
+
+/** Clip bookmark: the page's address, title, note, folders and site icon, without reading the
+ * page. The server stores a clip with no saved page (every server version takes one). */
+async function clipBookmark(req: ClipRequest, tab: { url?: string; title?: string; favIconUrl?: string } | null, slot: Slot): Promise<ClipResult> {
+  try {
+    const url = tab?.url ?? '';
+    if (!/^https?:/i.test(url)) throw new Error('Only web pages (http or https) can be bookmarked.');
+    const form = new FormData();
+    const icon = await siteIcon(tab?.favIconUrl);
+    const meta = {
+      url,
+      title: req.title.trim() || tab?.title || url,
+      note: req.note,
+      folderIds: req.folderIds.map(Number),
+      folderId: req.folderIds[0] ? Number(req.folderIds[0]) : null,
+      newFolder: req.newFolder ?? '',
+      siteName: null,
+      byline: null,
+      excerpt: null,
+      text: '',
+      missing: [],
+      icon: icon ? 'snaffle-asset:1' : null,
+      hero: null,
+      assets: icon ? [{ ref: '1', url: tab!.favIconUrl!, mime: icon.type }] : [],
+    };
+    form.append('meta', JSON.stringify(meta));
+    if (icon) form.append('asset:1', icon, 'icon');
+    const saved = await upload(form, slot);
+    const lastFolderIds = [...req.folderIds];
+    if (req.newFolder) lastFolderIds.push(await folderIdFor(req.newFolder, slot));
+    const ids = lastFolderIds.filter(Boolean);
+    await saveSettings({ lastFolderIds: ids.join(' '), lastFolderId: ids[0] ?? '' }, slot);
+    await badge(req.tabId, '✓', '#2f6f5e');
+    setTimeout(() => badge(req.tabId, '', '#2f6f5e'), 4000);
+    return { ok: true, itemUrl: saved.url, archived: icon ? 1 : 0, missing: 0 };
+  } catch (err) {
+    return failed(req.tabId, err);
+  }
+}
+
+/** The tab's own icon for a bookmark, if it's a small picture; null otherwise (it's optional). */
+async function siteIcon(address: string | undefined): Promise<Blob | null> {
+  if (!address || !/^(https?|data):/i.test(address)) return null;
+  try {
+    const res = await fetch(address, { credentials: 'omit', cache: 'force-cache' });
+    const blob = res.ok ? await res.blob() : null;
+    return blob && /^image\//.test(blob.type) && blob.size <= 512 * 1024 ? blob : null;
+  } catch {
+    return null;
   }
 }
 

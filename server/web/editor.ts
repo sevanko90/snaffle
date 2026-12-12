@@ -99,6 +99,10 @@ function saveNewNote(field: Field, form: HTMLFormElement): Promise<void> {
       form.insertAdjacentHTML('beforeend', '<input type="hidden" name="folders_sent" value="1">');
     }
     history.replaceState(null, '', note.url);
+    // It's a note now (pictures belong to notes): no web address, so it can't become a bookmark.
+    form.querySelector('[data-note-address]')?.remove();
+    const save = form.querySelector<HTMLButtonElement>('[data-note-save]');
+    if (save) save.textContent = 'Save note';
   })().finally(() => {
     saving = null;
   });

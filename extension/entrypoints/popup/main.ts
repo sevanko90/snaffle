@@ -150,9 +150,36 @@ async function init() {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) form.requestSubmit();
   });
 
+  // Clip page's arrow: a menu with Clip bookmark (a submit button of the same form).
+  const more = $<HTMLButtonElement>('clip-more');
+  const menu = $('clip-menu');
+  more.append(icon('chevron-down', 14));
+  $('bookmark-icon').replaceWith(icon('bookmark', 15));
+  const showMenu = (open: boolean) => {
+    menu.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+  };
+  more.addEventListener('click', () => {
+    showMenu(!!menu.hidden);
+    if (!menu.hidden) $('clip-bookmark').focus();
+  });
+  document.addEventListener('click', (event) => {
+    if (!menu.hidden && !(event.target as Element).closest('.clip-split')) showMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      event.preventDefault(); // the popup would close
+      showMenu(false);
+      more.focus();
+    }
+  });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const bookmark = (event.submitter as HTMLElement | null)?.id === 'clip-bookmark';
+    showMenu(false);
     clipButton.disabled = true;
+    more.disabled = true;
     $('already').hidden = true; // the progress display takes over from here
     showProgress({ type: 'progress', phase: 'reading', done: 0, total: 0, bytes: 0 });
     const request: ClipRequest = {
@@ -161,6 +188,7 @@ async function init() {
       title: title.value,
       note: note.value,
       folderIds: picker.chosen(),
+      bookmark,
     };
     let result = (await browser.runtime.sendMessage(request)) as ClipResult;
     if (result.ok === 'choose') {
@@ -170,7 +198,10 @@ async function init() {
       const decision: ClipDecision = { type: 'clip-decide', tabId: tab.id!, include };
       result = (await browser.runtime.sendMessage(decision)) as ClipResult;
     }
-    if (result.ok === true) {
+    if (result.ok === true && bookmark) {
+      showStatus('Saved as a bookmark.', 'ok', result.itemUrl);
+      form.hidden = true;
+    } else if (result.ok === true) {
       const files = result.archived === 1 ? '1 file' : `${result.archived} files`;
       const extra = result.missing ? `; ${result.missing} part${result.missing === 1 ? '' : 's'} couldn't be archived (listed on the clip)` : '';
       showStatus(`Clipped with ${files}${extra}.`, 'ok', result.itemUrl);
@@ -179,6 +210,7 @@ async function init() {
       showStatus(result.error, 'error');
       form.hidden = false;
       clipButton.disabled = false;
+      more.disabled = false;
       $('already').hidden = !$('already').hasChildNodes();
     }
   });

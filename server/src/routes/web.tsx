@@ -12,6 +12,7 @@ import { deletePasskey, finishRegistration, listPasskeys, startRegistration } fr
 import {
   countAll,
   countUnfiled,
+  createClip,
   createNote,
   deleteItems,
   getItem,
@@ -45,6 +46,7 @@ import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
 import { current, runAs } from '../userdata.ts';
+import { cleanUrl } from '../urlkey.ts';
 
 export const webRoutes = new Hono<Env>();
 
@@ -418,10 +420,27 @@ webRoutes.post('/notes', async (c) => {
     const id = createNote({ title: f.title ?? '', note: f.note ?? '', folderIds: chosenFolders(body) });
     return c.json({ id, url: `/items/${id}`, assetBase: `/u/${c.var.user.id}/items/${id}/` });
   }
-  if (!(f.title ?? '').trim()) {
+  const again = (error: string, url = '') => {
     const folderIds = (body.folders === undefined ? [] : [body.folders].flat()).map(parseFolderId).filter((n): n is number => !!n);
-    return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderIds={folderIds} error="A title is required." />, 400);
+    return c.html(<NewNotePage user={c.var.user} folders={listFolders()} folderIds={folderIds} error={error} url={url} />, 400);
+  };
+  // With a web address, it's saved as a bookmark: a clip of that page with no saved copy, titled
+  // after the site if the title is empty.
+  const address = (f.url ?? '').trim().slice(0, 4096);
+  if (address) {
+    let url: URL | null = null;
+    try {
+      url = new URL(address);
+    } catch {
+      /* not an address */
+    }
+    if (!url || !/^https?:$/.test(url.protocol)) return again('The web address must start with http:// or https://.', address);
+    const clean = cleanUrl(url.href);
+    const title = (f.title ?? '').trim() || url.hostname.replace(/^www\./, '');
+    const id = createClip({ url: clean, title, note: f.note ?? '', folderIds: chosenFolders(body) });
+    return c.redirect(`/items/${id}`);
   }
+  if (!(f.title ?? '').trim()) return again('A title is required.');
   const id = createNote({ title: f.title!, note: f.note ?? '', folderIds: chosenFolders(body) });
   return c.redirect(`/items/${id}`);
 });

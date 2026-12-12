@@ -30,7 +30,17 @@
       <textarea id="note" rows="6" aria-label="Note" placeholder="Why you're clipping this (optional)" autofocus></textarea>
       <!-- One folder field: chosen folders as chips in it, typing finds or makes one (list opens upwards); suggestions under it. -->
       <div id="folder-field" class="folder-field"></div>
-      <button id="clip" type="submit" class="primary">Clip page</button>
+      <!-- Clip page, and its arrow's menu: Clip bookmark (the address only, not the page). -->
+      <div class="split-button clip-split">
+        <button id="clip" type="submit" class="primary">Clip page</button>
+        <button id="clip-more" type="button" class="primary split-arrow" aria-label="More ways to clip" title="More ways to clip" aria-haspopup="menu" aria-expanded="false" aria-controls="clip-menu"></button>
+        <div id="clip-menu" class="clip-menu" role="menu" hidden>
+          <button id="clip-bookmark" type="submit" role="menuitem" class="menu-item">
+            <span id="bookmark-icon"></span>
+            <span class="menu-item-text">Clip bookmark<span class="hint">The address only, not the page</span></span>
+          </button>
+        </div>
+      </div>
       <p class="meta hint">⌘/Ctrl + Enter to clip</p>
     </form>
 
