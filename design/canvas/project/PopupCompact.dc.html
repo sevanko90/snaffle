@@ -48,7 +48,7 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 
 <!-- A: type or tap -->
 <div style="width:380px;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;flex-direction:column;gap:2px;min-height:58px"><p style="margin:0;font:600 14px system-ui;color:{{c.ink}}">Compact · one folder field</p><p style="margin:0;font-size:13px;color:{{c.muted}}">One folder field: chosen folders sit in it, typing finds or creates one. Under it, folders you used for this site and lately: one tap each.</p></div>
+<div style="display:flex;flex-direction:column;gap:2px;min-height:58px"><p style="margin:0;font:600 14px system-ui;color:{{c.ink}}">Compact · one folder field</p><p style="margin:0;font-size:13px;color:{{c.muted}}">One folder field: chosen folders sit in it, typing finds or creates one. Under it, folders you used for this site and lately: one tap each. Clip page's arrow: Clip bookmark, the address without the page.</p></div>
 <div style="width:380px;box-sizing:border-box;padding:12px;background:{{c.bg}};border-radius:10px;border:1px solid {{c.line}};display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.4">
 <div style="display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid {{c.line}}">
 <span style="display:inline-flex;align-items:center;gap:8px;font:700 15px system-ui"><span aria-hidden="true" style="flex:none;width:20px;height:20px;border-radius:4px;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</span>
@@ -90,7 +90,7 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 </div>
 </div>
 
-<button type="button" style="height:32px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui">Clip page</button>
+<div style="display:flex;position:relative"><button type="button" style="flex:1;height:32px;border-radius:6px 0 0 6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui">Clip page</button><button type="button" aria-label="More ways to clip" aria-haspopup="menu" aria-expanded="{{a.menu}}" onClick="{{a.toggleMenu}}" style="width:32px;height:32px;padding:0;border:0;border-left:1px solid {{c.splitLine}};border-radius:0 6px 6px 0;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{a.menu}}" hint-placeholder-val="{{ true }}"><div role="menu" style="position:absolute;z-index:6;right:0;bottom:calc(100% + 4px);width:250px;box-sizing:border-box;padding:4px;border-radius:6px;border:1px solid {{c.line}};background:{{c.surface}};box-shadow:0 10px 28px rgba(0,0,0,.35)"><button type="button" role="menuitem" class="opt" onClick="{{a.toggleMenu}}" style="width:100%;display:flex;align-items:flex-start;gap:10px;padding:6px 8px;border:0;border-radius:4px;background:transparent;color:{{c.ink}};font:400 13px system-ui;text-align:left;cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span style="display:flex;flex-direction:column;gap:1px">Clip bookmark<span style="font-size:12px;color:{{c.muted}}">The address only, not the page</span></span></button></div></sc-if></div>
 <p style="margin:0;text-align:center;font-size:12px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
 </div>
 </div>
@@ -111,7 +111,7 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 <input aria-label="Title (How sleep sh)" value="How sleep shapes memory, and what helps" style="height:30px;box-sizing:border-box;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:0 9px;font:400 13px system-ui"></div>
 <textarea aria-label="Note (How sleep sh)" placeholder="Why you're clipping this (optional)" style="border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};height:104px;box-sizing:border-box;padding:6px 9px;font:400 13px/1.4 system-ui;resize:none"></textarea>
 <div style="min-height:30px;box-sizing:border-box;padding:2px 4px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 3px;border-radius:999px;border:1px solid {{c.control}};font-size:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:5px;background:{{t.purple.bg}};color:{{t.purple.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Reading list</span><span style="flex:1;padding:0 4px;color:{{c.muted}}">Find or make another…</span></div>
-<button type="button" style="height:32px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui">Clip again</button>
+<div style="display:flex;position:relative"><button type="button" style="flex:1;height:32px;border-radius:6px 0 0 6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui">Clip again</button><button type="button" aria-label="More ways to clip" style="width:32px;height:32px;padding:0;border:0;border-left:1px solid {{c.splitLine}};border-radius:0 6px 6px 0;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
 <p style="margin:0;text-align:center;font-size:12px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
 </div>
 </div>
@@ -127,7 +127,7 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 <input aria-label="Title (How sleep sh)" value="How sleep shapes memory, and what helps" style="height:30px;box-sizing:border-box;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};padding:0 9px;font:400 13px system-ui"></div>
 <textarea aria-label="Note (How sleep sh)" placeholder="Why you're clipping this (optional)" style="border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};color:{{c.ink}};height:104px;box-sizing:border-box;padding:6px 9px;font:400 13px/1.4 system-ui;resize:none">For the sleep chapter</textarea>
 <div style="min-height:30px;box-sizing:border-box;padding:2px 4px;border-radius:6px;border:1px solid {{c.control}};background:{{c.surface}};display:flex;align-items:center;flex-wrap:wrap;gap:4px"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 3px;border-radius:999px;border:1px solid {{c.control}};font-size:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:5px;background:{{t.purple.bg}};color:{{t.purple.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Reading list</span><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 3px;border-radius:999px;border:1px solid {{c.control}};font-size:12px"><span aria-hidden="true" style="width:18px;height:18px;border-radius:5px;background:{{t.green.bg}};color:{{t.green.fg}};display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Health</span><span style="flex:1;padding:0 4px;color:{{c.muted}}">Find or make another…</span></div>
-<button type="button" disabled style="height:32px;border-radius:6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui;opacity:0.55">Clip page</button>
+<div style="display:flex;position:relative"><button type="button" disabled style="flex:1;height:32px;border-radius:6px 0 0 6px;border:0;background:{{c.accent}};color:{{c.accentInk}};font:600 14px system-ui;opacity:0.55">Clip page</button><button type="button" disabled aria-label="More ways to clip" style="width:32px;height:32px;padding:0;border:0;border-left:1px solid {{c.splitLine}};border-radius:0 6px 6px 0;background:{{c.accent}};color:{{c.accentInk}};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0.55"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
 <p style="margin:0;text-align:center;font-size:12px;color:{{c.muted}}">⌘/Ctrl + Enter to clip</p>
 <div style="display:flex;flex-direction:column;gap:6px">
 <p style="margin:0;font-variant-numeric:tabular-nums">Saving files: 18 of 42 · 2.4 MB</p>
@@ -143,16 +143,16 @@ a{color:{{c.accent}}}a:hover{color:{{c.accent}}}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { aOn: ['Music and hifi'], aQuery: '', aOpen: false, aNaming: false, extra: [] };
+    this.state = { aOn: ['Music and hifi'], aQuery: '', aOpen: false, aNaming: false, extra: [], aMenu: true };
   }
   renderVals() {
     const dark = this.props.dark ?? true;
     const c = dark ? {
       canvas: '#101214', bg: '#16181b', surface: '#1f2226', ink: '#e8e6e1', inkSoft: '#c9c7c2', muted: '#a3a7ae',
-      line: '#33373d', control: '#3b3f45', accent: '#cf9fd2', accentInk: '#1f0f21', accentSoft: '#3a2a3b', accentSoftInk: '#ecd6ed', hover: '#2a2d32', band: '#1a1c20'
+      line: '#33373d', control: '#3b3f45', accent: '#cf9fd2', accentInk: '#1f0f21', accentSoft: '#3a2a3b', accentSoftInk: '#ecd6ed', hover: '#2a2d32', band: '#1a1c20', splitLine: 'rgba(31,15,33,.35)'
     } : {
       canvas: '#ffffff', bg: '#f7f5f0', surface: '#ffffff', ink: '#1f2328', inkSoft: '#3d4147', muted: '#5c6066',
-      line: '#e3dfd6', control: '#d9d4c8', accent: '#6b3a6e', accentInk: '#ffffff', accentSoft: '#efe4f0', accentSoftInk: '#532b56', hover: '#e7e3da', band: '#efece4'
+      line: '#e3dfd6', control: '#d9d4c8', accent: '#6b3a6e', accentInk: '#ffffff', accentSoft: '#efe4f0', accentSoftInk: '#532b56', hover: '#e7e3da', band: '#efece4', splitLine: 'rgba(255,255,255,.35)'
     };
     const tones = {
       blue: ['#dce5fd', '#2446a8'], green: ['#dcefd9', '#2c6124'], pink: ['#f8d3f0', '#9c1a78'],
@@ -183,6 +183,8 @@ class Component extends DCLogic {
     const aNaming = this.state.aNaming;
     const a = {
       open: aOpen, query: aQuery,
+      // Clip page's arrow: its menu (Clip bookmark) opens upwards over the folder field.
+      menu: this.state.aMenu, toggleMenu: () => this.setState({ aMenu: !this.state.aMenu, aOpen: false }),
       placeholder: aNaming ? 'Name the new folder…' : aOn.length ? 'Find or make another…' : 'Find or make a folder…',
       fieldLine: aOpen ? c.accent : c.control,
       chosen: aOn.map((n) => ({ ...byName(n), toggle: aToggle(n) })),
@@ -196,7 +198,7 @@ class Component extends DCLogic {
       footer: aCanCreate && !aMatches.length ? 'Enter makes it' : 'Enter adds the first · a new name makes a folder',
       create: aCreate,
       onInput: (e) => this.setState({ aQuery: e.target.value, aOpen: true, aNaming: false }),
-      onFocus: () => this.setState({ aOpen: true }),
+      onFocus: () => this.setState({ aOpen: true, aMenu: false }),
       close: () => this.setState({ aOpen: false, aQuery: '', aNaming: false }),
       onKey: (e) => {
         if (e.key === 'Escape') this.setState({ aOpen: false, aQuery: '' });
