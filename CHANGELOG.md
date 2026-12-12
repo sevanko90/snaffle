@@ -29,7 +29,7 @@ No changes. A bookmark is a clip with no saved page, which every server already 
 ### Update
 Server image: `ghcr.io/sevanko90/snaffle:0.7.0` (also tagged `latest`).
 - Docker Compose: `docker compose pull && docker compose up -d`
-- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
 - Sliplane: redeploy the service.
 
 **Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.6.0...server-v0.7.0
