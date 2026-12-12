@@ -390,12 +390,12 @@ async function clip(req: ClipRequest): Promise<ClipResult> {
     .catch(() => false);
   const session: Session = { files: [], large: [], refByUrl: new Map(), missing: [], bytes: 0, nextRef: 1, asked: 0, done: 0, slot, stylesheetFiles };
   sessions.set(req.tabId, session);
-  progress(req.tabId, 'reading', session, true);
   const tab = await browser.tabs.get(req.tabId).catch(() => null);
   if (req.bookmark) {
     sessions.delete(req.tabId);
     return clipBookmark(req, tab, slot);
   }
+  progress(req.tabId, 'reading', session, true);
   // A tab showing a PDF is clipped as the PDF itself (the browser's viewer has no page to read).
   const tabUrl = tab?.url ?? '';
   const pdfType = await browser.scripting

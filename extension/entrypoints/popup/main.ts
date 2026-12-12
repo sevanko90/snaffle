@@ -158,10 +158,15 @@ async function init() {
   const showMenu = (open: boolean) => {
     menu.hidden = !open;
     more.setAttribute('aria-expanded', String(open));
+    if (!open) document.body.style.paddingBottom = '';
   };
   more.addEventListener('click', () => {
     showMenu(!!menu.hidden);
-    if (!menu.hidden) $('clip-bookmark').focus();
+    if (menu.hidden) return;
+    // It opens below the button; the popup grows to fit it rather than cutting it off.
+    const short = menu.getBoundingClientRect().bottom + 8 - document.documentElement.scrollHeight;
+    if (short > 0) document.body.style.paddingBottom = `${short}px`;
+    $('clip-bookmark').focus();
   });
   document.addEventListener('click', (event) => {
     if (!menu.hidden && !(event.target as Element).closest('.clip-split')) showMenu(false);
@@ -181,7 +186,7 @@ async function init() {
     clipButton.disabled = true;
     more.disabled = true;
     $('already').hidden = true; // the progress display takes over from here
-    showProgress({ type: 'progress', phase: 'reading', done: 0, total: 0, bytes: 0 });
+    showProgress({ type: 'progress', phase: 'reading', done: 0, total: 0, bytes: 0 }, bookmark);
     const request: ClipRequest = {
       type: 'clip',
       tabId: tab.id!,
@@ -217,7 +222,7 @@ async function init() {
 }
 
 /** The progress bar: a moving bar while reading and uploading, a filling one for files. */
-function showProgress(p: ClipProgress) {
+function showProgress(p: ClipProgress, bookmark = false) {
   status.hidden = true;
   const box = $('progress');
   box.hidden = false;
@@ -229,7 +234,7 @@ function showProgress(p: ClipProgress) {
     bar.max = p.total;
     bar.value = p.done;
   } else {
-    text = p.phase === 'uploading' ? `Uploading${mb}…` : 'Reading the page…';
+    text = bookmark ? 'Saving the bookmark…' : p.phase === 'uploading' ? `Uploading${mb}…` : 'Reading the page…';
     bar.removeAttribute('value'); // no value: the browser shows a moving "busy" bar
   }
   box.querySelector('.progress-text')!.textContent = text;
