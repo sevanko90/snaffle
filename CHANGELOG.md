@@ -18,6 +18,11 @@ Bookmarks: save a page's address without the page, from the extension or from Ne
 ### Changes
 - **The top bar on every page** is laid out like the library's, across the full width, instead of in a 1200 px column.
 
+### Left out of the 0.6.0 notes
+These shipped in Server 0.6.0 but weren't in its notes:
+- **Shared links are rate-limited.** Anyone with a link can open it, so each address can only make so many requests to shared links in a short time.
+- **Shared folders are marked in the API.** `GET /api/folders` gives each folder a `shared` field, true while it has a live link, so a client can warn that adding to it publishes.
+
 ### Database
 No changes. A bookmark is a clip with no saved page, which every server already stores.
 
@@ -37,8 +42,11 @@ Clip bookmark: save the page's address without the page.
 ### New
 - **Clip bookmark.** **Clip page** now has an arrow beside it. Its menu has **Clip bookmark**, which saves the tab's address, title, your note and folders, and the site's icon, without reading the page. It's quick, and works on pages that don't clip well. ⌘/Ctrl + Enter still clips the whole page.
 
+### Changes
+- **Firefox asks before you start.** The add-on now declares what it sends (the page's content, its address and title, and your sign-in, only to your own server), which Firefox shows when you install it. It needs Firefox 140 or later (142 on Android).
+
 ### Needs
-Any server from 0.2.3; Server 0.7.0 marks bookmarks as such in the library (older servers show them as clips with no saved page). Everything else as before: 0.3.0 for several folders, 0.4.0 for PDF tabs, 0.5.0 for suggested folders.
+Firefox 140 or later (142 on Android). Any server from 0.2.3; Server 0.7.0 marks bookmarks as such in the library (older servers show them as clips with no saved page). Everything else as before: 0.3.0 for several folders, 0.4.0 for PDF tabs, 0.5.0 for suggested folders.
 
 **Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.5.0...extension-v0.6.0
 
