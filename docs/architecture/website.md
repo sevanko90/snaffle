@@ -18,7 +18,7 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/u/:user/items/:id/asset/:id` | an archived file of that page, or a picture in that note (owner's session; see [security.md](security.md#saved-pages-are-untrusted-html)) |
 | `/u/:user/items/:id/p/:signature/asset/:id` | the same files for the "page as saved" export, without a session, for an hour |
 | `POST /items/bulk` | the selection bar: add the ticked items to a folder, take them out of one, or delete them |
-| `/notes/new` | new note (the top bar's New note; its arrow's menu has Import Evernote file…) |
+| `/notes/new` | new note (the top bar's New note; its arrow's menu has Import Evernote file…). "Add a web address" reveals an http(s) address: filled in, `POST /notes` saves a bookmark instead (see below) |
 | `/import` | import from Evernote: `.enex` files, and where the notes go (a new folder named after the file, folders you have, or none) |
 | `POST /import/enex` | one `.enex` file as the request body, read as it arrives; replies with a line of JSON every few notes, then the result (see below) |
 | `POST /assets` | a picture for a note being edited (JSON: its id and markdown); see [security.md](security.md) |
@@ -36,7 +36,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 
 ## The library (`/`)
 
-- **Top bar**: as wide as the library. The logo sits over the sidebar (as wide as it), then the
+- **Top bar**: as wide as the library (and the window, on every page: the same layout everywhere,
+  so it doesn't move between pages). The logo sits over the sidebar (as wide as it), then the
   library's bar: what's shown (a folder's tile, name, count and description, or Everything / No
   folder), search, and the Reading pane switch; then Settings, Admin, Sign out and New note, which
   ends at the right edge of the list or pane. Below 900 px the bar takes its own line under the
@@ -101,6 +102,12 @@ off). The list ticks folders and stays open; clicking a folder's name ticks it a
 "New folder…" creates one. Changes save when the list closes; the saved page in a card (or its readable text, whichever
 it has); "Incomplete: N parts…" with what couldn't be archived and why; the note. Editing is on
 demand. Actions: export, delete, open full size. A new note chooses its folders the same way.
+
+**Bookmarks** (a clip with only the address; [data-model.md](data-model.md)): a muted "Bookmark"
+badge after the site on library rows; the clip page and the share page say only the address was
+saved, with a link to open it, and the date reads "Bookmarked". From New note: the title may be left
+empty (the site's host is used), the button reads Save bookmark, and adding a picture first saves
+it as a note (pictures belong to notes), so the address field goes.
 
 **Exports**: "readable" (details and text) and "page as saved" (details above the snapshot, in
 their own shadow root so the page's styles can't reach them). Both have a strip to switch
