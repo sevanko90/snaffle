@@ -131,6 +131,20 @@ DSM user's ids: `id` over SSH, often `1026` and `100`). Keep `/data` on the NAS'
 not a network mount. If the server can't write to the folder, the log's first lines say what
 it found and what to change. Needs Server 0.2.11 or later.
 
+**Updating on Synology.** Container Manager has no equivalent of `docker compose pull`: restarting
+or rebuilding a project reuses the image it already downloaded, so you stay on the old version.
+Add `pull_policy: always` to the `app` service in the project's YAML, under its `image:` line:
+
+```yaml
+services:
+  app:
+    image: ghcr.io/sevanko90/snaffle:${SNAFFLE_VERSION:-latest}
+    pull_policy: always
+```
+
+Then, to update: **stop** the project, and **build** it. With `pull_policy: always`, building
+downloads the newest image before starting it. Your data in `/data` is kept.
+
 ### Backup, restore, and moving hosts
 
 - **Admin → Download backup** saves the whole server as one `.tar.gz`: snapshots of every
