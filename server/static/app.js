@@ -503,6 +503,15 @@ document.addEventListener('toggle', (event) => {
   list.style.left = `${Math.max(8, r.right - list.offsetWidth)}px`;
 }, true);
 
+// Admin page, a user's Manage menu: Delete permanently stays disabled until their name is typed
+// (trimmed, any case, as the server checks it).
+document.addEventListener('input', (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || !field.dataset.confirmName) return;
+  const button = field.form?.querySelector('button[type=submit]');
+  if (button) button.disabled = field.value.trim().toLowerCase() !== field.dataset.confirmName.toLowerCase();
+});
+
 // A folder's menu in the sidebar: Edit folder… and Delete folder load the folder's dialog
 // (/folders/<id>/edit) into #folder-dialog and open it. Saving or deleting comes back here.
 document.addEventListener('click', async (event) => {

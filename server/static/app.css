@@ -508,6 +508,7 @@ button.danger-fill, button.danger-fill:hover { background: var(--danger); border
 .user-menu { display: inline-block; }
 .popover.user-menu[open] > .user-menu-body { position: fixed; width: 260px; text-align: left; }
 .user-menu-body label.confirm { font-size: 0.82rem; }
+.user-menu-body button:disabled { cursor: not-allowed; }
 button.wide { width: 100%; }
 .new-link { margin-bottom: 1rem; border-color: var(--accent); }
 .new-link .key-box code { overflow-wrap: anywhere; }

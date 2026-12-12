@@ -1266,9 +1266,9 @@ export function AdminPage(props: {
                             <form method="post" action={`/admin/users/${u.id}/delete`} class="stack">
                               <label class="confirm">
                                 Type <strong>{u.username}</strong> to delete the account and all its data
-                                <input name="confirm" autocomplete="off" required />
+                                <input name="confirm" autocomplete="off" required data-confirm-name={u.username} />
                               </label>
-                              <button type="submit" class="danger small">Delete permanently</button>
+                              <button type="submit" class="danger small" disabled>Delete permanently</button>
                             </form>
                           </div>
                         </details>
