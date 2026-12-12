@@ -62,7 +62,7 @@ export function Layout({ title, user, nav, toolbar, children }: Props) {
                   <span class="split-button">
                     <a href="/notes/new" class="button primary">New note</a>
                     <details class="popover add-menu">
-                      <summary class="button primary" aria-label="More ways to add" title="More ways to add">
+                      <summary class="button primary split-arrow" aria-label="More ways to add" title="More ways to add">
                         <Icon name="chevron-down" size={14} />
                       </summary>
                       <div class="add-menu-list card" role="menu">

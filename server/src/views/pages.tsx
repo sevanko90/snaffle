@@ -1,4 +1,4 @@
-import type { FolderRef, Item, ItemSummary } from '../store/items.ts';
+import { isBookmark, type FolderRef, type Item, type ItemSummary } from '../store/items.ts';
 import type { Folder, FolderWithCount } from '../store/folders.ts';
 import type { ApiToken } from '../auth/users.ts';
 import type { Passkey } from '../auth/passkeys.ts';
@@ -507,7 +507,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
   const hasText = isClip && !!item.text;
   // A clipped PDF shows the PDF instead (its words are for search).
   const view = item.pdf_asset ? null : hasPage && (props.view !== 'text' || !hasText) ? 'page' : hasText ? 'text' : null;
-  const noun = isClip ? 'clip' : 'note';
+  const bookmark = isBookmark(item);
   return (
       <article class="item-page" data-item={String(item.id)}>
         <div class="clip-toolbar">
@@ -575,7 +575,7 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
                 {!isClip && <span>Note you wrote</span>}
                 {item.byline && <span>By {item.byline}</span>}
                 <span title={formatDateTime(item.created_at)}>
-                  {isClip ? 'Saved' : 'Written'} {formatDateTime(item.created_at)}
+                  {bookmark ? 'Bookmarked' : isClip ? 'Saved' : 'Written'} {formatDateTime(item.created_at)}
                 </span>
                 {isClip && item.page_bytes && (
                   <span title={`Page plus ${archived.count} archived images, fonts and other files`}>
@@ -634,6 +634,12 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
         )}
         {isClip && item.pdf_asset && props.files?.has(item.pdf_asset) && (
           <PdfPanel item={item} assetBase={assetBase} files={props.files} pdfs={[{ id: item.pdf_asset, name: pdfFileName(item) }]} heading="Saved PDF" />
+        )}
+        {bookmark && (
+          <p class="muted bookmark-only">
+            A bookmark: only the address was saved, not the page.{' '}
+            <a href={item.url!} target="_blank" rel="noopener noreferrer">Open {host}</a>
+          </p>
         )}
         {view && (
           <section class="card clip-card snapshot">
@@ -921,14 +927,26 @@ const editorAttrs = (assetBase: string | null, itemId: number | null) => ({
 
 // --- new note --------------------------------------------------------------------------------
 
-export function NewNotePage({ user, folders, folderIds, error }: { user: User; folders: Folder[]; folderIds: number[]; error?: string }) {
+export function NewNotePage({ user, folders, folderIds, error, url = '' }: { user: User; folders: Folder[]; folderIds: number[]; error?: string; url?: string }) {
   return (
     <Layout title="New note" user={user} nav="library">
       <section class="item-page">
         <h1>New note</h1>
         <Flash error={error} />
         <form method="post" action="/notes" class="stack card" data-save-shortcut>
-          <input name="title" placeholder="Title" class="title-input" aria-label="Title" required autofocus />
+          <input name="title" placeholder="Title" class="title-input" aria-label="Title" required={!url} autofocus data-note-title />
+          {/* Filled in, the note is saved as a bookmark of that page (a clip with no saved copy). */}
+          <details class="note-address" data-note-address open={!!url || undefined}>
+            <summary class="link">
+              <Icon name="link" size={14} />
+              Add a web address
+            </summary>
+            <label>
+              Web address
+              <input type="url" name="url" value={url} placeholder="https://…" autocomplete="url" pattern="https?://.+" title="An http or https address" />
+              <span class="hint">Saved as a bookmark of that page: its address, title, note and folders, not a copy of the page.</span>
+            </label>
+          </details>
           <div class="field note-field new-note-field" data-editing="" {...editorAttrs(null, null)}>
             <div class="md-mode-row">
               <NoteModeSwitch />
@@ -939,7 +957,7 @@ export function NewNotePage({ user, folders, folderIds, error }: { user: User; f
           <div class="row">
             <FolderPicker folders={folders} selected={folderIds} />
             <span class="spacer"></span>
-            <button type="submit" class="primary">Save note</button>
+            <button type="submit" class="primary" data-note-save>{url ? 'Save bookmark' : 'Save note'}</button>
           </div>
         </form>
       </section>
@@ -1254,9 +1272,9 @@ export function AdminPage(props: {
                     </td>
                     <td class="actions">
                       {!self && (
-                        <details class="menu">
+                        <details class="popover user-menu">
                           <summary class="button small">Manage</summary>
-                          <div class="menu-body card stack">
+                          <div class="user-menu-body card stack">
                             <form method="post" action={`/admin/users/${u.id}/reset`}>
                               <button type="submit" class="small wide">Password reset link</button>
                             </form>
@@ -1264,11 +1282,11 @@ export function AdminPage(props: {
                               <button type="submit" class="small wide">{u.disabled ? 'Enable account' : 'Disable account'}</button>
                             </form>
                             <form method="post" action={`/admin/users/${u.id}/delete`} class="stack">
-                              <label class="small">
+                              <label class="confirm">
                                 Type <strong>{u.username}</strong> to delete the account and all its data
-                                <input name="confirm" autocomplete="off" required />
+                                <input name="confirm" autocomplete="off" required data-confirm-name={u.username} />
                               </label>
-                              <button type="submit" class="danger small">Delete permanently</button>
+                              <button type="submit" class="danger small" disabled>Delete permanently</button>
                             </form>
                           </div>
                         </details>

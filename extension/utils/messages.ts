@@ -27,6 +27,8 @@ export type ClipRequest = {
   folderIds: string[];
   /** A folder to create and clip into as well (by name); ''. */
   newFolder?: string;
+  /** Clip bookmark: save only the address, title, note, folders and site icon, not the page. */
+  bookmark?: boolean;
 };
 
 /** A file over the size threshold, set aside so the user can choose to include it. */

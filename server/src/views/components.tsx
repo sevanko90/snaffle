@@ -312,10 +312,13 @@ export function ItemRow({ item }: { item: ItemSummary }) {
           {isNote ? (
             'Note you wrote'
           ) : host ? (
-            <a href={item.url!} target="_blank" rel="noopener noreferrer" title={`Open ${host} (the original page)`}>
-              <span>{host}</span>
-              <Icon name="external" size={12} />
-            </a>
+            <>
+              <a href={item.url!} target="_blank" rel="noopener noreferrer" title={`Open ${host} (the original page)`}>
+                <span>{host}</span>
+                <Icon name="external" size={12} />
+              </a>
+              {item.bookmark ? <span class="badge muted-badge item-kind" title="Only the address was saved, not the page">Bookmark</span> : null}
+            </>
           ) : null}
         </div>
         {preview}

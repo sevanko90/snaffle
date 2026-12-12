@@ -119,7 +119,10 @@ test('the sidebar can shrink to folder icons for a wider list, and stays that wa
   await page.setViewportSize({ width: 1440, height: 900 });
   const folder = await folderOfClips(request, 'Rail', 2);
   await signIn(page);
-  await page.evaluate(() => localStorage.removeItem('snaffle:sidebar'));
+  await page.evaluate(() => {
+    localStorage.removeItem('snaffle:sidebar');
+    localStorage.setItem('snaffle:reading-pane', '0'); // the list alone takes the room the rail frees
+  });
   await page.goto(`${SERVER_URL}/?folder=${folder}`);
   const width = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().width);
   const listBefore = await width('#results .item-list');

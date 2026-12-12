@@ -11,7 +11,7 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). Code: `server/src/routes/api.ts`.
 | GET | `/api/folders` | folders for the popup: id, name, color, icon, count, shared (has a live share link), lastUsed (unix seconds or null); with `?site=<host>`, siteClips (that site's clips in it), for suggestions |
 | POST | `/api/folders` | create a folder from the popup (returns the existing one if the name is taken) |
 | GET | `/api/clips?url=…` | earlier clips of this page, for "already clipped": count, and the latest few with their `folders` (and `folder`, the first, for older extensions) |
-| POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file. `meta.folderIds` (older extensions: `folderId`), and `newFolder` to create one as well. A PDF tab: `meta.pdf` names the file part that is the PDF, and there's no `html`; the server reads its words |
+| POST | `/api/clips` | save a clip (multipart): `meta` JSON, `html` snapshot with `snaffle-asset:<ref>` placeholders, one `asset:<ref>` file part per archived file. `meta.folderIds` (older extensions: `folderId`), and `newFolder` to create one as well. A PDF tab: `meta.pdf` names the file part that is the PDF, and there's no `html`; the server reads its words. A bookmark: no `html` and no `pdf` (at most the site icon as a file); every server version stores that as a clip with no page |
 
 - Uploads are limited to `MAX_CLIP_MB` (256 MB by default); larger gets a 413 with the limit.
 - **Compatibility**: server and extension are released separately. The server keeps accepting

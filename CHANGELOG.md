@@ -2,6 +2,54 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.7.0 (12 December 2026)
+Tag `server-v0.7.0`.
+
+Bookmarks: save a page's address without the page, from the extension or from New note. Also fixes the admin page's user menu, and widens the top bar. Goes with **Extension 0.6.0**.
+
+### New
+- **Bookmarks.** A bookmark keeps a page's address, title, note, folders and site icon, but not the page itself. In the library it has a grey **Bookmark** label after the site. Its page says "A bookmark: only the address was saved, not the page", with a link to open it, and its date reads "Bookmarked". Shared links say the same.
+- **A web address on New note.** **Add a web address** under the title saves a bookmark instead of a note, and the button reads **Save bookmark**. The title can be left empty; the site's name is used. Only `http` and `https` addresses are accepted.
+- **Clip bookmark** in Extension 0.6.0 saves the same kind of bookmark from the browser.
+
+### Fixes
+- **Admin: the users' Manage menu** was cut off by the table, and **Delete permanently** sat over its label (#44). A disabled user's menu was see-through. **Delete permanently** now stays greyed out until the user's name is typed, instead of doing nothing when clicked.
+
+### Changes
+- **The top bar on every page** is laid out like the library's, across the full width, instead of in a 1200 px column.
+
+### Left out of the 0.6.0 notes
+These shipped in Server 0.6.0 but weren't in its notes:
+- **Shared links are rate-limited.** Anyone with a link can open it, so each address can only make so many requests to shared links in a short time.
+- **Shared folders are marked in the API.** `GET /api/folders` gives each folder a `shared` field, true while it has a live link, so a client can warn that adding to it publishes.
+
+### Database
+No changes. A bookmark is a clip with no saved page, which every server already stores.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.7.0` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.6.0...server-v0.7.0
+
+## Extension 0.6.0 (12 December 2026)
+Tag `extension-v0.6.0`.
+
+Clip bookmark: save the page's address without the page.
+
+### New
+- **Clip bookmark.** **Clip page** now has an arrow beside it. Its menu has **Clip bookmark**, which saves the tab's address, title, your note and folders, and the site's icon, without reading the page. It's quick, and works on pages that don't clip well. ⌘/Ctrl + Enter still clips the whole page.
+
+### Changes
+- **Firefox asks before you start.** The add-on now declares what it sends (the page's content, its address and title, and your sign-in, only to your own server), which Firefox shows when you install it. It needs Firefox 140 or later (142 on Android).
+
+### Needs
+Firefox 140 or later (142 on Android). Any server from 0.2.3; Server 0.7.0 marks bookmarks as such in the library (older servers show them as clips with no saved page). Everything else as before: 0.3.0 for several folders, 0.4.0 for PDF tabs, 0.5.0 for suggested folders.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.5.0...extension-v0.6.0
+
 ## Server 0.6.0 (11 December 2026)
 Tag `server-v0.6.0`.
 

@@ -26,6 +26,9 @@ async function signIn(page: Page) {
   await page.fill('input[name=username]', USERNAME);
   await page.fill('input[name=password]', PASSWORD);
   await Promise.all([page.waitForURL(`${SERVER_URL}/`), page.click('button[type=submit]')]);
+  // These tests are about the sidebar as it is without the reading pane (on by default since
+  // Server 0.6.0; beside it, the sidebar can start as a rail of icons with no ⋮ menus).
+  await page.evaluate(() => localStorage.setItem('snaffle:reading-pane', '0'));
 }
 
 const folderIdsOf = async (page: Page, id: number) => ((await page.getAttribute(`#item-${id}`, 'data-folders')) ?? '').split(' ').filter(Boolean).map(Number);

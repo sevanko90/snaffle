@@ -62,6 +62,10 @@ passkeys, reset links and share links; their `userdata/<id>/` folder is deleted 
   revoked or expired, and has at most one such share. Stopping a share and sharing again makes a new
   link, so the old one stays dead. Shares are in the owner's database, so backup and restore include
   them. See [security.md](security.md#share-links).
+- **Bookmarks**: a clip with no saved page, readable text or PDF (`isBookmark` in
+  `store/items.ts`): only the address, title, note, folders and site icon. Not a kind of its own,
+  so the schema doesn't change and older releases show one as a clip. Saved by the extension's
+  Clip bookmark or New note with a web address.
 - **"Already clipped"**: addresses are compared ignoring http/https, `www.`, a trailing slash,
   the fragment, query order and tracking parameters (`utm_*`, `fbclid`…); a new clip's address
   is saved without tracking parameters or fragment (`server/src/urlkey.ts`).

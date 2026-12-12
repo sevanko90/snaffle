@@ -53,7 +53,9 @@ form.inline { display: inline; }
 
 /* --- top bar --- */
 .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
-.topbar-inner { max-width: 1200px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+/* As wide as the window on every page, laid out like the library (below): the logo as wide as its
+ * sidebar, the links and New note at the right edge. */
+.topbar-inner { padding: 12px 24px; display: flex; align-items: center; gap: 12px var(--home-gap); flex-wrap: wrap; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
 .brand:hover { color: var(--ink); }
 .topbar nav { margin-left: auto; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: 0.94rem; }
@@ -62,12 +64,11 @@ form.inline { display: inline; }
 .topbar nav a.current { color: var(--ink); font-weight: 600; }
 .topbar .button { height: 36px; }
 
-/* The library's bar in the top bar: what's shown, search, reading pane. The top bar is as wide as
- * the library: the logo sits over the sidebar (as wide), the bar starts over the list, and New
- * note ends at the right edge of the list or pane. */
+/* The library's bar in the top bar: what's shown, search, reading pane. The logo sits over the
+ * sidebar (as wide), the bar starts over the list, and New note ends at the right edge of the list
+ * or pane. */
 :root { --sidebar-w: 220px; --home-gap: 24px; } /* the same with the pane on or off: nothing moves */
-main:has(> .home), body:has(.home) .topbar-inner { max-width: none; }
-body:has(.home) .topbar-inner { gap: 12px var(--home-gap); }
+main:has(> .home) { max-width: none; }
 .library-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
 .library-head { flex: 0 1 300px; min-width: 120px; display: flex; align-items: center; gap: 10px; }
 .library-head .tile { flex: none; }
@@ -78,7 +79,7 @@ body:has(.home) .topbar-inner { gap: 12px var(--home-gap); }
 .library-bar .search input[type=search] { height: 36px; border-radius: var(--radius); padding: 0 12px; background: var(--bg); }
 .library-bar .pane-toggle { flex: none; width: 36px; height: 36px; padding: 0; justify-content: center; }
 @media (min-width: 900px) {
-  body:has(.home) .brand { flex: none; width: var(--sidebar-w); box-sizing: border-box; overflow: hidden; }
+  .topbar .brand { flex: none; width: var(--sidebar-w); box-sizing: border-box; overflow: hidden; }
   .home > .sidebar { flex: none; width: var(--sidebar-w); max-width: none; }
 }
 /* Narrow: the bar goes under the logo and links, the whole width. */
@@ -427,10 +428,6 @@ html:not(.js) .chip-x { display: none; }
 }
 /* Fixed (placed by app.js), so the sidebar's scrolling doesn't cut it off. */
 .popover.folder-menu[open] > .folder-menu-list { position: fixed; width: 190px; padding: 4px; display: flex; flex-direction: column; gap: 0; }
-.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 400; justify-content: flex-start; box-shadow: none; }
-.menu-item:hover { background: var(--hover); }
-.menu-item.danger, .menu-item.danger:hover { color: var(--danger); }
 .folder-dialog { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px; border: 1px solid var(--control-line);
   border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .folder-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
@@ -501,14 +498,14 @@ button.danger-fill, button.danger-fill:hover { background: var(--danger); border
 .users-table th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .users-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .users-table .num .meter { width: 80px; margin-left: auto; }
-.users-table tr.disabled td { opacity: 0.6; }
+/* Not the actions cell: opacity would also make its Manage menu see-through. */
+.users-table tr.disabled td:not(.actions) { opacity: 0.6; }
 .users-table .actions { text-align: right; }
-.menu { position: relative; display: inline-block; }
-.menu > summary { list-style: none; }
-.menu > summary::-webkit-details-marker { display: none; }
-.menu-body { position: absolute; right: 0; z-index: 5; width: 260px; margin-top: 0.3rem; text-align: left;
-  box-shadow: var(--shadow); }
-.menu-body label.small { font-size: 0.82rem; }
+/* Fixed and placed by app.js, so the table's sideways scrolling doesn't cut it off. */
+.user-menu { display: inline-block; }
+.popover.user-menu[open] > .user-menu-body { position: fixed; width: 260px; text-align: left; }
+.user-menu-body label.confirm { font-size: 0.82rem; }
+.user-menu-body button:disabled { cursor: not-allowed; }
 button.wide { width: 100%; }
 .new-link { margin-bottom: 1rem; border-color: var(--accent); }
 .new-link .key-box code { overflow-wrap: anywhere; }
@@ -564,11 +561,8 @@ html:not(.js) .md-add-picture { display: none; }
 .import-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .import-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 
-/* New note's split button: the arrow opens other ways to add (Import Evernote file…). */
-.split-button { display: inline-flex; align-items: stretch; }
-.split-button > .button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.add-menu > summary { height: 100%; width: 34px; padding: 0; justify-content: center; border-top-left-radius: 0; border-bottom-left-radius: 0;
-  border-left: 1px solid color-mix(in srgb, var(--accent-ink) 35%, transparent); }
+/* New note's split button (snaffle.css): the arrow opens other ways to add (Import Evernote file…). */
+.add-menu > summary { height: 100%; }
 .popover.add-menu[open] > .add-menu-list { left: auto; right: 0; width: 230px; padding: 4px; display: flex; flex-direction: column; }
 .add-menu-list .menu-item { text-decoration: none; color: var(--ink); }
 .import-results .flash, .import-where .hint { margin: 0; }
@@ -625,3 +619,10 @@ html:not(.js) .md-add-picture { display: none; }
   .share-open .share-list, body.share-open:not(:has(.share-body.one)) .share-banner { display: none; }
   .share-open .share-back { display: inline-flex; }
 }
+
+/* --- bookmarks (clips of only the address) --- */
+.item-kind { margin-left: 6px; padding: 0 6px; font-size: 11px; vertical-align: 1px; }
+.bookmark-only { margin: 0; }
+.note-address > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; width: fit-content; cursor: pointer; }
+.note-address > summary::-webkit-details-marker { display: none; }
+.note-address[open] > summary { display: none; }

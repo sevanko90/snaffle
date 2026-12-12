@@ -2,7 +2,7 @@ import type { Child } from 'hono/jsx';
 import { raw } from 'hono/html';
 import type { User } from '../auth/users.ts';
 import type { NoteFile } from '../store/assets.ts';
-import type { Item } from '../store/items.ts';
+import { isBookmark, type Item } from '../store/items.ts';
 import type { Share, ShareListing, SharedSummary } from '../store/shares.ts';
 import { staticUrl } from '../static.ts';
 import { Icon, Logo, Tile } from './components.tsx';
@@ -212,7 +212,7 @@ function SharedItem(props: SharePageProps & { item: Item; base: string; back: bo
       {isClip && item.pdf_asset && props.files?.has(item.pdf_asset) && (
         <PdfPanel item={item} assetBase={itemBase} files={props.files} pdfs={[{ id: item.pdf_asset, name: pdfFileName(item) }]} heading="Saved PDF" />
       )}
-      {isClip && !view && !item.pdf_asset && <p class="muted">Only the address was saved for this clip.</p>}
+      {isBookmark(item) && <p class="muted">A bookmark: only the address was saved, not the page.</p>}
       {view && (
         <section class="card clip-card snapshot">
           <div class="clip-band">
