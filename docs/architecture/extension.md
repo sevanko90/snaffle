@@ -39,8 +39,8 @@ Opened from the toolbar button or Alt+Shift+S.
 - **"Already clipped"**: if this page was clipped before, says when (and how many times), with a
   link to open it, and its first folder then "+N". Clipping again saves a new copy.
 - **Clip page**, a split button (`.split-button` in `snaffle.css`). A progress bar follows reading,
-  downloading and uploading. Its arrow opens a menu below it (the popup grows to fit; Escape or
-  a click elsewhere closes it) with **Clip bookmark**: the tab's address, title, note, folders and
+  downloading and uploading. Its arrow opens a menu upwards (over the folder field; Escape or a
+  click elsewhere closes it) with **Clip bookmark**: the tab's address, title, note, folders and
   its own site icon (`favIconUrl`, if a picture of 512 KB at most), without reading the page. It
   works with every server version (a clip with no page) and on PDF tabs (the address only).
 - **Large files**: if any file is still over 5 MB after shrinking, the popup lists them with a

@@ -27,12 +27,12 @@ body.popup .stack { gap: 10px; }
 body.popup .meta { font-size: 12px; }
 body.popup input, body.popup textarea { font-size: 13px; }
 body.popup button.primary { height: 32px; font-size: 14px; font-weight: 600; }
-/* Clip page and its arrow; the menu opens below, where a menu is expected (the popup grows to fit
- * it: main.ts pads the page when it's short). */
+/* Clip page and its arrow; the menu opens upwards over the folder field (a popup can't grow upwards
+ * past its top, but there's always room above). */
 .clip-split { display: flex; position: relative; }
 .clip-split #clip { flex: 1; }
 body.popup .clip-split .split-arrow { width: 32px; height: 32px; }
-.clip-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 250px; padding: 4px;
+.clip-menu { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 20; width: 250px; padding: 4px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .clip-menu .menu-item { height: auto; padding: 6px 8px; font-size: 13px; align-items: flex-start; }
 .clip-menu .menu-item svg { flex: none; margin-top: 1px; }

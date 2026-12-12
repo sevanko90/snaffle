@@ -158,15 +158,10 @@ async function init() {
   const showMenu = (open: boolean) => {
     menu.hidden = !open;
     more.setAttribute('aria-expanded', String(open));
-    if (!open) document.body.style.paddingBottom = '';
   };
   more.addEventListener('click', () => {
     showMenu(!!menu.hidden);
-    if (menu.hidden) return;
-    // It opens below the button; the popup grows to fit it rather than cutting it off.
-    const short = menu.getBoundingClientRect().bottom + 8 - document.documentElement.scrollHeight;
-    if (short > 0) document.body.style.paddingBottom = `${short}px`;
-    $('clip-bookmark').focus();
+    if (!menu.hidden) $('clip-bookmark').focus();
   });
   document.addEventListener('click', (event) => {
     if (!menu.hidden && !(event.target as Element).closest('.clip-split')) showMenu(false);
