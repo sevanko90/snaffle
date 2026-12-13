@@ -15,6 +15,7 @@ export const STATIC: Record<string, { body: string; type: string; hash: string }
   Object.entries({
     'app.css': { body: read('app.css'), type: CSS },
     'app.js': { body: read('app.js'), type: JS },
+    'early.js': { body: read('early.js'), type: JS },
     'snaffle.css': { body: read('snaffle.css'), type: CSS },
     'print.css': { body: read('print.css'), type: CSS },
     'icon.svg': { body: read('icon.svg'), type: 'image/svg+xml' },

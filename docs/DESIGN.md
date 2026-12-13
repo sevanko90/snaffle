@@ -77,7 +77,7 @@ the design never shows something the app no longer has.
 | `FolderPicker.dc.html` | Component: the folder dialog as New folder (Edit folder is the same, filled in, with Save) |
 | `MultiFolder.dc.html` | Several folders per item (chosen): chips with a tick-box menu, rows with two folders and "+N", selection bar |
 | `FolderHeading.dc.html` | Website: a folder in the library: its heading, Edit folder popover and delete (desktop), bottom sheet (phone); replaces the Folders page (heading and Edit folder since moved: see HeaderToolbar) |
-| `ScrollLayout.dc.html` | Website: library that fits the window (built): only the list scrolls, pager as its footer, 15 per page; in the reading pane only the saved page scrolls |
+| `ScrollLayout.dc.html` | Website: library that fits the window (built): only the list scrolls, pager as its footer, 15 per page; in the reading pane only the saved page scrolls; a splitter between the list and the pane (a narrow pane shows Open as page and Export PDF as icons) |
 | `HeaderToolbar.dc.html` | Website: library controls in the top bar (built): folder heading, search and Reading pane beside the logo, lined up with the sidebar and list; a folder's ⋮ menu in the sidebar and its Edit folder dialog; folders as icons; window widths to try |
 | `NoteEditor.dc.html` | Website: a note being edited (markdown source, Add picture, a dropped picture uploading, the error line) and read (formatted, with pictures) |
 | `NoteWysiwyg.dc.html` | Website: editing a note formatted (WYSIWYG): formatting bar, line handle and / menu, picture with caption and resize, upload box, table, Link in the / menu, Formatted / Markdown switch in the band |

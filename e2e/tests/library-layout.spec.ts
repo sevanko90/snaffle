@@ -185,3 +185,44 @@ test('with the pane open in a narrow window, the folder icons still open out and
   await page.click('.pane-toggle');
   expect(await width('.sidebar')).toBe(52);
 });
+
+test('the splitter: dragging it widens the list, keys move it, it is remembered, double-click resets', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const folder = await folderOfClips(request, 'Split', 3);
+  await signIn(page);
+  await page.evaluate(() => {
+    localStorage.setItem('snaffle:reading-pane', '1');
+    localStorage.removeItem('snaffle:list-share');
+  });
+  await page.goto(`${SERVER_URL}/?folder=${folder}`);
+  const list = page.locator('.home > .content');
+  const split = page.locator('.pane-split');
+  await expect(split).toBeVisible();
+  const before = (await list.boundingBox())!.width;
+
+  const box = (await split.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const dragged = (await list.boundingBox())!.width;
+  expect(dragged).toBeGreaterThan(before + 140);
+  expect(dragged).toBeLessThan(before + 160);
+
+  await split.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect((await list.boundingBox())!.width).toBeLessThan(dragged - 10);
+  await page.keyboard.press('Home');
+  expect(Math.round((await list.boundingBox())!.width)).toBe(340);
+
+  await page.keyboard.press('End');
+  const widest = (await list.boundingBox())!.width;
+  await page.screenshot({ path: test.info().outputPath('splitter-end.png') });
+  await page.reload();
+  expect(Math.abs((await list.boundingBox())!.width - widest)).toBeLessThan(2);
+  expect(Math.round((await page.locator('#pane').boundingBox())!.width)).toBe(460);
+
+  await split.dblclick();
+  expect(Math.abs((await list.boundingBox())!.width - before)).toBeLessThan(2);
+  expect(await page.evaluate(() => localStorage.getItem('snaffle:list-share'))).toBeNull();
+});

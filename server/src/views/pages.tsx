@@ -427,6 +427,9 @@ export function HomePage(props: HomeProps) {
           <Results {...props} />
           <SelectionBar folders={props.folders} back={props.pageHref(props.page)} />
         </section>
+        {/* Between the list and the reading pane: drag (or arrow keys) to share the width between
+            them; double-click puts it back (app.js). Out of the grid's flow, in the gap. */}
+        <div class="pane-split" role="separator" aria-orientation="vertical" aria-label="Resize the list and reading pane" aria-controls="pane" tabindex={0} title="Drag to resize (double-click to reset)" hidden></div>
         {/* The reading pane: a clip opens here (hx-boost keeps its links and forms in the pane). */}
         <aside id="pane" class="reading-pane" aria-label="Reading pane" hx-boost="true" hx-target="#pane" hx-swap="innerHTML scroll:top" hx-push-url="false">
           <PaneEmpty />
@@ -498,9 +501,9 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
               <button type="button" class="small quiet icon-only" data-pane-step="1" aria-label="Next" title="Next">
                 <Icon name="chevron-down" />
               </button>
-              <a class="button small quiet" href={`/items/${item.id}`} target="_top" data-pane-open>
+              <a class="button small quiet" href={`/items/${item.id}`} target="_top" title="Open as page" data-pane-open>
                 <Icon name="maximize" size={14} />
-                Open as page
+                <span class="tb-words">Open as page</span>
               </a>
             </>
           ) : (
@@ -519,9 +522,9 @@ export function ClipView(props: ClipViewProps & { pane?: boolean }) {
               Share
             </a>
           )}
-          <a class="button small" href={`/items/${item.id}/print`} target="_blank">
+          <a class="button small" href={`/items/${item.id}/print`} target="_blank" title="Export PDF">
             <Icon name="download" />
-            Export PDF
+            <span class="tb-words">Export PDF</span>
           </a>
           <button
             type="submit"
