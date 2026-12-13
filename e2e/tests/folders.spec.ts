@@ -160,3 +160,30 @@ test("editing a folder from its menu comes back to the same page, and the top ba
   await expect(page.locator('.library-head h1')).toContainText('Shown');
   await expect(page.locator('.library-head .folder-description')).toHaveText(' · What goes in here');
 });
+
+test('New folder… opens the folder dialog, all in the window however many folders there are', async ({ page, request }) => {
+  for (let i = 0; i < 40; i++) await folder(request, `Many ${i}`);
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await signIn(page);
+  await page.goto(`${SERVER_URL}/`);
+  // The folder list scrolls on its own; New folder… stays in view under it.
+  await expect(page.locator('.new-folder')).toBeInViewport({ ratio: 1 });
+  expect((await page.locator('.new-folder').boundingBox())!.height).toBe(40);
+  await page.click('.new-folder');
+  const dialog = page.locator('#folder-dialog');
+  await expect(dialog.locator('h2')).toHaveText('New folder');
+  await expect(dialog.locator('input[name=name]')).toBeFocused();
+  const box = (await dialog.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(700);
+  await expect(dialog.getByRole('button', { name: 'Create folder' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: test.info().outputPath('new-folder-dialog.png') });
+  // Creating it goes to the new folder, with the colour and description chosen.
+  const name = `Made ${tag()}`;
+  await page.fill('#folder-dialog input[name=name]', name);
+  await page.fill('#folder-dialog textarea[name=description]', 'Made in the dialog');
+  await dialog.locator('.look-picker input[name=color][value=green]').check({ force: true });
+  await Promise.all([page.waitForURL(/\?folder=\d+$/), page.click('#folder-dialog .edit-step button.primary')]);
+  await expect(page.locator('.library-head h1')).toContainText(name);
+  await expect(page.locator('.library-head .folder-description')).toHaveText(' · Made in the dialog');
+  await expect(page.locator('.folders-nav a.active .tile')).toHaveAttribute('data-color', 'green');
+});

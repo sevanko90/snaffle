@@ -485,6 +485,9 @@ function backTo(back: string | undefined, fallback: string): URL {
 }
 const local = (url: URL) => url.pathname + url.search;
 
+/** The New folder dialog, for New folder… in the sidebar. */
+webRoutes.get('/folders/new', (c) => c.html(<FolderDialog />));
+
 /** The Edit folder dialog, for a folder's menu in the sidebar (?delete: open on the question). */
 webRoutes.get('/folders/:id/edit', (c) => {
   const id = parseId(c.req.param('id'));

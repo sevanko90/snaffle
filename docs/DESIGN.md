@@ -67,14 +67,14 @@ the design never shows something the app no longer has.
 | `Main.dc.html` | The design system: tokens, type, buttons, fields, tiles, icons |
 | `PopupCompact.dc.html` | Extension popup, compact (built): 13 px type, the folder field with suggestions, the already-clipped band and progress while clipping |
 | `Options.dc.html` | Extension settings: servers |
-| `WebLibrary.dc.html` | Website library: sidebar, folders, new folder popover (its list is older; see below) |
+| `WebLibrary.dc.html` | Website library: sidebar, folders (its list is older; see below). New folder… opens the folder dialog (FolderPicker) near the top, beside the sidebar |
 | `LibraryOptionD.dc.html` | Website library list and search results: rows, pages, selection bar, phone |
 | `WebClip.dc.html` | Website: a saved clip |
 | `HeroOptions.dc.html` | Website: library rows with the clip's main picture (option A, built) |
 | `ClipOptions.dc.html` | Website: the library's reading pane (a clip beside the list) |
 | `WebSignIn.dc.html` | Website: sign in |
 | `FolderSelect.dc.html` | Component: folder dropdown (used inside other artboards) |
-| `FolderPicker.dc.html` | Component: new folder popover |
+| `FolderPicker.dc.html` | Component: the folder dialog as New folder (Edit folder is the same, filled in, with Save) |
 | `MultiFolder.dc.html` | Several folders per item (chosen): chips with a tick-box menu, rows with two folders and "+N", selection bar |
 | `FolderHeading.dc.html` | Website: a folder in the library: its heading, Edit folder popover and delete (desktop), bottom sheet (phone); replaces the Folders page (heading and Edit folder since moved: see HeaderToolbar) |
 | `ScrollLayout.dc.html` | Website: library that fits the window (built): only the list scrolls, pager as its footer, 15 per page; in the reading pane only the saved page scrolls |

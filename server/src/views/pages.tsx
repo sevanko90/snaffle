@@ -224,29 +224,6 @@ export function ListCount(props: Pick<HomeProps, 'query' | 'matching'>) {
   );
 }
 
-/** The new-folder form: a name with a preview tile, then colour and icon. */
-export function NewFolderForm({ idPrefix, cancel = true }: { idPrefix: string; cancel?: boolean }) {
-  return (
-    <form method="post" action="/folders" class="folder-form card stack">
-      <div class="row">
-        <span class="tile lg look-preview" data-color="blue" aria-hidden="true">
-          <Icon name="folder" />
-        </span>
-        <input name="name" placeholder="Folder name" aria-label="Folder name" required />
-      </div>
-      <LookPicker color="blue" icon="folder" idPrefix={idPrefix} />
-      <div class="row end">
-        {cancel && (
-          <button type="button" data-close-popover>
-            Cancel
-          </button>
-        )}
-        <button type="submit" class="primary">Create folder</button>
-      </div>
-    </form>
-  );
-}
-
 type FolderStats = { items: number; elsewhere: number };
 
 /** What deleting a folder does to its items, in words. */
@@ -262,50 +239,54 @@ function folderFate({ items, elsewhere }: FolderStats): string {
 }
 
 /**
- * The Edit folder dialog's contents (loaded into #folder-dialog from a folder's menu in the
- * sidebar): name, description, colour and icon; or, opened with Delete folder, the question
- * whether to delete it, saying what happens to its items. `back` (filled in by app.js) is the
- * library page to return to.
+ * The folder dialog's contents, loaded into #folder-dialog. New folder (no `folder`, from the
+ * sidebar's New folder…): name, description, colour and icon, then Create folder. Edit folder
+ * (from a folder's menu): the same, filled in, then Save; or, opened with Delete folder, the
+ * question whether to delete it, saying what happens to its items. `back` (filled in by app.js)
+ * is the library page to return to.
  */
-export function FolderDialog({ folder, stats, deleting }: { folder: Folder; stats: FolderStats; deleting: boolean }) {
-  const fate = folderFate(stats);
+export function FolderDialog({ folder, stats, deleting = false }: { folder?: Folder; stats?: FolderStats; deleting?: boolean }) {
+  const color = folder?.color ?? 'blue';
+  const icon = folder?.icon ?? 'folder';
   return (
-    <form method="post" action={`/folders/${folder.id}`} class="folder-dialog-form stack">
+    <form method="post" action={folder ? `/folders/${folder.id}` : '/folders'} class="folder-dialog-form stack">
       <input type="hidden" name="back" value="" />
       <div class="edit-step stack" hidden={deleting}>
         <DefaultSubmit />
-        <h2>Edit folder</h2>
+        <h2>{folder ? 'Edit folder' : 'New folder'}</h2>
         <div class="row folder-name-row">
-          <span class="tile lg look-preview" data-color={folder.color} aria-hidden="true">
-            <Icon name={folder.icon} />
+          <span class="tile lg look-preview" data-color={color} aria-hidden="true">
+            <Icon name={icon} />
           </span>
           <label class="wide">
             Name
-            <input name="name" value={folder.name} required />
+            <input name="name" value={folder?.name ?? ''} required />
           </label>
         </div>
         <label>
           Description
           <textarea name="description" rows={2} placeholder="What goes in this folder (optional)">
-            {folder.description}
+            {folder?.description ?? ''}
           </textarea>
         </label>
-        <LookPicker color={folder.color} icon={folder.icon} idPrefix={`folder-${folder.id}`} />
+        <LookPicker color={color} icon={icon} idPrefix={folder ? `folder-${folder.id}` : 'folder-new'} />
         <div class="row end">
           <button type="button" data-close-dialog>Cancel</button>
-          <button type="submit" class="primary">Save</button>
+          <button type="submit" class="primary">{folder ? 'Save' : 'Create folder'}</button>
         </div>
       </div>
-      <div class="delete-step stack" hidden={!deleting}>
-        <h2>Delete the folder “{folder.name}”?</h2>
-        <p>{fate}</p>
-        <div class="row end">
-          <button type="button" data-close-dialog>Cancel</button>
-          <button type="submit" formaction={`/folders/${folder.id}/delete`} formnovalidate class="primary danger-fill">
-            Delete folder
-          </button>
+      {folder && (
+        <div class="delete-step stack" hidden={!deleting}>
+          <h2>Delete the folder “{folder.name}”?</h2>
+          <p>{folderFate(stats ?? { items: 0, elsewhere: 0 })}</p>
+          <div class="row end">
+            <button type="button" data-close-dialog>Cancel</button>
+            <button type="submit" formaction={`/folders/${folder.id}/delete`} formnovalidate class="primary danger-fill">
+              Delete folder
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </form>
   );
 }
@@ -422,16 +403,14 @@ export function HomePage(props: HomeProps) {
       <div class="home">
         <aside class="sidebar">
           <FoldersNav {...props} />
-          <details class="new-folder popover">
-            {/* As a rail, the summary is a + alone (its words stay for screen readers). */}
-            <summary class="button dashed">
-              <span class="nf-plus">
-                <Icon name="plus" />
-              </span>
-              <span class="nf-words">New folder…</span>
-            </summary>
-            <NewFolderForm idPrefix="sidebar" />
-          </details>
+          {/* Opens the folder dialog, as Edit folder does (app.js). As a rail, it's a + alone (its
+              words stay for screen readers). */}
+          <button type="button" class="new-folder button dashed" data-folder-dialog="/folders/new">
+            <span class="nf-plus">
+              <Icon name="plus" />
+            </span>
+            <span class="nf-words">New folder…</span>
+          </button>
           {/* Folders by their tiles alone, for a wider list (app.js remembers it; 900 px and up).
               With the pane open in a narrow window the sidebar starts as a rail; this opens it out. */}
           <button type="button" class="rail-toggle quiet" aria-pressed="false" aria-label="Folders as icons" title="Folders as icons" hidden>

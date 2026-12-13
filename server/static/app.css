@@ -128,7 +128,6 @@ main:has(> .home) { max-width: none; }
 .folders-nav a.active > .tile:not([data-color]) { color: currentColor; }
 .folders-nav .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { color: var(--muted); font-weight: 400; font-size: 0.875rem; }
-.new-folder.popover[open] > form { left: calc(100% + 12px); top: -40px; }
 
 .search { display: flex; gap: 8px; }
 .search input[type=search] { height: 44px; border-radius: 10px; padding: 0 14px; }
@@ -270,13 +269,14 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   .sidebar-rail .folders-nav .name, .sidebar-rail .folders-nav .count, .sidebar-rail .folders-nav h2,
   .sidebar-rail .folder-menu, .sidebar-rail .topbar .brand-name { display: none; }
   .sidebar-rail .rail-toggle { align-self: center; }
-  .sidebar-rail .new-folder { align-self: center; }
-  .sidebar-rail .new-folder > summary { width: 38px; padding: 0; justify-content: center; }
+  .sidebar-rail .new-folder { align-self: center; width: 38px; padding: 0; justify-content: center; }
   .sidebar-rail .new-folder .nf-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+.sidebar .new-folder { flex: none; } /* under a long folder list, which scrolls instead */
 .new-folder .nf-plus { display: none; }
 .sidebar-rail .new-folder .nf-plus { display: contents; }
-@media (max-width: 899px) { .sidebar-rail .new-folder .nf-plus { display: none; } }
+@media (max-width: 899px) { .sidebar-rail .sidebar .new-folder { flex: none; } /* under a long folder list, which scrolls instead */
+.new-folder .nf-plus { display: none; } }
 @media (min-width: 1100px) and (max-width: 1399px) {
   .pane-on .home { grid-template-columns: var(--sidebar-w) minmax(320px, 1fr) minmax(440px, 1.4fr); }
 }
@@ -432,8 +432,10 @@ html:not(.js) .chip-x { display: none; }
   border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .folder-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 @media (min-width: 900px) {
-  /* Beside the sidebar, where the menu was. */
-  .folder-dialog { position: fixed; margin: 0; top: 96px; left: calc(24px + var(--sidebar-w) + var(--home-gap)); }
+  /* Beside the sidebar, near the top whatever was clicked (a folder's menu, New folder…), so it
+   * always fits; a very short window scrolls it. */
+  .folder-dialog { position: fixed; margin: 0; top: 96px; left: calc(24px + var(--sidebar-w) + var(--home-gap));
+    max-height: calc(100dvh - 96px - 16px); overflow-y: auto; }
 }
 .folder-dialog h2 { font-size: 1rem; }
 .folder-dialog p { margin: 0; font-size: 0.94rem; }
@@ -443,14 +445,12 @@ html:not(.js) .chip-x { display: none; }
 .folder-name-row { align-items: flex-end; }
 .folder-name-row .tile { flex: none; margin-bottom: 2px; }
 button.danger-fill, button.danger-fill:hover { background: var(--danger); border-color: var(--danger); color: var(--surface); }
-.folder-form .tile.lg { flex: none; }
 
 @media (max-width: 760px) {
   main { padding: 16px; }
   .sidebar { position: static; max-width: none; }
   .folders-nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
   .folders-nav h2 { width: 100%; margin: 6px 4px 0; }
-  .new-folder.popover[open] > form { left: 0; top: calc(100% + 6px); }
   /* Phone: a folder's dialog is a sheet from the bottom. */
   .folder-dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; }
   .folder-dialog input, .folder-dialog button { min-height: 44px; }

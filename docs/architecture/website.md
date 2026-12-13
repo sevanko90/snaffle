@@ -22,7 +22,7 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/import` | import from Evernote: `.enex` files, and where the notes go (a new folder named after the file, folders you have, or none) |
 | `POST /import/enex` | one `.enex` file as the request body, read as it arrives; replies with a line of JSON every few notes, then the result (see below) |
 | `POST /assets` | a picture for a note being edited (JSON: its id and markdown); see [security.md](security.md) |
-| `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (sidebar), edit or delete one (its menu in the sidebar; `back` is the library page to return to). `GET /folders/:id/edit` (`?delete`) is the dialog's contents. `GET /folders` goes to the library: there's no page of folders |
+| `POST /folders`, `/folders/:id`, `/folders/:id/delete` | create a folder (New folder… in the sidebar; goes to the new folder), edit or delete one (its menu in the sidebar; `back` is the library page to return to). `GET /folders/new` and `GET /folders/:id/edit` (`?delete`) are the folder dialog's contents. `GET /folders` goes to the library: there's no page of folders |
 | `/shares` | Shared links: every link made, live ones first, with when each was last opened; Copy link, Stop sharing |
 | `/shares/new?folder=ID` / `?item=ID` | share a folder (its ⋮ menu in the sidebar) or a clip or note (Share in its toolbar): title, message and how long the link works (until stopped, 1, 7 or 30 days); or, if it's shared, its link and Stop sharing |
 | `POST /shares`, `/shares/:id/revoke` | make a link (or return the live one); stop one (`back`: where to return) |
@@ -47,10 +47,13 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   Delete folder, which open a dialog beside the sidebar (a bottom sheet on phones): name,
   description, colour and icon; or the question whether to delete, saying how many items are in
   other folders too and how many go to "No folder". Saving or deleting comes back to the same page
-  (Everything, if the deleted folder was shown). Search in a folder says "Search in <folder>".
+  (Everything, if the deleted folder was shown). **New folder…**, under the folders, opens the same
+  dialog, headed New folder, empty, with Create folder. The dialog sits near the top of the window
+  whatever opened it, so a long folder list (which scrolls on its own, New folder… staying under
+  it) never pushes it off the bottom. Search in a folder says "Search in <folder>".
 - **Folders as icons** (900 px and up; a remembered choice, `snaffle:sidebar` in the browser):
   the button under New folder… shrinks the sidebar to a rail of folder tiles (names on hover) for
-  a wider list, and the logo above it to its mark; New folder… becomes a + (same popover). With the
+  a wider list, and the logo above it to its mark; New folder… becomes a + (same dialog). With the
   pane open between 1100 and 1399 px the sidebar starts as a rail; the button opens it out there
   (the list and pane narrow) until the pane closes, without changing the remembered choice.
 - **Search as you type**: htmx replaces the count and results. Folders matching the search get a
