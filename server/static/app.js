@@ -525,8 +525,9 @@ document.addEventListener('input', (event) => {
   if (button) button.disabled = field.value.trim().toLowerCase() !== field.dataset.confirmName.toLowerCase();
 });
 
-// A folder's menu in the sidebar: Edit folder… and Delete folder load the folder's dialog
-// (/folders/<id>/edit) into #folder-dialog and open it. Saving or deleting comes back here.
+// The folder dialog: New folder… in the sidebar (/folders/new), and a folder's menu, Edit folder…
+// and Delete folder (/folders/<id>/edit), load it into #folder-dialog and open it. Saving or
+// deleting comes back here; creating goes to the new folder.
 document.addEventListener('click', async (event) => {
   const opener = event.target.closest?.('[data-folder-dialog]');
   if (!opener) return;

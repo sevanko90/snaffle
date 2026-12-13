@@ -163,11 +163,11 @@ test('with the pane open in a narrow window, the folder icons still open out and
   expect(await width('.sidebar')).toBe(52);
   await expect(page.locator('.rail-toggle')).toBeVisible();
   await expect(page.locator('.rail-toggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.new-folder > summary')).toBeVisible();
-  expect(await width('.new-folder > summary')).toBe(38);
-  await page.click('.new-folder > summary');
-  await expect(page.locator('.new-folder form')).toBeVisible();
-  await page.click('.new-folder > summary');
+  await expect(page.locator('.new-folder')).toBeVisible();
+  expect(await width('.new-folder')).toBe(38);
+  await page.click('.new-folder');
+  await expect(page.locator('#folder-dialog')).toBeVisible();
+  await page.click('#folder-dialog [data-close-dialog]');
 
   // Opened out: names show, the list and pane make room.
   await page.click('.rail-toggle');
