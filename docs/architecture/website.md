@@ -70,7 +70,9 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   in the browser): a clip opens beside the
   list, Outlook style, with previous and next. Its links and forms stay in the pane (`hx-boost`),
   and saving or deleting refreshes the list. The first row opens with the pane. Previous and next
-  carry on to the page before or after. On narrower screens a row opens the clip page.
+  carry on to the page before or after. A splitter between the list and the pane shares their
+  width (drag it, or arrow keys when it has focus; double-click resets); the list's share is
+  remembered in the browser and applied before the page draws. On narrower screens a row opens the clip page.
 - **Fits the window** (900 × 600 px and up): the page itself doesn't scroll. The top bar and
   sidebar stay put; only the list's rows scroll, between its column headings and the
   pager (a long folder list scrolls in the sidebar). In the reading pane the toolbar, title,

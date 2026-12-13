@@ -235,15 +235,33 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 #results.htmx-request { opacity: 0.6; }
 
 /* --- reading pane (library, wide screens, when switched on) --- */
-.reading-pane { display: none; }
+.reading-pane, .pane-split { display: none; }
 .pane-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-ink); }
 @media (max-width: 1099px) { .pane-toggle { display: none; } }
 @media (min-width: 1100px) {
-  .pane-on .home { display: grid; grid-template-columns: var(--sidebar-w) minmax(340px, 1fr) minmax(460px, 1.5fr); gap: var(--home-gap); }
+  .pane-on .home { display: grid; grid-template-columns: var(--sidebar-w) minmax(340px, var(--list-fr, 1fr)) minmax(460px, var(--pane-fr, 1.5fr)); gap: var(--home-gap); position: relative; }
+  /* The splitter: in the gap before the pane (its grid area is the pane's column), a grip that
+     darkens on hover and turns accent while dragged or focused. --list-fr and --pane-fr come from it (app.js). */
+  .pane-on .pane-split:not([hidden]) { display: block; position: absolute; grid-column: 3; grid-row: 1; top: 0; bottom: 0;
+    left: calc(-1 * var(--home-gap)); width: var(--home-gap); cursor: col-resize; touch-action: none; }
+  .pane-split::before { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 36px; margin: -18px 0 0 -2px;
+    border-radius: 999px; background: var(--line); transition: background 0.1s, height 0.1s, margin 0.1s; }
+  .pane-split:hover::before { background: var(--control-line); }
+  .pane-split:focus-visible { outline: none; }
+  .pane-split:focus-visible::before, .pane-dragging .pane-split::before { background: var(--accent); height: 72px; margin-top: -36px; }
+  .pane-dragging, .pane-dragging * { cursor: col-resize !important; user-select: none; }
+  .pane-dragging iframe { pointer-events: none; }
   .pane-on .sidebar { max-width: none; }
   .pane-on .reading-pane { display: block; position: sticky; top: 16px; height: calc(100vh - 32px); overflow: auto;
     border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); padding: 14px 16px; }
   .pane-on .reading-pane .item-page { gap: 12px; }
+  /* A narrow pane (its splitter dragged over): Open as page and Export PDF as icons alone (their
+     words stay for screen readers; title on hover). */
+  .pane-on .reading-pane { container-type: inline-size; }
+  @container (max-width: 560px) {
+    .clip-toolbar .tb-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .clip-toolbar .button:has(> .tb-words) { width: 32px; padding: 0; justify-content: center; }
+  }
   .pane-on .reading-pane .clip-head-form { max-width: none; }
   .pane-on .reading-pane .snapshot .frame-viewport { height: calc(100vh - 290px); min-height: 360px; }
   .pane-empty { margin: 40% 0 0; text-align: center; color: var(--muted); }
@@ -278,7 +296,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 @media (max-width: 899px) { .sidebar-rail .sidebar .new-folder { flex: none; } /* under a long folder list, which scrolls instead */
 .new-folder .nf-plus { display: none; } }
 @media (min-width: 1100px) and (max-width: 1399px) {
-  .pane-on .home { grid-template-columns: var(--sidebar-w) minmax(320px, 1fr) minmax(440px, 1.4fr); }
+  .pane-on .home { grid-template-columns: var(--sidebar-w) minmax(320px, var(--list-fr, 1fr)) minmax(440px, var(--pane-fr, 1.4fr)); }
 }
 .icon-only { width: 32px; padding: 0; justify-content: center; }
 
@@ -322,7 +340,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 main:has(> .item-page), body:has(main > .item-page) .topbar-inner { max-width: 1376px; }
 .item-page { display: flex; flex-direction: column; gap: 14px; }
 .clip-head-form { max-width: 880px; }
-.clip-toolbar { display: flex; align-items: center; gap: 6px; }
+.clip-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } /* wraps in a narrow reading pane */
 .back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.94rem; color: var(--muted); text-decoration: none; }
 .back:hover { color: var(--ink); }
 .clip-head-form { display: flex; flex-direction: column; gap: 10px; }

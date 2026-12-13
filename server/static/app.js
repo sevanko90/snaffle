@@ -793,6 +793,80 @@ document.addEventListener('click', (event) => {
   showRail();
 });
 
+// The splitter between the list and the pane shares their width: the list's share is remembered
+// (layout.tsx sets it before the page draws). Drag it, or arrow keys when focused (Home and End
+// for the ends); double-click puts it back. Each side keeps the grid's minimum (app.css).
+const SHARE_KEY = 'snaffle:list-share';
+const split = document.querySelector('.pane-split');
+const paneMins = () => (matchMedia('(max-width: 1399px)').matches ? [320, 440] : [340, 460]);
+function splitWidths() {
+  const list = document.querySelector('.home > .content')?.getBoundingClientRect().width ?? 0;
+  return { list, total: list + (pane?.getBoundingClientRect().width ?? 0) };
+}
+function shareLimits(total) {
+  const [minList, minPane] = paneMins();
+  return [Math.min(0.5, minList / total), Math.max(0.5, 1 - minPane / total)];
+}
+function setShare(share) {
+  const root = document.documentElement.style;
+  if (share == null) {
+    localStorage.removeItem(SHARE_KEY);
+    root.removeProperty('--list-fr');
+    root.removeProperty('--pane-fr');
+  } else {
+    const { total } = splitWidths();
+    const [lo, hi] = shareLimits(total);
+    const r = Math.round(Math.min(hi, Math.max(lo, share)) * 1000) / 1000;
+    localStorage.setItem(SHARE_KEY, String(r));
+    // In hundredths, as early.js: fr factors under 1 would leave space unused at a minimum.
+    root.setProperty('--list-fr', `${Math.round(r * 1000) / 10}fr`);
+    root.setProperty('--pane-fr', `${Math.round((1 - r) * 1000) / 10}fr`);
+  }
+  showShare();
+}
+function showShare() {
+  const { list, total } = splitWidths();
+  if (!split || !total) return;
+  const [lo, hi] = shareLimits(total);
+  split.setAttribute('aria-valuemin', String(Math.round(lo * 100)));
+  split.setAttribute('aria-valuemax', String(Math.round(hi * 100)));
+  split.setAttribute('aria-valuenow', String(Math.round((list / total) * 100)));
+}
+if (pane && split) {
+  split.hidden = false;
+  requestAnimationFrame(showShare);
+  split.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    split.setPointerCapture(event.pointerId);
+    document.documentElement.classList.add('pane-dragging');
+    const start = { x: event.clientX, ...splitWidths() };
+    const move = (e) => setShare((start.list + e.clientX - start.x) / start.total);
+    const end = () => {
+      document.documentElement.classList.remove('pane-dragging');
+      split.removeEventListener('pointermove', move);
+      split.removeEventListener('pointerup', end);
+      split.removeEventListener('pointercancel', end);
+    };
+    split.addEventListener('pointermove', move);
+    split.addEventListener('pointerup', end);
+    split.addEventListener('pointercancel', end);
+  });
+  split.addEventListener('dblclick', () => setShare(null));
+  split.addEventListener('keydown', (event) => {
+    const { list, total } = splitWidths();
+    if (!total) return;
+    const [lo, hi] = shareLimits(total);
+    const step = event.shiftKey ? 0.1 : 0.02;
+    const now = list / total;
+    const to = { ArrowLeft: now - step, ArrowRight: now + step, Home: lo, End: hi }[event.key];
+    if (to == null) return;
+    event.preventDefault();
+    setShare(to);
+  });
+  addEventListener('resize', showShare);
+}
+
 if (pane) {
   document.querySelectorAll('.pane-toggle').forEach((b) => (b.hidden = false));
   // On unless turned off in this browser: new browsers start with the pane.

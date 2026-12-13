@@ -32,8 +32,9 @@ export function Layout({ title, user, nav, toolbar, children }: Props) {
           <link rel="icon" href={staticUrl('icon.svg')} type="image/svg+xml" />
           <link rel="stylesheet" href={staticUrl('snaffle.css')} />
           <link rel="stylesheet" href={staticUrl('app.css')} />
-          {/* Before the page draws, so the sidebar doesn't jump: folders as icons (see app.js). */}
-          {raw(`<script>if (localStorage.getItem('snaffle:sidebar') === 'rail') document.documentElement.classList.add('sidebar-rail');</script>`)}
+          {/* Before the page draws, so the library doesn't jump: folders as icons, the list's width
+              beside the reading pane (see app.js). */}
+          <script src={staticUrl('early.js')}></script>
           <script src={staticUrl('htmx.min.js')} defer></script>
           <script src={staticUrl('app.js')} defer></script>
           {/* Without JavaScript the note's Edit button can't work, so show the textarea. */}
