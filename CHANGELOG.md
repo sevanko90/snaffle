@@ -2,6 +2,30 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.7.2 (13 December 2026)
+Tag `server-v0.7.2`.
+
+A splitter between the library's list and the reading pane, and note tables that fit.
+
+### New
+- **Resize the reading pane.** Drag the grip between the list and the reading pane to give either more room. With the grip focused, the arrow keys move it (Shift for bigger steps), and Home and End go to the ends. Double-click it to put it back. Your choice is remembered in this browser.
+- **A narrow reading pane** shows **Open as page** and **Export PDF** as icons, so its buttons still fit on one line.
+
+### Fixes
+- **Tables in notes.** Narrow columns were squeezed to one letter a line ("w / a / tt / s"), while long links kept their width. Words in a table now stay whole, and long links wrap instead. Tables also use slightly smaller text, both when reading and when editing.
+- **Folders as icons** no longer flashes the full sidebar for a moment when a page loads.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.7.2` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.7.1...server-v0.7.2
+
 ## Server 0.7.1 (13 December 2026)
 Tag `server-v0.7.1`.
 
