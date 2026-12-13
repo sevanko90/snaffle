@@ -127,7 +127,11 @@ its own:
 | The extension | `version` in `extension/package.json` | `git tag extension-v0.2.0 && git push origin extension-v0.2.0` | A GitHub release "Extension 0.2.0" with the zips and the Safari disk image. It's always the "latest release" the README links to |
 | The server | `version` in `server/package.json` | `git tag server-v0.2.0 && git push origin server-v0.2.0` | The image `ghcr.io/sevanko90/snaffle` tagged `0.2.0`, `0.2` and `latest` (Intel and ARM), plus a "Server 0.2.0" release note |
 
-The workflow refuses a tag that doesn't match the version in `package.json`. Keep the API
+The workflow refuses a tag that doesn't match the version in `package.json`. A server release
+doesn't go through a pull request: commit the version bump and its CHANGELOG.md entry straight to
+main, then push the tag. Its checks don't run again (every change reached main through a pull
+request that ran them; the workflow refuses a tag that isn't on main), and the Intel and ARM
+images are built side by side, ARM on GitHub's ARM runners. Keep the API
 backwards compatible, since people update the extension and their server at different times.
 
 ## Useful commands (inside the container)
@@ -172,8 +176,9 @@ See [e2e/README.md](e2e/README.md) for what each test covers and how to add one.
 
 ## Release notes
 
-Each release gets notes written for people using it (what's new, fixes, what it needs). After
-CI publishes the release, apply them with `gh release edit <tag> --notes-file <file>` and add
-the same notes to the top of [CHANGELOG.md](CHANGELOG.md). GitHub's Releases page sorts by tag
+Each release gets notes written for people using it (what's new, fixes, what it needs), at the
+top of [CHANGELOG.md](CHANGELOG.md) under `## Server 1.2.3 (date)` then `` Tag `server-v1.2.3`. ``.
+A server release takes its notes from there (it fails if there are none); for an extension
+release, apply them after CI publishes it with `gh release edit <tag> --notes-file <file>`. GitHub's Releases page sorts by tag
 name rather than date, so the workflow keeps only the three newest releases of each kind there;
 CHANGELOG.md has them all.
