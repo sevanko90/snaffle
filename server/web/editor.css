@@ -62,8 +62,10 @@
 .md-editor .milkdown .milkdown-list-item-block li .label-wrapper,
 .md-editor .milkdown .milkdown-list-item-block li .label-wrapper .label { height: 1.45em; width: 1.1em; padding: 0; }
 
-/* Table cells as when read. */
-.md-editor .milkdown .ProseMirror :is(td, th) { padding: 6px 10px; }
+/* Table cells as when read (snaffle.css .md): compact, words kept whole, links break anywhere. */
+.md-editor .milkdown .ProseMirror table { font-size: 0.875em; line-height: 1.4; }
+.md-editor .milkdown .ProseMirror :is(td, th) { padding: 5px 8px; overflow-wrap: break-word; }
+.md-editor .milkdown .ProseMirror :is(td, th) a { overflow-wrap: anywhere; }
 .md-editor .milkdown .milkdown-list-item-block li .label-wrapper { color: var(--ink); }
 .md-editor .milkdown .milkdown-list-item-block li .label-wrapper svg { fill: var(--ink); }
 .md-editor .milkdown .ProseMirror :is(td, th) { border: 1px solid var(--line); }

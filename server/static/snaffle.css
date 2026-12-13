@@ -275,8 +275,12 @@ a.folder-chip:hover { border-color: var(--accent); color: var(--ink); }
 .md code { font-family: var(--mono); font-size: 0.9em; padding: 1px 4px; border-radius: var(--radius-sm); background: var(--band); }
 .md pre { padding: 10px 12px; border-radius: var(--radius); background: var(--band); overflow-x: auto; white-space: pre; }
 .md pre code { padding: 0; background: none; }
-.md table { border-collapse: collapse; display: block; max-width: 100%; overflow-x: auto; }
-.md th, .md td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+/* Tables: compact (they're dense), and a cell breaks only between words, so a narrow column keeps
+   "watts/m" whole rather than one letter a line; links (long URLs) still break anywhere, so they
+   give up their width. A table still too wide scrolls sideways by itself. */
+.md table { border-collapse: collapse; display: block; max-width: 100%; overflow-x: auto; font-size: 0.875em; line-height: 1.4; }
+.md th, .md td { padding: 5px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.md :is(th, td) a { overflow-wrap: anywhere; }
 .md th { background: var(--band); font-weight: 650; }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
 .md img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--radius-sm); }

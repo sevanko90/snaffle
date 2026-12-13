@@ -121,7 +121,9 @@ between them, print or go back; printing to PDF is the browser's.
 **Notes** (a note's text, and the note on a clip) are markdown, rendered on the server with
 markdown-it (`server/src/views/markdown.ts`): headings, lists, tables, quotes, code. Raw HTML in a
 note shows as text. Links go only to `http(s):` and `mailto:` addresses; `http(s)://` and `www.`
-addresses become links on their own; all open in a new tab. List previews show the words without
+addresses become links on their own; all open in a new tab. Tables are compact; their cells break
+only between words, links anywhere (so long URLs don't squeeze the other columns), and a table
+still too wide scrolls sideways (`.md` in `snaffle.css`, and the editor's `editor.css`). List previews show the words without
 the markdown; search snippets come from the index, which holds the source.
 
 **Pictures in notes** come only from the item's own files, written
