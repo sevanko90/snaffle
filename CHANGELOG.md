@@ -2,6 +2,29 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.7.1 (13 December 2026)
+Tag `server-v0.7.1`.
+
+New folder now opens as a dialog, so it can't run off the bottom of the window when you have many folders.
+
+### Fixes
+- **New folder… with many folders.** The new folder form opened beside the button, so with a long folder list it ran off the bottom of the window and **Create folder** couldn't be reached. It now opens the same dialog as **Edit folder**, near the top of the window, headed **New folder**. In a very short window the dialog scrolls inside itself.
+- **The New folder… button** was squashed to a thin strip under a long folder list. It stays full size under the list, and the list scrolls on its own.
+
+### Changes
+- **New folders can have a description** when you make them, as in **Edit folder**.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.7.1` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.7.0...server-v0.7.1
+
 ## Server 0.7.0 (12 December 2026)
 Tag `server-v0.7.0`.
 
