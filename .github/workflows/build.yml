@@ -20,6 +20,8 @@ permissions:
 jobs:
   check:
     name: Type-check and build server
+    # Not for a server release: its commit was checked on main (see server-image).
+    if: ${{ !startsWith(github.ref, 'refs/tags/server-v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -215,25 +217,91 @@ jobs:
             -q '[.[] | select(.tagName | startswith("extension-v"))] | sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' |
             while read -r tag; do gh release delete "$tag" --yes; done
 
+  # A server release: the tagged commit was checked when it reached main (every change comes in by a
+  # pull request, and the version bump goes straight to main), so the checks don't run again here.
+  # One image per platform, each on its own kind of machine (ARM natively: emulating it took ~5
+  # minutes), pushed by digest; release-server joins them under the version's tags.
+  server-image:
+    name: Server image (${{ matrix.platform }})
+    if: startsWith(github.ref, 'refs/tags/server-v')
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          # ARM: many NAS boxes, Raspberry Pi, Apple Silicon.
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check the tag matches server/package.json and is on main
+        run: |
+          TAG="${GITHUB_REF_NAME#server-v}"
+          PKG=$(node -p "require('./server/package.json').version")
+          if [ "$TAG" != "$PKG" ]; then echo "::error::Tag says $TAG but server/package.json says $PKG"; exit 1; fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then echo "::error::$GITHUB_REF_NAME is not on main, so it hasn't been checked"; exit 1; fi
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=server-${{ matrix.platform }}
+          cache-to: type=gha,scope=server-${{ matrix.platform }},mode=max
+      - name: Note the image's digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: mkdir -p /tmp/digests && touch "/tmp/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-digest-${{ strategy.job-index }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
   release-server:
     name: Publish the server image
-    if: startsWith(github.ref, 'refs/tags/server-v')
-    needs: check
+    needs: server-image
     runs-on: ubuntu-latest
     permissions:
       contents: write
       packages: write
     steps:
       - uses: actions/checkout@v7
-      - name: Check the tag matches server/package.json
+      - name: Version, and its notes from CHANGELOG.md
         id: version
         run: |
-          TAG="${GITHUB_REF_NAME#server-v}"
-          PKG=$(node -p "require('./server/package.json').version")
-          if [ "$TAG" != "$PKG" ]; then echo "::error::Tag says $TAG but server/package.json says $PKG"; exit 1; fi
-          echo "version=$PKG" >> "$GITHUB_OUTPUT"
-      # Intel/AMD servers, plus ARM (many NAS boxes, Raspberry Pi, Apple Silicon).
-      - uses: docker/setup-qemu-action@v4
+          VERSION="${GITHUB_REF_NAME#server-v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          # The section under "## Server 1.2.3 (date)", without its "Tag `server-v1.2.3`." line.
+          awk -v h="## Server $VERSION " 'index($0, h) == 1 { f = 1; next } f && /^## / { exit } f' CHANGELOG.md \
+            | sed '/^Tag `server-v/d' > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::No notes for Server $VERSION in CHANGELOG.md"; exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: server-digest-*
+          merge-multiple: true
+          path: /tmp/digests
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -249,25 +317,17 @@ jobs:
             type=raw,value=${{ steps.version.outputs.version }}
             type=match,pattern=server-v(\d+\.\d+),group=1
             type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: server/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Join the platforms under the version's tags
+        working-directory: /tmp/digests
+        run: |
+          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf 'ghcr.io/${{ github.repository }}@sha256:%s ' *)
       - uses: softprops/action-gh-release@v3
         with:
           name: Server ${{ steps.version.outputs.version }}
           # Keep "latest release" pointing at the extension (see release-extension).
           make_latest: 'false'
-          generate_release_notes: true
-          body: |
-            Server image: `ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}` (also tagged `latest`).
-            Update an existing install: `docker compose pull && docker compose up -d`.
+          body_path: ${{ runner.temp }}/notes.md
 
       # The Releases page sorts by tag name, not date, so it fills with old releases out of order.
       # Keep the three newest server releases there; every release's notes are in CHANGELOG.md, and
