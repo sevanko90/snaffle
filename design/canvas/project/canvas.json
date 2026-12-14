@@ -149,6 +149,13 @@
       "w": 960,
       "x": 1360,
       "y": 0
+    },
+    "NoteDraft.dc.html": {
+      "h": 1320,
+      "title": "Website: unsaved changes kept as a draft",
+      "w": 1280,
+      "x": 1360,
+      "y": 11360
     }
   },
   "createdOnFiles": {
@@ -177,10 +184,16 @@
     "ScrollLayout.dc.html",
     "HeaderToolbar.dc.html",
     "NoteEditor.dc.html",
+    "NoteDraft.dc.html",
     "NoteWysiwyg.dc.html",
     "NotePdf.dc.html",
     "EvernoteImport.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Page 1"
+    }
+  ],
   "title": "Snaffle design system"
 }

@@ -381,6 +381,20 @@ html:not(.js) .chip-x { display: none; }
 .note-callout textarea { font-size: 0.94rem; }
 .js .clip-head-form:not(.dirty) .save-row { display: none; }
 .save-row { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Unsaved changes kept as a draft (app.js): the line above the note when they come back, and
+   Saved / Mine when the item was saved somewhere else since. Saved shows the item as read. */
+.draft-line { display: flex; flex-direction: column; gap: 10px; }
+.draft-top, .draft-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.draft-top > span:first-child { flex: 1; min-width: 12em; }
+.draft-actions { gap: 6px 8px; }
+.draft-line .link { color: inherit; font-weight: 600; }
+.draft-line .view-switch { background: var(--note-line); }
+.draft-which button { height: 26px; min-height: 0; padding: 0 12px; border: 0; border-radius: 999px; background: transparent;
+  color: inherit; font-size: 0.8125rem; font-weight: 500; box-shadow: none; }
+.draft-which button:hover { transform: none; }
+.draft-which button[aria-pressed=true] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.draft-saved-view .save-row, .draft-saved-view .draft-actions, .draft-saved-view .note-edit, .draft-saved-view .md-tools { display: none; }
 .clip-card { padding: 0; }
 /* Clip only the saved page (its frame's corners): the note editor's menus must reach past the card. */
 .clip-card.snapshot { overflow: hidden; }

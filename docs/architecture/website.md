@@ -156,6 +156,20 @@ typed (on the space or Enter after them) or pasted, using the reading view's own
 one. (A typed address left as text would be saved as `https\://`, markdown's escape that keeps it
 from linking; notes saved that way are read and edited as if it weren't there.)
 
+**Unsaved changes are kept as a draft** in the browser (`app.js`; `localStorage`, key
+`snaffle:draft:<id>`): the title and note of a clip or note, a moment after typing stops and at
+once before the pane loads something else or the page goes. Folders aren't part of it (they save
+themselves). Coming back to the item puts the draft back, in editing, with a line above the note
+("Your unsaved changes are back", Discard). The draft remembers a fingerprint of the title and note
+it began from; if the item has been saved elsewhere since (another tab, computer, the extension),
+the line warns instead and offers Saved / Mine, which flips the title and note between the saved
+version (as read; Save hidden) and the draft, in place of a diff; Keep mine (the draft is now
+based on the new version); Save mine as a new note (`POST /notes`, title + " (my draft)", same
+folders, the pictures it names linked to it too); and Discard mine, which asks first. Save, Cancel
+and Delete end the draft (after a save the item matches it, so it's dropped when the item next
+loads). Library rows with a draft show a Draft badge. Drafts stay in that browser only, and go after
+30 days. Pictures added while editing are already the note's (below), so a draft's pictures last.
+
 A picture or PDF pasted, dropped or uploaded while editing a note (also PDF in the / menu, Add picture or PDF in Markdown) goes to `POST /assets` with the note's
 id and is linked to the note at once, so it shows straight away; the next save unlinks pictures
 the note no longer names. On New note, the first picture saves the note first (`POST /notes` asking
