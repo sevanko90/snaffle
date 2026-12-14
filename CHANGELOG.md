@@ -2,6 +2,29 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.7.3 (14 December 2026)
+Tag `server-v0.7.3`.
+
+Changes you haven't saved are kept as a draft, so opening another note no longer loses them.
+
+### New
+- **Unsaved changes are kept.** Edit a note or a clip's note (or a title), then open another item in the reading pane, or leave the page: your changes are kept in this browser. Go back to the item and it opens in editing with them back in, and a line says so. **Discard** goes back to the saved version. **Save** or **Cancel** ends the draft.
+- **Draft badge.** Items in the library with unsaved changes show a small **Draft** badge, so changes you left behind are easy to find.
+- **Saved somewhere else meanwhile?** If the item was saved in another tab, on another computer or from the extension after you started your draft, the line warns you instead. **Saved / Mine** flips between the two versions so you can compare them. Then choose **Keep mine** (save over theirs when you're ready), **Save mine as a new note** (keeps both), or **Discard mine**.
+
+Drafts stay in the browser you typed them in, and are dropped after 30 days.
+
+### Database
+No changes.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.7.3` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.7.2...server-v0.7.3
+
 ## Server 0.7.2 (13 December 2026)
 Tag `server-v0.7.2`.
 
