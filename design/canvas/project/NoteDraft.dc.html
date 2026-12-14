@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaffle website: unsaved changes kept as a draft</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
+</style>
+</helmet>
+<div style="width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · unsaved changes</p>
+<p style="margin:0;font-size:15px;color:#5c6066;max-width:980px">Changes to a clip or note that aren't saved are kept in this browser as you type (title and note). Open another item, close the tab, come back later: the item opens in editing with them back in, and a line above the note says so. Save or Cancel ends the draft. Folders save themselves, so they're never part of one.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start">
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">1. Coming back to a note with a draft</p>
+<div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #e3dfd6;border-radius:12px;background:#f7f5f0">
+<p style="margin:0;font-size:22px;font-weight:650;line-height:1.25">Kitchen tap</p>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 12px;border-radius:6px;background:#efe4f0;color:#532b56;font-size:14px;line-height:1.45">
+<span>Your unsaved changes are back.</span>
+<span style="flex:1"></span>
+<button type="button" style="height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#532b56;font:600 14px system-ui,sans-serif;cursor:pointer">Discard</button>
+</div>
+<section style="border:1px solid #e3dfd6;border-radius:12px;overflow:hidden;background:#ffffff">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#efece4;border-bottom:1px solid #e3dfd6;font-size:14px"><span style="font-size:15px;font-weight:650">Note</span><span style="flex:1"></span><span style="display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#e3dfd6"><span style="height:26px;padding:0 12px;border-radius:999px;background:#ffffff;display:inline-flex;align-items:center;font-size:13px;font-weight:500">Formatted</span><span style="height:26px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;font-size:13px;color:#5c6066">Markdown</span></span></div>
+<div style="margin:14px;border-radius:6px;border:1px solid {{accent}};box-shadow:0 0 0 1px {{accent}};padding:12px 14px 12px 44px;font-size:16px;line-height:1.45;min-height:150px">
+<p style="margin:0 0 0.6em">Fits the <strong>small sink</strong>. Check:</p>
+<ul style="margin:0 0 0.6em;padding-left:1.5em"><li>tap hole is 35 mm</li><li>brushed steel only</li><li>ask about the long spout version|</li></ul>
+</div>
+</section>
+<div style="display:flex;justify-content:flex-end;gap:10px">
+<button type="button" style="height:40px;padding:0 14px;border:0;border-radius:6px;background:transparent;color:#5c6066;font:500 15px system-ui,sans-serif">Cancel</button>
+<button type="button" style="height:40px;padding:0 16px;border:0;border-radius:6px;background:{{accent}};color:#ffffff;font:600 15px system-ui,sans-serif">Save</button>
+</div>
+</div>
+<p style="margin:0;font-size:13px;color:#5c6066">An info line (.status.info). Save and Cancel show, as after any change. Discard drops the draft and shows the note as saved. A clip's note works the same.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">2. The note was saved somewhere else since (showing Mine)</p>
+<div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #e3dfd6;border-radius:12px;background:#f7f5f0">
+<p style="margin:0;font-size:22px;font-weight:650;line-height:1.25">Kitchen tap</p>
+<div style="display:flex;flex-direction:column;gap:10px;padding:10px 12px;border-radius:6px;background:#fbf1d9;color:#6b4a07;font-size:14px;line-height:1.45">
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px">
+<span>This note was saved somewhere else after your draft.</span>
+<span style="flex:1"></span>
+<span role="group" aria-label="Show" style="display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#efe3c4"><button type="button" style="height:26px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#6b4a07;font:500 13px system-ui,sans-serif">Saved</button><button type="button" aria-pressed="true" style="height:26px;padding:0 12px;border:0;border-radius:999px;background:#ffffff;color:#1f2328;font:600 13px system-ui,sans-serif;box-shadow:0 1px 2px rgb(0 0 0 / 0.08)">Mine</button></span>
+</div>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px">
+<button type="button" style="height:30px;padding:0 10px;border:1px solid #d9d4c8;border-radius:6px;background:#ffffff;color:#1f2328;font:500 14px system-ui,sans-serif">Keep mine</button>
+<button type="button" style="height:30px;padding:0 10px;border:1px solid #d9d4c8;border-radius:6px;background:#ffffff;color:#1f2328;font:500 14px system-ui,sans-serif">Save mine as a new note</button>
+<span style="flex:1"></span>
+<button type="button" style="height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#b3261e;font:500 14px system-ui,sans-serif">Discard mine</button>
+</div>
+</div>
+<section style="border:1px solid #e3dfd6;border-radius:12px;overflow:hidden;background:#ffffff">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#efece4;border-bottom:1px solid #e3dfd6;font-size:14px"><span style="font-size:15px;font-weight:650">Note</span></div>
+<div style="margin:14px;border-radius:6px;border:1px solid #d9d4c8;padding:12px 14px 12px 44px;font-size:16px;line-height:1.45;min-height:150px">
+<p style="margin:0 0 0.6em">Fits the <strong>small sink</strong>. Check:</p>
+<ul style="margin:0 0 0.6em;padding-left:1.5em"><li>tap hole is 35 mm</li><li>brushed steel only</li><li>ask about the long spout version</li></ul>
+</div>
+</section>
+</div>
+<p style="margin:0;font-size:13px;color:#5c6066">A warning line (.status.warn). Saved / Mine flips the title and note between the two, in place: no diff view. Keep mine closes the line and leaves your draft to save over theirs. Save mine as a new note keeps both (title gets " (my draft)", same folders) and opens the new one. Discard mine asks first: it can't be undone.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">3. The same, showing Saved</p>
+<div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #e3dfd6;border-radius:12px;background:#f7f5f0">
+<p style="margin:0;font-size:22px;font-weight:650;line-height:1.25">Kitchen tap (ordered)</p>
+<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 12px;border-radius:6px;background:#fbf1d9;color:#6b4a07;font-size:14px;line-height:1.45">
+<span>This note was saved somewhere else after your draft.</span>
+<span style="flex:1"></span>
+<span role="group" aria-label="Show" style="display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#efe3c4"><button type="button" aria-pressed="true" style="height:26px;padding:0 12px;border:0;border-radius:999px;background:#ffffff;color:#1f2328;font:600 13px system-ui,sans-serif;box-shadow:0 1px 2px rgb(0 0 0 / 0.08)">Saved</button><button type="button" style="height:26px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#6b4a07;font:500 13px system-ui,sans-serif">Mine</button></span>
+</div>
+<section style="border:1px solid #e3dfd6;border-radius:12px;overflow:hidden;background:#ffffff">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;background:#efece4;border-bottom:1px solid #e3dfd6;font-size:14px"><span style="font-size:15px;font-weight:650">Note</span></div>
+<div style="margin:14px;padding:9px 11px;font-size:16px;line-height:1.45;min-height:120px">
+<p style="margin:0 0 0.6em">Fits the <strong>small sink</strong>. Ordered from homestore, arrives Friday.</p>
+<ul style="margin:0;padding-left:1.5em"><li>tap hole is 35 mm</li><li>brushed steel only</li></ul>
+</div>
+</section>
+</div>
+<p style="margin:0;font-size:13px;color:#5c6066">Saved shows the note as read (the reading view), title too, nothing to type in. The line's buttons and Save stay hidden until you go back to Mine, so nothing gets saved half and half.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">4. In the list: which items have a draft</p>
+<div style="display:flex;flex-direction:column;border:1px solid #e3dfd6;border-radius:12px;background:#ffffff;overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e3dfd6;background:#efe4f0">
+<span style="font-size:15px;font-weight:600">Kitchen tap</span>
+<span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#fbf1d9;color:#6b4a07;font-size:12px;font-weight:600">Draft</span>
+<span style="flex:1"></span>
+<span style="font-size:13px;color:#5c6066">Note · 12 Dec</span>
+</div>
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e3dfd6">
+<span style="font-size:15px;font-weight:600">How to bleed a radiator</span>
+<span style="flex:1"></span>
+<span style="font-size:13px;color:#5c6066">bbc.co.uk · 10 Dec</span>
+</div>
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px">
+<span style="font-size:15px;font-weight:600">Shed paint colours</span>
+<span style="display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:#fbf1d9;color:#6b4a07;font-size:12px;font-weight:600">Draft</span>
+<span style="flex:1"></span>
+<span style="font-size:13px;color:#5c6066">Note · 8 Dec</span>
+</div>
+</div>
+<p style="margin:0;font-size:13px;color:#5c6066">A small Draft badge (.badge, warning colours) after the title, so changes left behind are easy to find again. This browser only: drafts aren't sent to the server, so another computer won't show them. Drafts are dropped after 30 days.</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1320}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6b3a6e' };
+}
+}
+</script>
+</body>
+</html>

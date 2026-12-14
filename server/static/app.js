@@ -980,6 +980,271 @@ if (pane) {
   });
 }
 
+// Unsaved changes to a clip or note (title and note) are kept in this browser as a draft, so
+// opening another item in the reading pane, or leaving the page, doesn't lose them. Coming back
+// puts them back, in editing, with a line saying so. If the item was saved elsewhere since the
+// draft began, the line warns instead and offers Saved / Mine (flip between the two), Keep mine,
+// Save mine as a new note, and Discard mine. Save or Cancel ends the draft; list rows with one get
+// a Draft badge. Drafts older than 30 days are dropped.
+{
+  const PREFIX = 'snaffle:draft:';
+  const MAX_AGE = 30 * 24 * 3600 * 1000;
+  const store = {
+    get(id) {
+      try {
+        return JSON.parse(localStorage.getItem(PREFIX + id));
+      } catch {
+        return null;
+      }
+    },
+    set(id, draft) {
+      try {
+        localStorage.setItem(PREFIX + id, JSON.stringify(draft));
+      } catch {
+        /* storage full or off: nothing kept */
+      }
+    },
+    drop(id) {
+      try {
+        localStorage.removeItem(PREFIX + id);
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+  // As the server keeps them: the title on one line, the note with plain line ends.
+  const cleanTitle = (s) => s.replace(/\s+/g, ' ').trim();
+  const cleanNote = (s) => s.replace(/\r\n?/g, '\n');
+  const same = (a, b) => cleanTitle(a.title) === cleanTitle(b.title) && cleanNote(a.note) === cleanNote(b.note);
+  /** A short fingerprint of the saved title and note: a draft remembers the one it began from. */
+  function fingerprint({ title, note }) {
+    const s = `${cleanTitle(title)}\u0000${cleanNote(note)}`;
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  /** The parts of an item's form; null outside a clip or note page (New note has no draft). */
+  function partsOf(el) {
+    const form = el?.closest?.('form.clip-head-form');
+    const id = form?.closest('article.item-page[data-item]')?.dataset.item;
+    const title = form?.querySelector('textarea[name=title]');
+    const note = form?.querySelector('textarea[name=note]');
+    if (!id || !title || !note) return null;
+    return { form, id, title, note, field: note.closest('.note-field') };
+  }
+  const saved = (p) => ({ title: p.title.defaultValue, note: p.note.defaultValue });
+
+  function markRows() {
+    for (const row of document.querySelectorAll('#results .item')) {
+      const has = !!store.get(row.id.slice(5));
+      const badge = row.querySelector('.draft-badge');
+      if (has && !badge) {
+        const b = Object.assign(document.createElement('span'), { className: 'badge warn-badge item-kind draft-badge', textContent: 'Draft' });
+        b.title = 'Unsaved changes in this browser';
+        row.querySelector('.item-site')?.append(b);
+      } else if (!has && badge) badge.remove();
+    }
+  }
+
+  // Saving: shortly after typing stops, and at once before the pane or page changes.
+  const timers = new Map();
+  function keep(p) {
+    clearTimeout(timers.get(p.form));
+    timers.delete(p.form);
+    if (p.form.dataset.draft === 'off' || p.form.classList.contains('draft-saved-view')) return;
+    // The formatted editor tells the textarea of a change a moment later: ask it now.
+    const editor = p.field?.snaffleEditor;
+    if (editor && p.field.dataset.mode === 'formatted') {
+      const markdown = editor.getMarkdown();
+      if (markdown !== p.field.snaffleStartMarkdown) p.note.value = markdown;
+    }
+    const now = { title: p.title.value, note: p.note.value };
+    if (same(now, saved(p))) store.drop(p.id);
+    else {
+      const old = store.get(p.id);
+      store.set(p.id, { ...now, base: old?.base ?? fingerprint(saved(p)), at: Date.now() });
+    }
+    markRows();
+  }
+  function flush() {
+    for (const form of document.querySelectorAll('form.clip-head-form.dirty[data-draft=on]')) {
+      const p = partsOf(form);
+      if (p) keep(p);
+    }
+  }
+  document.addEventListener('input', (event) => {
+    if (event.target.closest?.('.folder-picker')) return;
+    const p = partsOf(event.target);
+    if (!p || (event.target !== p.title && event.target !== p.note)) return;
+    clearTimeout(timers.get(p.form));
+    timers.set(p.form, setTimeout(() => keep(p), 400));
+  });
+  document.addEventListener('htmx:beforeRequest', flush);
+  addEventListener('pagehide', flush);
+
+  /** Ends the draft: Cancel, Discard. */
+  function end(p) {
+    clearTimeout(timers.get(p.form));
+    timers.delete(p.form);
+    p.form.dataset.draft = 'off';
+    store.drop(p.id);
+    markRows();
+  }
+  /** Shows the item as saved: through its Cancel link, so the pane stays the pane. */
+  const reopen = (p) => p.form.querySelector('.save-row a.button')?.click();
+
+  function button(label, action, className = 'small') {
+    return Object.assign(document.createElement('button'), { type: 'button', className, textContent: label, value: action });
+  }
+  function line(conflict) {
+    const box = document.createElement('div');
+    box.className = `status ${conflict ? 'warn' : 'info'} draft-line`;
+    box.setAttribute('role', 'status');
+    const top = document.createElement('div');
+    top.className = 'draft-top';
+    const words = document.createElement('span');
+    words.textContent = conflict ? 'This note was saved somewhere else after your draft.' : 'Your unsaved changes are back.';
+    top.append(words);
+    if (!conflict) {
+      top.append(button('Discard', 'discard', 'link'));
+      box.append(top);
+      return box;
+    }
+    const which = document.createElement('span');
+    which.className = 'view-switch draft-which';
+    which.setAttribute('role', 'group');
+    which.setAttribute('aria-label', 'Show');
+    which.append(button('Saved', 'saved', ''), button('Mine', 'mine', ''));
+    top.append(which);
+    const actions = document.createElement('div');
+    actions.className = 'draft-actions';
+    const spacer = Object.assign(document.createElement('span'), { className: 'spacer' });
+    actions.append(button('Keep mine', 'keep'), button('Save mine as a new note', 'copy'), spacer, button('Discard mine', 'discard', 'small quiet danger'));
+    box.append(top, actions);
+    return box;
+  }
+
+  function restore(root) {
+    for (const form of root.querySelectorAll?.('form.clip-head-form') ?? []) {
+      const p = partsOf(form);
+      if (!p || form.dataset.draft) continue;
+      form.dataset.draft = 'on';
+      const draft = store.get(p.id);
+      if (!draft || Date.now() - draft.at > MAX_AGE || same(draft, saved(p))) {
+        if (draft) store.drop(p.id);
+        continue;
+      }
+      const conflict = draft.base !== fingerprint(saved(p));
+      p.title.value = draft.title;
+      p.note.value = draft.note;
+      p.field?.setAttribute('data-editing', '');
+      form.classList.add('dirty');
+      const box = line(conflict);
+      (p.field?.closest('.clip-card') ?? p.field ?? p.title.closest('.clip-head')).before(box);
+      if (conflict) show(p, 'mine');
+    }
+    markRows();
+  }
+
+  /** Saved / Mine: the saved title and note (as read), or the draft (editing). */
+  function show(p, which) {
+    const box = p.form.querySelector('.draft-line');
+    for (const b of box.querySelectorAll('.draft-which button')) b.setAttribute('aria-pressed', String(b.value === which));
+    const viewing = p.form.classList.contains('draft-saved-view');
+    if (which === 'saved' && !viewing) {
+      p.form.dataset.mineTitle = p.title.value;
+      p.title.value = p.title.defaultValue;
+      p.title.readOnly = true;
+      p.field?.removeAttribute('data-editing');
+      p.form.classList.add('draft-saved-view');
+    } else if (which === 'mine' && viewing) {
+      p.title.value = p.form.dataset.mineTitle ?? p.title.value;
+      p.title.readOnly = false;
+      p.field?.setAttribute('data-editing', '');
+      p.form.classList.remove('draft-saved-view');
+    }
+  }
+
+  async function saveAsNew(p, b) {
+    show(p, 'mine');
+    // The formatted editor keeps the textarea up to date as it changes.
+    const body = new FormData(p.form);
+    body.set('title', `${cleanTitle(p.title.value) || 'Untitled note'} (my draft)`);
+    body.set('note', p.note.value);
+    b.disabled = true;
+    try {
+      const res = await fetch('/notes', { method: 'POST', body, headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error();
+      const { id, url } = await res.json();
+      end(p);
+      if (pane?.contains(p.form)) {
+        reloadList();
+        openInPane(id);
+      } else location.assign(url);
+    } catch {
+      b.disabled = false;
+      b.closest('.draft-line').querySelector('.draft-top span').textContent = "Your draft couldn't be saved as a new note. It's still here: try again.";
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const p = partsOf(event.target);
+    if (!p) return;
+    if (event.target.closest('.save-row a.button')) return end(p);
+    const b = event.target.closest('.draft-line button');
+    if (!b) return;
+    if (b.value === 'saved' || b.value === 'mine') return show(p, b.value);
+    if (b.value === 'keep') {
+      show(p, 'mine');
+      const draft = store.get(p.id);
+      if (draft) store.set(p.id, { ...draft, base: fingerprint(saved(p)) });
+      b.closest('.draft-line').remove();
+      return;
+    }
+    if (b.value === 'copy') return saveAsNew(p, b);
+    if (b.value === 'discard') {
+      if (b.closest('.status.warn') && !confirm("Discard your draft? It can't be recovered.")) return;
+      end(p);
+      reopen(p);
+    }
+  });
+
+  // While Saved shows, Save (Enter, Cmd or Ctrl + Enter) would mix the two: it goes back to Mine
+  // instead. Deleting the item drops its draft.
+  document.addEventListener('submit', (event) => {
+    const p = partsOf(event.target);
+    if (!p) return;
+    if (/\/delete$/.test(event.submitter?.formAction ?? '')) return end(p);
+    if (!p.form.classList.contains('draft-saved-view')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    show(p, 'mine');
+  }, true);
+
+  // Old drafts go; a draft that's back in its form shows; rows show which items have one.
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(PREFIX)) continue;
+      const at = store.get(key.slice(PREFIX.length))?.at;
+      if (!at || Date.now() - at > MAX_AGE) localStorage.removeItem(key);
+    }
+  } catch {
+    /* ignore */
+  }
+  restore(document);
+  document.addEventListener('htmx:load', (event) => restore(event.target));
+  document.addEventListener('htmx:afterSettle', (event) => {
+    if (event.detail.target?.id === 'results') markRows();
+  });
+}
+
 // Notes: the formatted (WYSIWYG) editor, editor.js, loaded the first time a note is edited (or
 // straight away when the note field starts in editing, as on New note). Until it loads, and if it
 // can't, the markdown textarea works as before. The Formatted / Markdown switch shows once loaded.
@@ -997,6 +1262,8 @@ if (pane) {
         const editor = await import(field.dataset.editorSrc);
         await editor.mount(field);
         field.snaffleModule = editor;
+        // What it starts with, so a draft only takes the editor's markdown once it has changed.
+        field.snaffleStartMarkdown = field.snaffleEditor?.getMarkdown();
       })().catch((err) => console.error('The formatted editor could not start', err)));
     }
     if (focus) started.get(field).then(() => field.querySelector('.ProseMirror')?.focus());
