@@ -25,7 +25,9 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* Section links stop below the sticky header; smooth only for those who haven't asked for less motion. */
+html { scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--font); }
 a { color: var(--accent); }
 a:hover { color: var(--accent-strong); }
