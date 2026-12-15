@@ -20,6 +20,12 @@ files can't be mixed between users, and per-user export or re-keying stays possi
 chosen over password-locked per-user keys, which would block admin password resets and future
 sharing; the server key holder can decrypt everything. Losing the key means losing the data.
 
+What it guards against is lost or leaked disks, snapshots and backups, not the operator.
+Whoever runs the server can read any user's data: with the key and the data folder, or by
+resetting a password and signing in as them. The owner chose this (2026-12): a server that can
+be examined when necessary is better here than one locked even to its operator. The admin pages
+themselves show accounts and space used, never content. PRIVACY.md says the same to users.
+
 - **First start without a key**: the server creates one in memory and shows it on the setup page
   (after the setup code). The owner adds it to the host's settings. Until then a restart
   can't read the data, so the server starts locked (see [operations.md](operations.md)).

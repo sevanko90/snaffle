@@ -40,7 +40,8 @@ updated to match. How to install and run it is in [README.md](../README.md); how
 7. **Share by link**: a folder ("For the plumber") or one clip or note, read-only, to someone
    without an account. The owner sees every link and when it was last opened, and can stop it.
 8. **Host friends** (admin): invite people by link, watch space used per person, reset
-   passwords, disable or delete accounts, back up the server. The admin can't see their clips.
+   passwords, disable or delete accounts, back up the server. The admin pages show no one's clips,
+   but the server key opens everything ([security.md](architecture/security.md#encryption-at-rest)).
 
 ## Overview
 

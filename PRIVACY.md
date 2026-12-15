@@ -66,9 +66,13 @@ is responsible for it and for the people they invite. What the software itself d
 - **Your clips, notes and files** are stored on that server, encrypted at rest, in a database of
   your own. They're used only to show them to you, search them, and share what you choose to
   share by link.
-- **The admin** can see accounts (usernames, when each was last seen), how much space each uses,
-  and the server log. The software gives the admin no way to read your clips or notes, though
-  anyone in control of a running server could, as the server must decrypt them to show them.
+- **The admin pages** show accounts (usernames, when each was last seen), how much space each
+  uses, and the server log, not your clips or notes.
+- **Whoever runs the server can read what's on it.** They hold the encryption key and the data,
+  so they can decrypt everything stored there, for example by resetting your password and
+  signing in as you, or with the key and a copy of the data. Encryption at rest protects your
+  clips if a disk or a backup is lost or stolen, not from the server's operator. Use a server run
+  by someone you trust.
 - **Shared links**: a folder or item you share by link can be read by anyone who has the link,
   until you stop it or it expires.
 - **Cookies**: the website sets one cookie, to keep you signed in (and, while the server is being
