@@ -5,6 +5,8 @@ search everything from a website. One server can host a small group (friends, fa
 first account is the admin, who invites the others. Everyone's clips are private to them. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
 
+Website: https://sevanko90.github.io/snaffle/ (from `site/`). Privacy policy: [PRIVACY.md](PRIVACY.md).
+
 ## Quick start
 
 Needs Docker. Runs on your machine at http://localhost:8787; see [Deploying](#deploying) for a

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snaffle: your own web clipper</title>
+<meta name="description" content="Clip whole web pages, with a note, to a server you run. File them in folders and search everything. Open source and self-hosted.">
+<meta property="og:title" content="Snaffle: your own web clipper">
+<meta property="og:description" content="Clip whole web pages, with a note, to a server you run. File them in folders and search everything.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>
+  // The theme chosen with the header's switch (light or dark), applied before the page draws.
+  try { const t = localStorage.getItem('snaffle-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>
+      Snaffle
+    </a>
+    <nav aria-label="Site">
+      <a href="#features">Features</a>
+      <a href="#self-host">Self-host</a>
+      <a href="#privacy">Privacy</a>
+      <a class="button" href="https://github.com/sevanko90/snaffle">GitHub</a>
+      <button type="button" class="theme-switch" id="theme-switch" aria-label="Theme: system">
+        <svg data-for="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <svg data-for="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg data-for="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div class="hero-text">
+      <h1>Save web pages to a server of your own.</h1>
+      <p class="lead">Snaffle clips whole web pages from your browser, with a note, into folders on a server you run. Search everything you've saved, read it beside the list, and share a folder by link when someone else needs it.</p>
+      <div class="actions">
+        <a class="button primary" href="#self-host">Set it up</a>
+        <a class="button" href="https://github.com/sevanko90/snaffle/releases/latest">Latest release</a>
+      </div>
+      <p class="small">Free and open source (MIT). Chrome, Edge, Firefox and Safari.</p>
+    </div>
+
+    <figure class="mock" aria-label="Snaffle's library: folders on the left, clips in the middle, one open on the right">
+      <div class="mock-bar"><span></span><span></span><span></span></div>
+      <div class="mock-body">
+        <div class="mock-side" aria-hidden="true">
+          <p class="mock-side-item on"><span class="tile t-grey">∗</span>Everything <em>48</em></p>
+          <p class="mock-side-item"><span class="tile t-teal">⌂</span>Kitchen <em>14</em></p>
+          <p class="mock-side-item"><span class="tile t-amber">✈</span>Road trip <em>9</em></p>
+          <p class="mock-side-item"><span class="tile t-green">✿</span>Garden <em>11</em></p>
+          <p class="mock-side-item"><span class="tile t-pink">♥</span>Recipes <em>14</em></p>
+        </div>
+        <div class="mock-list" aria-hidden="true">
+          <div class="mock-search">Search your clips</div>
+          <div class="mock-row on"><b>Undermount sink, 60 cm, brushed steel</b><span>example-kitchens.com · Kitchen</span><i class="ph ph-a"></i></div>
+          <div class="mock-row"><b>Choosing a worktop: oak or quartz?</b><span>homeguide.example · Kitchen</span><i class="ph ph-b"></i></div>
+          <div class="mock-row"><b>Coast road: ten stops worth the detour</b><span>travel.example · Road trip</span><i class="ph ph-c"></i></div>
+          <div class="mock-row"><b>Pruning roses in late winter</b><span>gardening.example · Garden</span><i class="ph ph-d"></i></div>
+        </div>
+        <div class="mock-pane" aria-hidden="true">
+          <b>Undermount sink, 60 cm, brushed steel</b>
+          <span class="mock-note">Fits the small base unit. Ask about the long-spout tap.</span>
+          <div class="mock-page"><i class="ph ph-a big"></i><span></span><span></span><span class="short"></span></div>
+        </div>
+      </div>
+      <figcaption class="small">Example content. Snaffle's library, with the reading pane open.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="features" class="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <div class="grid">
+      <article>
+        <h3>Whole pages, kept as they looked</h3>
+        <p>A clip is a full copy of the page, with its pictures, fonts and styles stored alongside it, so it still reads the same after the original changes or disappears. PDFs open in a tab are saved as the PDF.</p>
+      </article>
+      <article>
+        <h3>A note with every clip</h3>
+        <p>Say why you saved it while you clip. Write notes of your own on the website too, with pictures, tables and PDFs.</p>
+      </article>
+      <article>
+        <h3>Folders that fit how you work</h3>
+        <p>"Kitchen", "Road trip", "Tax 2026". A clip can be in several folders, or none. The extension suggests the folders you use for that site.</p>
+      </article>
+      <article>
+        <h3>Search everything</h3>
+        <p>Titles, notes, page text, addresses and the words in PDFs, with matches highlighted. Read results beside the list, one after another.</p>
+      </article>
+      <article>
+        <h3>Share by link</h3>
+        <p>Send a folder or a single clip to someone without an account: "For the plumber". They get a read-only copy; you see when it was opened and can stop it any time.</p>
+      </article>
+      <article>
+        <h3>For a few people, not just you</h3>
+        <p>The first account is the admin, who invites family or friends by link. Each person's clips are private to them, and the admin can't read them.</p>
+      </article>
+      <article>
+        <h3>Bring your notes with you</h3>
+        <p>Import Evernote export files (.enex): notes become notes, web clips become clips, with their pictures, dates and tags.</p>
+      </article>
+      <article>
+        <h3>Find what takes space</h3>
+        <p>Storage lists clips by the space deleting them would free, or oldest first, so clearing out is quick.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="self-host" class="self-host">
+  <div class="wrap two">
+    <div>
+      <h2>One container, one folder</h2>
+      <p>Snaffle is a single Docker container with its data in one folder. No separate database to run: each person's clips live in their own encrypted SQLite file. Run it on a home server, a NAS or a small cloud host, and move between them with a backup and restore.</p>
+      <ul class="ticks">
+        <li>Encrypted at rest with one key you keep</li>
+        <li>Sign in with a password or a passkey</li>
+        <li>Backups from the admin page, restorable on a fresh server</li>
+        <li>Updates with <code>docker compose pull</code></li>
+      </ul>
+      <p><a href="https://github.com/sevanko90/snaffle#quick-start">Full instructions in the README</a>, including deploying with your own domain and HTTPS.</p>
+    </div>
+    <div class="code card">
+      <p class="code-title">Try it on your computer</p>
+<pre><code>mkdir snaffle &amp;&amp; cd snaffle
+curl -O https://raw.githubusercontent.com/sevanko90/snaffle/main/deploy/compose.yaml
+curl -o .env https://raw.githubusercontent.com/sevanko90/snaffle/main/deploy/.env.example
+docker compose up -d
+docker compose logs app   # the one-time setup code</code></pre>
+      <p class="small">Then open http://localhost:8787, enter the code, create your account and save the encryption key it shows you.</p>
+    </div>
+  </div>
+</section>
+
+<section class="browsers">
+  <div class="wrap two">
+    <div>
+      <h2>The browser extension</h2>
+      <p>Click the Snaffle button (or Alt+Shift+S) on any page: check the title, add a note, pick folders, Clip. It tells you if you've clipped the page before, and suggests the folders you use for that site. Several servers? Choose where each clip goes.</p>
+      <p>Chrome, Edge and Firefox builds, and a signed Safari app for the Mac, are on the <a href="https://github.com/sevanko90/snaffle/releases/latest">latest release</a>. Listings in the browsers' extension stores are on the way.</p>
+    </div>
+
+    <figure class="mock browser-mock" aria-label="The Snaffle extension open over a web page: title, note, folders and the Clip page button">
+      <div class="mock-bar">
+        <span></span><span></span><span></span>
+        <i class="mock-url">gardening.example/pruning-roses</i>
+        <i class="mock-btn" aria-hidden="true"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span></i>
+      </div>
+      <div class="browser-body" aria-hidden="true">
+        <div class="fake-page">
+          <span class="fp-title"></span><i class="ph ph-d fp-pic"></i>
+          <span></span><span></span><span class="short"></span><span></span><span class="short"></span>
+        </div>
+        <div class="popup">
+          <p class="popup-head"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</p>
+          <p class="popup-already">Clipped on 2 Mar, in <b><span class="tile t-green">✿</span>Garden</b><u>Open</u></p>
+          <p class="popup-url">gardening.example</p>
+          <p class="popup-field popup-title">Pruning roses in late winter</p>
+          <p class="popup-field popup-note">The north bed ones. Cut to an outward bud, mid-February.</p>
+          <p class="popup-field popup-folders"><span class="chip"><span class="tile t-green">✿</span>Garden ×</span><span class="popup-ph">Add a folder</span></p>
+          <p class="popup-suggest">Suggested: <span class="chip"><span class="tile t-amber">✈</span>Road trip</span></p>
+          <p class="popup-clip"><span>Clip page</span><span>⌄</span></p>
+        </div>
+      </div>
+      <figcaption class="small">Example content. The popup, clipping a page clipped once before.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="privacy" class="privacy">
+  <div class="wrap">
+    <h2>Your clips stay yours</h2>
+    <p>The extension reads a page only when you clip it, and sends it only to the server you signed in to. Nothing goes to the Snaffle project. No analytics, no tracking, no ads. Saved pages are shown from your server's copy, so reading one tells no one.</p>
+    <p><a href="https://github.com/sevanko90/snaffle/blob/main/PRIVACY.md">Read the privacy policy</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>Snaffle is open source under the MIT licence.</span>
+    <span><a href="https://github.com/sevanko90/snaffle">Source</a> · <a href="https://github.com/sevanko90/snaffle/issues">Issues</a> · <a href="https://github.com/sevanko90/snaffle/blob/main/CHANGELOG.md">Changes</a></span>
+  </div>
+</footer>
+
+<script>
+  // Theme switch: system, then light, then dark. Light and dark are remembered in this browser.
+  const themes = ['system', 'light', 'dark'];
+  const button = document.getElementById('theme-switch');
+  const label = () => { const t = document.documentElement.dataset.theme || 'system'; button.setAttribute('aria-label', `Theme: ${t}`); button.title = `Theme: ${t} (click to change)`; };
+  label();
+  button.addEventListener('click', () => {
+    const next = themes[(themes.indexOf(document.documentElement.dataset.theme || 'system') + 1) % themes.length];
+    if (next === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = next;
+    try { if (next === 'system') localStorage.removeItem('snaffle-theme'); else localStorage.setItem('snaffle-theme', next); } catch {}
+    label();
+  });
+</script>
+</body>
+</html>
