@@ -91,7 +91,7 @@ page lets them:
 
 - **Invite** people: each link works once and expires after 7 days.
 - **See space used**: per user (database, saved pages, images and fonts) and the disk's free
-  space. Sizes come from the files on disk; the admin can't see anyone's clips.
+  space. Sizes come from the files on disk; the page shows no one's clips.
 - **Manage accounts**: make a password reset link, disable an account (signs it out everywhere,
   including extensions), or delete it with all its data.
 - **Back up** the whole server.
