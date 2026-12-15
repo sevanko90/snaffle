@@ -2,6 +2,31 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.7.4 (15 December 2026)
+Tag `server-v0.7.4`.
+
+See what takes space, and clear out what you no longer need.
+
+### New
+- **Storage.** A new page that lists your clips and notes by how much space deleting each would give back, so large ones are easy to find. **Oldest first** lists them by the date you saved them instead, for clearing out what's no longer relevant. The total at the top is what your library uses on the server.
+- **What deleting really frees.** Pictures, fonts and styles from the same site are stored once and shared between clips, so deleting a clip gives back only what no other clip uses. **Frees** shows that; **Size** shows everything the clip uses, shared or not.
+- **Delete several at once.** Tick clips and the bar says what deleting them together frees, and so does the confirm. Afterwards Storage says how much was freed.
+- **Tools menu.** Settings and Admin move into a **Tools** menu in the top bar, with Storage, to leave more room.
+
+### Database
+No changes.
+
+### Extension
+No update needed.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.7.4` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.7.3...server-v0.7.4
+
 ## Server 0.7.3 (14 December 2026)
 Tag `server-v0.7.3`.
 
