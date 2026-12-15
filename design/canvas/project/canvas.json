@@ -156,6 +156,13 @@
       "w": 1280,
       "x": 1360,
       "y": 11360
+    },
+    "Storage.dc.html": {
+      "h": 2060,
+      "title": "Website: Tools menu and Storage (built)",
+      "w": 1280,
+      "x": 1360,
+      "y": 14520
     }
   },
   "createdOnFiles": {
@@ -187,7 +194,8 @@
     "NoteDraft.dc.html",
     "NoteWysiwyg.dc.html",
     "NotePdf.dc.html",
-    "EvernoteImport.dc.html"
+    "EvernoteImport.dc.html",
+    "Storage.dc.html"
   ],
   "pages": [
     {

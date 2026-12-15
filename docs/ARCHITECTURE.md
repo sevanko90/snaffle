@@ -36,6 +36,7 @@ updated to match. How to install and run it is in [README.md](../README.md); how
    notes; a clip can be in several. General clips of interest stay in "No folder".
 6. **Organise**: select clips and notes to add them to a folder, take them out of one or delete
    them; edit titles and notes; create folders, and rename, restyle or delete one from its heading.
+   Storage lists clips by the space deleting them frees, or oldest first, to clear out.
 7. **Share by link**: a folder ("For the plumber") or one clip or note, read-only, to someone
    without an account. The owner sees every link and when it was last opened, and can stop it.
 8. **Host friends** (admin): invite people by link, watch space used per person, reset

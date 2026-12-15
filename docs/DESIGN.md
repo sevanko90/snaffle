@@ -84,3 +84,4 @@ the design never shows something the app no longer has.
 | `NoteDraft.dc.html` | Website: unsaved changes kept as a draft (built): the line when they come back, the note saved elsewhere since (Saved / Mine, Keep mine, Save mine as a new note, Discard mine), the Draft badge on list rows |
 | `NotePdf.dc.html` | Website: PDFs in a note, and a clipped PDF tab (built): chips in the text, PDF panel with a switch, Open and Download, dropping one while editing, phone and iPad, a clipped PDF tab |
 | `EvernoteImport.dc.html` | Website: import from Evernote (built): New note split button and its menu, import page (files, where to put them, tags as a line in each note), while importing, done with notes to look at |
+| `Storage.dc.html` | Website: the top bar's Tools menu (Storage, Settings, Admin) and Storage (built): items by what deleting them frees, or oldest first; selection bar with what the ticked items free; delete confirm; phone |

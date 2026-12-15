@@ -612,6 +612,7 @@ function updateSelection() {
   bar.querySelector('.selection-count').textContent = `${n} selected`;
   bar.querySelector('.bar-delete').dataset.confirm =
     `Delete ${n === 1 ? 'this clip or note' : `these ${n} clips and notes`}? This can't be undone.`;
+  if (bar.hasAttribute('data-frees')) showFrees(bar, boxes.filter((b) => b.checked).map((b) => b.value));
   // "Remove from folder" lists only the folders the ticked items are in, with how many of them.
   const counts = new Map();
   for (const b of boxes) {
@@ -632,6 +633,25 @@ function updateSelection() {
   if (all) {
     all.checked = n > 0 && n === boxes.length;
     all.indeterminate = n > 0 && n < boxes.length;
+  }
+}
+// Storage: the bar says what deleting the ticked items frees together. Asked of the server, as
+// items can share files with each other; only the latest answer counts.
+let freesAsked = 0;
+async function showFrees(bar, ids) {
+  const out = bar.querySelector('.selection-frees');
+  const asked = ++freesAsked;
+  if (!ids.length) return void (out.textContent = '');
+  try {
+    const res = await fetch(`/storage/frees?${ids.map((id) => `ids=${encodeURIComponent(id)}`).join('&')}`);
+    const { label } = await res.json();
+    if (asked !== freesAsked) return;
+    out.textContent = `· frees ${label}`;
+    const n = ids.length;
+    bar.querySelector('.bar-delete').dataset.confirm =
+      `Delete ${n === 1 ? 'this clip or note' : `these ${n} clips and notes`}? This frees ${label}. It can't be undone.`;
+  } catch {
+    if (asked === freesAsked) out.textContent = '';
   }
 }
 document.addEventListener('change', (event) => {

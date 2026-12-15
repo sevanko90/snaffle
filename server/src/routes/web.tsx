@@ -42,6 +42,9 @@ import { keySource, printLinkToken, printLinkValid } from '../crypto.ts';
 import { config } from '../config.ts';
 import { ClipDetails, ClipView, FolderDialog, PaneEmpty, ListCount, FoldersNav, PrintToolbar, HomePage, ImportPage, ItemPage, NewNotePage, PrintPage, Results, SettingsPage } from '../views/pages.tsx';
 import { STATIC } from '../static.ts';
+import { StoragePage, sizeLabel } from '../views/storage.tsx';
+import { storageFreedBy, storageRows, type StorageSort } from '../store/storage.ts';
+import { userUsage } from '../usage.ts';
 import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
@@ -136,7 +139,17 @@ webRoutes.post('/items/bulk', async (c) => {
   const raw = body.ids;
   const ids = (Array.isArray(raw) ? raw : [raw]).map((v) => (typeof v === 'string' ? parseId(v) : null)).filter((n): n is number => !!n);
   const action = typeof body.action === 'string' ? body.action : '';
-  if (ids.length && action === 'delete') deleteItems(ids);
+  let back = safeNext(typeof body.back === 'string' ? body.back : '/');
+  if (ids.length && action === 'delete') {
+    // Storage says what deleting gave back; work it out before the files go.
+    const url = new URL(back, 'http://x');
+    if (url.pathname === '/storage') {
+      url.searchParams.set('deleted', String(ids.length));
+      url.searchParams.set('freed', String(storageFreedBy(ids)));
+      back = url.pathname + url.search;
+    }
+    deleteItems(ids);
+  }
   else if (ids.length && action === 'add') {
     const name = typeof body.new_folder === 'string' ? body.new_folder.trim().slice(0, 120) : '';
     const folder = body.add_folder === 'new' ? (name ? createFolder(name).id : null) : parseFolderId(body.add_folder);
@@ -145,7 +158,48 @@ webRoutes.post('/items/bulk', async (c) => {
     const folder = parseFolderId(body.remove_folder);
     if (folder) removeFromFolder(ids, folder);
   }
-  return c.redirect(safeNext(typeof body.back === 'string' ? body.back : '/'));
+  return c.redirect(back);
+});
+
+// --- storage ---------------------------------------------------------------------------------
+
+const STORAGE_PAGE_SIZE = 25;
+
+/** Storage: every clip and note by what deleting it frees (or oldest first), with the total. */
+webRoutes.get('/storage', (c) => {
+  const sort: StorageSort = c.req.query('sort') === 'oldest' ? 'oldest' : 'largest';
+  const rows = storageRows(sort);
+  const lastPage = Math.max(1, Math.ceil(rows.length / STORAGE_PAGE_SIZE));
+  const page = Math.min(lastPage, Math.max(1, Math.floor(Number(c.req.query('page'))) || 1));
+  const href = (s: StorageSort, p: number) => {
+    const q = new URLSearchParams();
+    if (s === 'oldest') q.set('sort', s);
+    if (p > 1) q.set('page', String(p));
+    return q.size ? `/storage?${q}` : '/storage';
+  };
+  const deleted = parseId(c.req.query('deleted'));
+  const freed = Math.max(0, Math.floor(Number(c.req.query('freed'))) || 0);
+  const message = deleted ? `Deleted ${deleted === 1 ? '1 item' : `${deleted} items`}, ${sizeLabel(freed)} freed.` : undefined;
+  return c.html(
+    <StoragePage
+      user={c.var.user}
+      rows={rows.slice((page - 1) * STORAGE_PAGE_SIZE, page * STORAGE_PAGE_SIZE)}
+      total={userUsage(current().userId).total}
+      count={rows.length}
+      sort={sort}
+      page={page}
+      pageSize={STORAGE_PAGE_SIZE}
+      href={href}
+      message={message}
+    />,
+  );
+});
+
+/** What deleting the ticked items would free together (the selection bar on Storage). */
+webRoutes.get('/storage/frees', (c) => {
+  const ids = c.req.queries('ids')?.map(parseId).filter((n): n is number => !!n).slice(0, 1000) ?? [];
+  const bytes = storageFreedBy(ids);
+  return c.json({ bytes, label: sizeLabel(bytes) });
 });
 
 // --- items -----------------------------------------------------------------------------------
