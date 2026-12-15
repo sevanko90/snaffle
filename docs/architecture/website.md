@@ -28,6 +28,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `POST /shares`, `/shares/:id/revoke` | make a link (or return the live one); stop one (`back`: where to return) |
 | `/s/:token` | the share page, for anyone with the link (`?item=ID` opens one in the pane; `&view=text`, `&pdf=`). See below |
 | `/s/:token/items/:id/page`, `…/asset/:id`, `…/icon`, `…/hero` | a shared item's saved page and files (see [security.md](security.md#share-links)) |
+| `/storage` | Storage: every clip and note by the space deleting it frees (`?sort=oldest`: oldest first; `&page=N`), with the total; tick and delete (see below) |
+| `/storage/frees?ids=…` | JSON: what deleting those items together frees (the selection bar on Storage) |
 | `/settings` | change password, passkeys, extension tokens |
 | `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
 | `/invite/:token` | create an account from an invite |
@@ -39,7 +41,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 - **Top bar**: as wide as the library (and the window, on every page: the same layout everywhere,
   so it doesn't move between pages). The logo sits over the sidebar (as wide as it), then the
   library's bar: what's shown (a folder's tile, name, count and description, or Everything / No
-  folder), search, and the Reading pane switch; then Settings, Admin, Sign out and New note, which
+  folder), search, and the Reading pane switch; then Shared, **Tools** (a menu: Storage, Settings
+  and, for the admin, Admin; marked current on those pages), Sign out and New note, which
   ends at the right edge of the list or pane. Below 900 px the bar takes its own line under the
   logo. With the pane open and the sidebar a rail, the logo shows its mark alone.
 - **Sidebar**: Everything, No folder, and each folder with its icon, colour and count. A folder's
@@ -78,6 +81,25 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
   pager (a long folder list scrolls in the sidebar). In the reading pane the toolbar, title,
   folders and note stay put and only the saved page (its frame, or the readable text) scrolls.
   Smaller windows and phones scroll the whole page.
+
+## Storage (`/storage`, `store/storage.ts`, `views/storage.tsx`)
+
+Under Tools in the top bar. Every clip and note (bookmarks too), 25 a page, **largest first**: by
+what deleting it frees. **Oldest first** sorts by saved date, for clearing out what's no longer
+relevant. Columns: title (opens the item), site, saved date, **Frees** and **Size**; the total at
+the top is the user's whole folder on disk (database, pages and files: the admin's figure).
+
+- **Sizes are of the files on disk** (gzipped and encrypted), read on each visit; not the sizes
+  recorded at upload, which are before compression.
+- **Size** is the saved page plus every file the item uses. **Frees** leaves out files another
+  item also uses (archived files are stored once and shared, [data-model.md](data-model.md)): it's
+  what deleting the item alone gives back.
+- **Selection bar**: the library's, with only Delete. It shows what the ticked items free
+  together, asked of `/storage/frees` (items can share files with each other, so their Frees
+  don't add up), and the browser's confirm says it too. After deleting, Storage says
+  "Deleted 3 items, 52.6 MB freed." (`POST /items/bulk` works it out before deleting when `back`
+  is Storage).
+- Phones (under 760 px): two lines a row, title and what it frees, then site, date and size.
 
 ## Sharing by link
 

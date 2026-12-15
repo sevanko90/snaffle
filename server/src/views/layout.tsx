@@ -5,7 +5,9 @@ import { keySource } from '../crypto.ts';
 import { config } from '../config.ts';
 import { Icon, IconSprite, Logo } from './components.tsx';
 
-export type Section = 'library' | 'shares' | 'settings' | 'admin';
+export type Section = 'library' | 'shares' | 'storage' | 'settings' | 'admin';
+/** The pages in the top bar's Tools menu. */
+const TOOLS: readonly Section[] = ['storage', 'settings', 'admin'];
 type Props = {
   title: string;
   user?: { username: string; role?: string } | null;
@@ -18,6 +20,12 @@ type Props = {
 export function Layout({ title, user, nav, toolbar, children }: Props) {
   const link = (section: Section, href: string, label: string) => (
     <a href={href} class={nav === section ? 'current' : undefined} aria-current={nav === section ? 'page' : undefined}>
+      {label}
+    </a>
+  );
+  const toolLink = (section: Section, href: string, icon: string, label: string) => (
+    <a role="menuitem" class="menu-item" href={href} aria-current={nav === section ? 'page' : undefined}>
+      <Icon name={icon} size={15} />
       {label}
     </a>
   );
@@ -54,8 +62,23 @@ export function Layout({ title, user, nav, toolbar, children }: Props) {
                   {/* In the library, the logo leads there. */}
                   {nav !== 'library' && link('library', '/', 'Library')}
                   {config.sharing && link('shares', '/shares', 'Shared')}
-                  {link('settings', '/settings', 'Settings')}
-                  {user.role === 'admin' && link('admin', '/admin', 'Admin')}
+                  {/* Tools: Storage, Settings and (for the admin) Admin, in a menu to save room. */}
+                  <details class="popover tools-menu">
+                    <summary class={nav && TOOLS.includes(nav) ? 'current' : undefined}>
+                      Tools
+                      <Icon name="chevron-down" size={14} />
+                    </summary>
+                    <div class="tools-menu-list card" role="menu">
+                      {toolLink('storage', '/storage', 'hard-drive', 'Storage')}
+                      {toolLink('settings', '/settings', 'settings', 'Settings')}
+                      {user.role === 'admin' && (
+                        <>
+                          <hr />
+                          {toolLink('admin', '/admin', 'shield', 'Admin')}
+                        </>
+                      )}
+                    </div>
+                  </details>
                   <form method="post" action="/logout" class="inline">
                     <button type="submit" class="link">Sign out</button>
                   </form>
