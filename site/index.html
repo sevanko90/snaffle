@@ -9,6 +9,10 @@
 <meta property="og:description" content="Clip whole web pages, with a note, to a server you run. File them in folders and search everything.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script>
+  // The theme chosen with the header's switch (light or dark), applied before the page draws.
+  try { const t = localStorage.getItem('snaffle-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
 </head>
 <body>
 
@@ -23,6 +27,11 @@
       <a href="#self-host">Self-host</a>
       <a href="#privacy">Privacy</a>
       <a class="button" href="https://github.com/sevanko90/snaffle">GitHub</a>
+      <button type="button" class="theme-switch" id="theme-switch" aria-label="Theme: system">
+        <svg data-for="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <svg data-for="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg data-for="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
     </nav>
   </div>
 </header>
@@ -134,10 +143,37 @@ docker compose logs app   # the one-time setup code</code></pre>
 </section>
 
 <section class="browsers">
-  <div class="wrap">
-    <h2>The browser extension</h2>
-    <p>Click the Snaffle button (or Alt+Shift+S) on any page: check the title, add a note, pick folders, Clip. It tells you if you've clipped the page before. Several servers? Choose where each clip goes.</p>
-    <p>Chrome, Edge and Firefox builds, and a signed Safari app for the Mac, are on the <a href="https://github.com/sevanko90/snaffle/releases/latest">latest release</a>. Listings in the browsers' extension stores are on the way.</p>
+  <div class="wrap two">
+    <div>
+      <h2>The browser extension</h2>
+      <p>Click the Snaffle button (or Alt+Shift+S) on any page: check the title, add a note, pick folders, Clip. It tells you if you've clipped the page before, and suggests the folders you use for that site. Several servers? Choose where each clip goes.</p>
+      <p>Chrome, Edge and Firefox builds, and a signed Safari app for the Mac, are on the <a href="https://github.com/sevanko90/snaffle/releases/latest">latest release</a>. Listings in the browsers' extension stores are on the way.</p>
+    </div>
+
+    <figure class="mock browser-mock" aria-label="The Snaffle extension open over a web page: title, note, folders and the Clip page button">
+      <div class="mock-bar">
+        <span></span><span></span><span></span>
+        <i class="mock-url">gardening.example/pruning-roses</i>
+        <i class="mock-btn" aria-hidden="true"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span></i>
+      </div>
+      <div class="browser-body" aria-hidden="true">
+        <div class="fake-page">
+          <span class="fp-title"></span><i class="ph ph-d fp-pic"></i>
+          <span></span><span></span><span class="short"></span><span></span><span class="short"></span>
+        </div>
+        <div class="popup">
+          <p class="popup-head"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7z"/><path d="M15 3h6v6h-6z" fill="currentColor"/></svg></span>Snaffle</p>
+          <p class="popup-already">Clipped on 2 Mar, in <b><span class="tile t-green">✿</span>Garden</b><u>Open</u></p>
+          <p class="popup-url">gardening.example</p>
+          <p class="popup-field popup-title">Pruning roses in late winter</p>
+          <p class="popup-field popup-note">The north bed ones. Cut to an outward bud, mid-February.</p>
+          <p class="popup-field popup-folders"><span class="chip"><span class="tile t-green">✿</span>Garden ×</span><span class="popup-ph">Add a folder</span></p>
+          <p class="popup-suggest">Suggested: <span class="chip"><span class="tile t-amber">✈</span>Road trip</span></p>
+          <p class="popup-clip"><span>Clip page</span><span>⌄</span></p>
+        </div>
+      </div>
+      <figcaption class="small">Example content. The popup, clipping a page clipped once before.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -157,5 +193,18 @@ docker compose logs app   # the one-time setup code</code></pre>
   </div>
 </footer>
 
+<script>
+  // Theme switch: system, then light, then dark. Light and dark are remembered in this browser.
+  const themes = ['system', 'light', 'dark'];
+  const button = document.getElementById('theme-switch');
+  const label = () => { const t = document.documentElement.dataset.theme || 'system'; button.setAttribute('aria-label', `Theme: ${t}`); button.title = `Theme: ${t} (click to change)`; };
+  label();
+  button.addEventListener('click', () => {
+    const next = themes[(themes.indexOf(document.documentElement.dataset.theme || 'system') + 1) % themes.length];
+    if (next === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = next;
+    try { if (next === 'system') localStorage.removeItem('snaffle-theme'); else localStorage.setItem('snaffle-theme', next); } catch {}
+    label();
+  });
+</script>
 </body>
 </html>
