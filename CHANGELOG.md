@@ -2,6 +2,19 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Extension 0.6.1 (20 December 2026)
+Tag `extension-v0.6.1`.
+
+The Safari app is signed with Snaffle's renewed Developer ID certificate.
+
+### Changes
+- **Renewed signing.** The Safari app and its disk image are signed and notarised with the new Developer ID certificate, ahead of the old one expiring. Otherwise this is 0.6.0, with the shared styles and icons it takes from the server brought up to date.
+
+### Needs
+As 0.6.0: Firefox 140 or later (142 on Android), and any server from 0.2.3.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.6.0...extension-v0.6.1
+
 ## Server 0.7.4 (15 December 2026)
 Tag `server-v0.7.4`.
 
