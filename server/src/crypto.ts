@@ -103,7 +103,7 @@ export function unwrapUserSecret(wrapped: string): string {
   return openWith(wrapKey, Buffer.from(wrapped, 'base64')).toString('utf8');
 }
 
-export type UserKeys = { dbKey: string; pageKey: Buffer; assetIdKey: Buffer; linkKey: Buffer };
+export type UserKeys = { dbKey: string; pageKey: Buffer; assetIdKey: Buffer; linkKey: Buffer; mailKey: Buffer };
 
 /** The keys for one user's data, all derived from their secret. */
 export function userKeys(secret: string): UserKeys {
@@ -112,6 +112,9 @@ export function userKeys(secret: string): UserKeys {
     pageKey: derive(secret, 'saved pages v1'),
     assetIdKey: derive(secret, 'asset ids v1'),
     linkKey: derive(secret, 'print links v1'),
+    // Seals the password of their email-in mailbox inside their (already encrypted) database, so
+    // it never reads as plain text in a query, log or export.
+    mailKey: derive(secret, 'mail password v1'),
   };
 }
 

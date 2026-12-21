@@ -7,6 +7,7 @@
 #   scripts/dev.sh logs        just follow the server log
 #   scripts/dev.sh stop        stop the container
 #   scripts/dev.sh regression  run the page capture regression suite (e2e/README.md)
+#   scripts/dev.sh test-imap   run the email-in test against a throwaway IMAP server
 #   scripts/dev.sh <command>   run any command in the container, e.g.
 #                              scripts/dev.sh npm run typecheck
 #                              scripts/dev.sh npm run user:password
@@ -62,6 +63,15 @@ case "${1:-}" in
     # Extra arguments go to Playwright, e.g. scripts/dev.sh regression --update-snapshots
     start_container
     docker compose --profile test run --rm --build e2e npm run regression -- "${@:2}"
+    ;;
+  test-imap)
+    # Email in against a real IMAP server (Dovecot), started for the test and stopped after it.
+    start_container
+    docker compose --profile test up -d imap
+    status=0
+    docker compose exec -T -e TEST_IMAP_HOST=imap app sh -c 'cd server && node --import tsx --test test/mailin-imap.test.ts' || status=$?
+    docker compose --profile test rm -sf imap >/dev/null
+    exit "$status"
     ;;
   *)
     start_container

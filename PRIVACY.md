@@ -73,6 +73,11 @@ is responsible for it and for the people they invite. What the software itself d
   signing in as you, or with the key and a copy of the data. Encryption at rest protects your
   clips if a disk or a backup is lost or stolen, not from the server's operator. Use a server run
   by someone you trust.
+- **Email in** (only if you switch it on): the server signs in to the mailbox you give, with the
+  app password you give, which is stored encrypted. It reads the headers of new mail to find
+  messages sent to your Snaffle address, saves those as notes and moves them to a folder named
+  Snaffled; other mail is never opened, marked read or moved. Remove it in Settings and the
+  password goes with it.
 - **Shared links**: a folder or item you share by link can be read by anyone who has the link,
   until you stop it or it expires.
 - **Cookies**: the website sets one cookie, to keep you signed in (and, while the server is being
@@ -85,7 +90,8 @@ is responsible for it and for the people they invite. What the software itself d
 - **Deleting**: you can delete any clip or note; the admin can delete your account, which
   deletes all your data from the server. Backups the admin made keep their copy until deleted.
 
-The server doesn't contact the Snaffle project or any other service.
+The server doesn't contact the Snaffle project or any other service, apart from the mail server
+you give it for email in.
 
 ## Children
 

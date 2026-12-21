@@ -7,6 +7,7 @@ import { purgeExpiredSessions } from './auth/users.ts';
 import { createApp } from './app.ts';
 import { prepareSetup } from './auth/setup.ts';
 import { cleanTempDirs } from './backup.ts';
+import { startAllMailIn, stopAllMailIn } from './mailin/watcher.ts';
 
 const app = createApp();
 
@@ -16,6 +17,8 @@ setInterval(purgeExpiredSessions, 6 * 60 * 60 * 1000).unref();
 cleanTempDirs();
 const setupCode = prepareSetup();
 const { keySource } = await import('./crypto.ts');
+
+startAllMailIn();
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
   log.info(`Snaffle ${VERSION} listening on :${info.port}  (public URL ${config.origin}, data ${config.dataDir})`);
@@ -42,6 +45,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' 
 function shutdown() {
   log.info('Shutting down.');
   server.close();
+  stopAllMailIn();
   closeAllUserData();
   db.close();
   process.exit(0);

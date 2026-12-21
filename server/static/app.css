@@ -699,3 +699,15 @@ html:not(.js) .md-add-picture { display: none; }
 .note-address > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; width: fit-content; cursor: pointer; }
 .note-address > summary::-webkit-details-marker { display: none; }
 .note-address[open] > summary { display: none; }
+
+/* Settings → Email in (views/mailin.tsx). */
+.mail-in { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.mail-in > .hint, .mail-in .flash, .mail-in-group .hint { margin: 0; }
+.mail-in-group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.mail-in-group legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.mail-in-server { display: flex; gap: 10px; }
+.mail-in-server > label:first-child { flex: 1; min-width: 0; }
+.mail-in-port { width: 96px; flex: none; }
+.mail-in-option { display: flex; flex-direction: column; gap: 6px; padding-left: 26px; }
+.mail-in .key-box { flex-wrap: wrap; }
+.mail-in .key-box code { min-width: 0; }

@@ -10,7 +10,8 @@ One secret, `ENCRYPTION_KEY` (the server key), protects everything:
 - `users.db` is keyed with the server key directly.
 - Each user has a random secret, stored in `users.db` wrapped (AES-256-GCM) with a key derived
   from the server key. It keys their database, and keys derived from it (HKDF) encrypt their
-  saved pages and archived files and fingerprint those files.
+  saved pages and archived files and fingerprint those files, and seal the password of their
+  email-in mailbox inside their database ([mailin.md](mailin.md#data-and-security)).
 - Databases and their WAL use SQLite3 Multiple Ciphers (ChaCha20-Poly1305, via
   `better-sqlite3-multiple-ciphers`, so FTS5 search still works). Pages and files use
   AES-256-GCM. SQLite temp files are kept in memory.

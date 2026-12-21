@@ -213,6 +213,37 @@ const MIGRATIONS: Migration[] = [
   CREATE INDEX shares_folder ON shares(folder_id) WHERE folder_id IS NOT NULL;
   CREATE INDEX shares_item ON shares(item_id) WHERE item_id IS NOT NULL;
   `,
+  // 13: email in (see mailin/): the one mailbox Snaffle reads for this user, and the messages
+  // already saved from it. folder_id isn't a foreign key (a deleted folder just means "No folder").
+  `
+  CREATE TABLE mail_in (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    enabled INTEGER NOT NULL DEFAULT 0,
+    host TEXT NOT NULL DEFAULT '',
+    port INTEGER NOT NULL DEFAULT 993,
+    username TEXT NOT NULL DEFAULT '',
+    password TEXT NOT NULL DEFAULT '',  -- sealed with the user's mail key (crypto.ts), base64
+    address_mode TEXT NOT NULL DEFAULT 'alias' CHECK (address_mode IN ('alias', 'own')),
+    base_address TEXT NOT NULL DEFAULT '',
+    alias_tag TEXT NOT NULL DEFAULT '',
+    own_address TEXT NOT NULL DEFAULT '',
+    allowed_senders TEXT NOT NULL DEFAULT '',  -- one address or @domain a line
+    folder_id INTEGER,
+    since_at INTEGER,                   -- mail that arrived before this is never read
+    uid_validity TEXT,
+    last_uid INTEGER NOT NULL DEFAULT 0,
+    last_saved_at INTEGER,
+    last_saved_title TEXT,
+    last_error TEXT,
+    last_error_at INTEGER,
+    updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE TABLE mail_in_saved (
+    message_id TEXT PRIMARY KEY,
+    item_id INTEGER,
+    saved_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  `,
 ];
 
 /** For tests: the user database migrations, in order. */

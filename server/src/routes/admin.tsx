@@ -10,6 +10,7 @@ import { formatBytes } from '../views/util.ts';
 import { accountsUsage, diskUsage, userUsage } from '../usage.ts';
 import { AdminPage, type NewLink } from '../views/pages.tsx';
 import { form, parseId } from './helpers.ts';
+import { startMailIn, stopMailIn } from '../mailin/watcher.ts';
 import { compactDatabase, databaseSpace } from '../userdata.ts';
 
 // The admin (the server's first user) manages the server: invites, accounts, space and
@@ -71,6 +72,7 @@ adminRoutes.post('/admin/users/:id/disable', (c) => {
   const user = otherUser(c);
   if (!user) return c.notFound();
   setDisabled(user.id, true);
+  stopMailIn(user.id);
   return page(c, { message: `${user.username} is disabled and has been signed out everywhere.` });
 });
 
@@ -78,6 +80,7 @@ adminRoutes.post('/admin/users/:id/enable', (c) => {
   const user = otherUser(c);
   if (!user) return c.notFound();
   setDisabled(user.id, false);
+  startMailIn(user.id);
   return page(c, { message: `${user.username} can sign in again. Their browser extensions need signing in again.` });
 });
 
@@ -88,6 +91,7 @@ adminRoutes.post('/admin/users/:id/delete', async (c) => {
   if (confirm.toLowerCase() !== user.username.toLowerCase()) {
     return page(c, { error: `Type the username "${user.username}" exactly to delete the account.` }, 400);
   }
+  stopMailIn(user.id);
   deleteUser(user.id);
   log.info(`Admin deleted user ${user.id}.`);
   return page(c, { message: `Deleted ${user.username} and all their data.` });

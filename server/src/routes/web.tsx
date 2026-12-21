@@ -49,6 +49,9 @@ import { passkeysAvailable } from './auth.tsx';
 import { form, isHtmx, parseId, parseFolderId, safeNext } from './helpers.ts';
 import { getUser } from '../auth/users.ts';
 import { current, runAs } from '../userdata.ts';
+import { getMailIn, inboxAddress, isAddress, mailPassword, parseSenders, regenerateAlias, removeMailIn, saveMailIn } from '../mailin/settings.ts';
+import { mailInStatus, startMailIn, stopMailIn, testConnection } from '../mailin/watcher.ts';
+import type { MailInView } from '../views/mailin.tsx';
 import { cleanUrl } from '../urlkey.ts';
 
 export const webRoutes = new Hono<Env>();
@@ -573,11 +576,13 @@ webRoutes.post('/folders/:id/delete', async (c) => {
 
 // --- settings --------------------------------------------------------------------------------
 
-function settings(c: { var: Env['Variables'] }, extra: { error?: string; message?: string } = {}) {
+function settings(c: { var: Env['Variables'] }, extra: { error?: string; message?: string } = {}, mail: Partial<MailInView> = {}) {
   const user = c.var.user;
+  const s = getMailIn();
   return (
     <SettingsPage
       user={user}
+      mailIn={{ settings: s, address: inboxAddress(s), status: mailInStatus(user.id), folders: listFolders(), ...mail }}
       passkeys={listPasskeys(user.id)}
       tokens={listApiTokens(user.id)}
       passkeysAvailable={passkeysAvailable()}
@@ -609,6 +614,70 @@ webRoutes.post('/settings/password', async (c) => {
   }
   deleteOtherSessions(user.id, c.var.sessionToken);
   return c.html(settings(c, { message: 'Password changed. Other browsers have been signed out.' }));
+});
+
+// Email in (mailin/): one form, its button says what to do.
+webRoutes.post('/settings/email-in', async (c) => {
+  const f = await form(c);
+  const userId = c.var.user.id;
+  const action = f.action ?? 'save';
+  const back = (mail: Partial<MailInView>, status = 200) => c.html(settings(c, {}, mail), status as 200);
+
+  if (action === 'remove') {
+    stopMailIn(userId);
+    removeMailIn();
+    return back({ message: 'Email in is removed, and its password with it.' });
+  }
+  if (action === 'regenerate') {
+    regenerateAlias();
+    startMailIn(userId);
+    return back({ message: 'New address made. Mail sent to the old one is no longer saved.' });
+  }
+
+  const draft = {
+    enabled: f.enabled === '1',
+    host: (f.host ?? '').trim().toLowerCase(),
+    port: (f.port ?? '').trim(),
+    username: (f.username ?? '').trim(),
+    addressMode: f.addressMode === 'own' ? 'own' : 'alias',
+    baseAddress: (f.baseAddress ?? '').trim().toLowerCase(),
+    ownAddress: (f.ownAddress ?? '').trim().toLowerCase(),
+    senders: f.senders ?? '',
+    folderId: parseFolderId(f.folder ?? '') ?? null,
+  } as const;
+  const fail = (error: string) => back({ error, draft }, 400);
+  const port = Number(draft.port || '993');
+  if (!draft.host || !/^[a-z0-9.-]+$/.test(draft.host)) return fail('Enter the IMAP server, e.g. imap.example.com.');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return fail('The port is a number, usually 993.');
+  if (!draft.username) return fail('Enter the username for the mailbox.');
+  const password = f.password ?? '';
+  const saved = getMailIn();
+  const sameMailbox = saved.host === draft.host && saved.port === port && saved.username === draft.username;
+  if (!password && !(saved.hasPassword && sameMailbox)) return fail('Enter the app password for the mailbox.');
+  if (draft.addressMode === 'alias' && !isAddress(draft.baseAddress)) return fail('Enter your email address, e.g. me@example.com, to make the + address from.');
+  if (draft.addressMode === 'own' && !isAddress(draft.ownAddress)) return fail('Enter the address to save mail sent to.');
+  const wrong = draft.senders.split(/[\s,;]+/).filter((x) => x && !parseSenders(x).length);
+  if (wrong.length) return fail(`Not an address or @domain: ${wrong.slice(0, 3).join(', ')}`);
+
+  if (action === 'test') {
+    const problem = await testConnection({ host: draft.host, port, username: draft.username }, password || mailPassword());
+    return problem ? fail(`Test failed: ${problem}`) : back({ message: 'Signed in to the mailbox. Save to use it.', draft });
+  }
+
+  saveMailIn({
+    enabled: draft.enabled,
+    host: draft.host,
+    port,
+    username: draft.username,
+    password,
+    addressMode: draft.addressMode,
+    baseAddress: draft.baseAddress,
+    ownAddress: draft.ownAddress,
+    allowedSenders: parseSenders(draft.senders),
+    folderId: draft.folderId,
+  });
+  startMailIn(userId);
+  return back({ message: draft.enabled ? 'Saved. Mail sent to your Snaffle address from now on becomes a note.' : 'Saved. Email in is off.' });
 });
 
 webRoutes.post('/settings/tokens/:id/delete', (c) => {
