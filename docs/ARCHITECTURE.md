@@ -13,6 +13,7 @@ This file is the overview. The details are in [architecture/](architecture/):
 | [website.md](architecture/website.md) | Routes, the library (search, folders, selection, reading pane), clip page, exports, notes |
 | [api.md](architecture/api.md) | The API the extension uses |
 | [extension.md](architecture/extension.md) | Popup, capture (snapshot, files, image shrinking, main picture), options |
+| [mailin.md](architecture/mailin.md) | Email in: forwarded emails become notes, read from the user's own IMAP mailbox |
 | [operations.md](architecture/operations.md) | Container, data folder permissions, startup checks, locked mode, backup and restore, log, admin |
 
 These describe what Snaffle does now. Planned work is in the
@@ -31,7 +32,8 @@ updated to match. How to install and run it is in [README.md](../README.md); how
 3. **Read clips** on the website: the clip page, or beside the library list in the reading pane.
    Export a clip to print or save as PDF.
 4. **Ad-hoc notes** (secondary). Written on the website, with no web page attached. Searchable
-   and filed like clips.
+   and filed like clips. Or **emailed in**: forward an email to your Snaffle address and it becomes
+   a note with its PDFs and pictures, read from a mailbox of yours (no mail server to run).
 5. **Research on a subject or project**, e.g. "Trip planning": a folder groups related clips and
    notes; a clip can be in several. General clips of interest stay in "No folder".
 6. **Organise**: select clips and notes to add them to a folder, take them out of one or delete

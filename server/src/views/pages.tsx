@@ -10,6 +10,7 @@ import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './ut
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
 import { config } from '../config.ts';
+import { MailInSection, type MailInView } from './mailin.tsx';
 
 type User = { id: number; username: string; role: string };
 
@@ -1005,6 +1006,7 @@ export function SettingsPage(props: {
   passkeys: Passkey[];
   tokens: ApiToken[];
   passkeysAvailable: boolean;
+  mailIn: MailInView;
   error?: string;
   message?: string;
 }) {
@@ -1073,6 +1075,8 @@ export function SettingsPage(props: {
           ))}
           {props.tokens.length === 0 && <li class="muted">No extensions signed in.</li>}
         </ul>
+
+        <MailInSection view={props.mailIn} />
 
         {props.user.role === 'admin' && (
           <>

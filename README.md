@@ -100,6 +100,21 @@ Each user's clips, notes and folders are in their own encrypted database, with t
 (derived from `ENCRYPTION_KEY`). This keeps users apart in the application; whoever holds the
 server's key and data could decrypt everything, so only host it for people who trust you.
 
+### Email in
+
+Each user can forward emails (invoices, receipts) to Snaffle, and each becomes a note with its
+PDFs and pictures. There's no mail server to run: in **Settings → Email in** they give an IMAP
+mailbox of their own (server, username and an *app password* made in their mail provider's
+security settings), and Snaffle reads only the mail sent to their Snaffle address there:
+
+- a secret **+ address** made from theirs (me+snaffle-x7k2…@example.com; the provider must deliver
+  +addresses, as most do), or
+- **an address they give**, such as an alias that arrives in that mailbox.
+
+Saved emails move to a folder named **Snaffled** in the mailbox; other mail isn't touched. The
+connection stays open and the mail server says when mail arrives, so there's no polling. Details:
+[docs/architecture/mailin.md](docs/architecture/mailin.md).
+
 ### Container hosting platforms (Sliplane and similar)
 
 Hosting platforms don't use the compose file; you enter the same settings in their dashboard:

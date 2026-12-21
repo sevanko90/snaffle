@@ -30,7 +30,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/s/:token/items/:id/page`, `…/asset/:id`, `…/icon`, `…/hero` | a shared item's saved page and files (see [security.md](security.md#share-links)) |
 | `/storage` | Storage: every clip and note by the space deleting it frees (`?sort=oldest`: oldest first; `&page=N`), with the total; tick and delete (see below) |
 | `/storage/frees?ids=…` | JSON: what deleting those items together frees (the selection bar on Storage) |
-| `/settings` | change password, passkeys, extension tokens |
+| `/settings` | change password, passkeys, extension tokens, email in |
+| `POST /settings/email-in` | email in's form; its `action` is save, test (sign in and out), regenerate (a new + address) or remove. See [mailin.md](mailin.md) |
 | `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
 | `/invite/:token` | create an account from an invite |
 | `/reset/:token` | choose a new password from a reset link |

@@ -163,6 +163,13 @@
       "w": 1280,
       "x": 1360,
       "y": 14520
+    },
+    "EmailIn.dc.html": {
+      "h": 1320,
+      "title": "Website: Settings → Email in (built)",
+      "w": 1280,
+      "x": 0,
+      "y": 15560
     }
   },
   "createdOnFiles": {
@@ -195,7 +202,8 @@
     "NoteWysiwyg.dc.html",
     "NotePdf.dc.html",
     "EvernoteImport.dc.html",
-    "Storage.dc.html"
+    "Storage.dc.html",
+    "EmailIn.dc.html"
   ],
   "pages": [
     {

@@ -7,6 +7,7 @@
 #   .\scripts\dev.ps1 logs        just follow the server log
 #   .\scripts\dev.ps1 stop        stop the container
 #   .\scripts\dev.ps1 regression  run the page capture regression suite (e2e/README.md)
+#   .\scripts\dev.ps1 test-imap   run the email-in test against a throwaway IMAP server
 #   .\scripts\dev.ps1 <command>   run any command in the container, e.g.
 #                                 .\scripts\dev.ps1 npm run typecheck
 #                                 .\scripts\dev.ps1 npm run user:password
@@ -59,6 +60,15 @@ switch ($command) {
     Start-Container
     $extra = @($cmdArgs | Select-Object -Skip 1)
     docker compose --profile test run --rm --build e2e npm run regression -- @extra
+  }
+  'test-imap' {
+    # Email in against a real IMAP server (Dovecot), started for the test and stopped after it.
+    Start-Container
+    docker compose --profile test up -d imap
+    docker compose exec -T -e TEST_IMAP_HOST=imap app sh -c 'cd server && node --import tsx --test test/mailin-imap.test.ts'
+    $status = $LASTEXITCODE
+    docker compose --profile test rm -sf imap | Out-Null
+    exit $status
   }
   default {
     Start-Container

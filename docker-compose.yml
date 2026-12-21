@@ -105,6 +105,15 @@ services:
     shm_size: 1gb
     command: npm run regression
 
+  # IMAP server for the email-in test (server/test/mailin-imap.test.ts): Dovecot, IMAPS on 31993
+  # with a self-signed certificate; any username signs in with USER_PASSWORD. Not started by
+  # `docker compose up`; scripts/dev.sh test-imap starts it and runs the test.
+  imap:
+    profiles: [test]
+    image: dovecot/dovecot:2.4.3
+    environment:
+      - USER_PASSWORD=app-password
+
 volumes:
   snaffle-node-modules:
   snaffle-server-node-modules:

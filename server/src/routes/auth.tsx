@@ -7,6 +7,7 @@ import { checkCredentials, createUser, validateNewUser } from '../auth/users.ts'
 import { claimInvite, inviteIsValid, recordInviteUser, resetLinkUser, useResetLink } from '../auth/invites.ts';
 import { checkSetupCode, checkSetupSession, finishSetup, needsSetup, startSetupSession } from '../auth/setup.ts';
 import { restoreBackup, RestoreError } from '../backup.ts';
+import { startAllMailIn } from '../mailin/watcher.ts';
 import { persistDatabase } from '../db.ts';
 import { keySource } from '../crypto.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
@@ -128,6 +129,7 @@ authRoutes.put('/setup/restore', async (c) => {
   try {
     const { users } = await restoreBackup(body);
     finishSetup();
+    startAllMailIn(); // mailboxes set up on the old server: turn email in off there
     deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
     log.info(`Restored backup with ${users} accounts.`);
     return c.json({ ok: true, users });

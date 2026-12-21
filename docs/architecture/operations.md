@@ -33,6 +33,8 @@ Part of [ARCHITECTURE.md](../ARCHITECTURE.md). How to install, configure and upd
 - **First run**: the setup code is printed to the console only (never the log file). See
   [security.md](security.md#signing-in).
 - Each database is migrated when opened ([data-model.md](data-model.md#migrations)).
+- **Email in**: every user's database is opened, and an IMAP connection started for each who
+  has email in switched on ([mailin.md](mailin.md)), to the mail server they gave.
 
 ## Backup and restore
 
@@ -51,6 +53,10 @@ server restores it from the setup page (same key required; the fingerprint expla
 This is the route for moving hosts. Backups are format 3 (pages in subfolders) since Server
 0.4.0; format 2 backups, with every page in `pages/`, still restore, and their pages are sorted
 into subfolders when each user's data is first opened.
+
+Email-in settings are in each user's database, so they come back with a restore and the new
+server starts reading those mailboxes at once. When moving hosts, stop the old server first (or
+turn email in off there), so two servers don't read the same mailbox.
 
 ## Log
 

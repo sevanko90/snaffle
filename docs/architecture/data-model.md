@@ -47,6 +47,8 @@ passkeys, reset links and share links; their `userdata/<id>/` folder is deleted 
 | `assets` | id (keyed content fingerprint), mime, bytes, created_at, width and height (pictures in notes, recorded at upload; null otherwise), text and pages (PDFs in notes: their words, read at upload, and page count; null otherwise) |
 | `item_assets` | which item uses which file: a clip's archived files with the address each came from; a note's pictures and PDFs with `asset/<id>` as the address. Notes are linked on save to the files their markdown names (and unlinked from ones it no longer does); a file nothing uses is deleted |
 | `items_fts` | FTS5 index over title, note, url, text; kept in step by triggers |
+| `mail_in` | email in ([mailin.md](mailin.md)), one row: on/off, IMAP host, port, username, password (sealed with the user's mail key), address mode (`alias` or `own`), base address and alias tag, own address, allowed senders (one a line), folder_id (not a foreign key), since_at, uid_validity and last_uid (where reading got to), last note saved and last error |
+| `mail_in_saved` | Message-IDs of emails saved, with the note made, so none is saved twice |
 | `shares` | a folder or one item shared by link (exactly one of folder_id, item_id): token (the link's secret, so the owner can copy the link again; `users.db` has only its hash), title, message, allow_comments (for comments, not built yet), created_at, expires_at (null: until stopped), revoked_at, last_opened_at (at most hourly), comments_seen_at. Deleting the folder or item deletes its share |
 
 - **Search**: FTS5 with the porter stemmer, ignoring accents. Ranked title > note > URL > page
@@ -94,7 +96,8 @@ rules are in [DEVELOPMENT.md](../../DEVELOPMENT.md#database-changes). User schem
 initial, 2 theme colour and icon, 3 themes become folders, 4 site icon, 5 main picture, 6 several
 folders per item, 7 picture sizes, 8 PDF words and pages, 9 clipped PDFs, 10 the old `themes`
 table and `items.theme_id` removed, 11 `items.folder_id` removed (a copy of the first folder, kept
-for releases before 6's list; Server 0.4.0 and earlier no longer run on schema 11), 12 shares.
+for releases before 6's list; Server 0.4.0 and earlier no longer run on schema 11), 12 shares,
+13 email in.
 `users.db`: 1 initial, 2 share links.
 
 SQLite can't drop a column that has a foreign key, nor the key alone. A migration marked
