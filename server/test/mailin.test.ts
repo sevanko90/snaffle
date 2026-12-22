@@ -238,6 +238,19 @@ test('settings page: shows the section, refuses bad input and keeps what was typ
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
 });
 
+test('status line: refreshes itself while connecting, and stops once it knows', async () => {
+  const { MailInStatusLine } = await import('../src/views/mailin.tsx');
+  const view = (state: 'connecting' | 'watching') => ({
+    settings: { ...runAs(owner, settings.getMailIn), host: 'imap.example.com', enabled: true },
+    address: 'me+snaffle-x@example.com', status: { state }, folders: [],
+  });
+  assert.match(String(MailInStatusLine({ view: view('connecting') })), /hx-get="\/settings\/email-in\/status"/);
+  assert.doesNotMatch(String(MailInStatusLine({ view: view('watching') })), /hx-get/);
+  const app = createApp();
+  const res = await app.request('http://localhost/settings/email-in/status', { headers: { Cookie: cookie } });
+  assert.equal(res.status, 200);
+});
+
 test('test connection: the script gets JSON, and cancelling stops a test that hangs', async () => {
   const app = createApp();
   const form = { host: '10.255.255.1', port: '993', username: 'me', password: 'x', addressMode: 'alias', baseAddress: 'me@example.com', senders: '', action: 'test' };

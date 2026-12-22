@@ -37,7 +37,9 @@ export function describeError(err: unknown): string {
   if (e?.authenticationFailed) return `Sign-in failed${e.responseText ? `: ${e.responseText}` : ''}. Check the username and app password.`;
   if (e?.code === 'ENOTFOUND') return "Can't find that server. Check the host name.";
   if (e?.code === 'ECONNREFUSED') return 'The server refused the connection. Check the host and port.';
-  if (e?.code === 'ETIMEDOUT' || e?.code === 'ETIMEOUT') return "The server didn't answer in time.";
+  if (e?.code === 'ETIMEDOUT' || e?.code === 'ETIMEOUT' || /in required time|timed? ?out/i.test(e?.message ?? '')) {
+    return "The server didn't answer in time.";
+  }
   if (e?.code === 'CERT_HAS_EXPIRED' || /certificate/i.test(e?.message ?? '')) return `The server's certificate isn't valid (${e.message}).`;
   return e?.responseText || e?.message || 'Unknown error.';
 }
