@@ -2,6 +2,34 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.8.0 (22 December 2026)
+Tag `server-v0.8.0`.
+
+Forward emails to Snaffle and each one becomes a note.
+
+### New
+- **Email in.** Settings has a new **Email in** section. Give Snaffle the IMAP details of a mailbox of yours (with an app password), and emails sent to your Snaffle address become notes: invoices, receipts, bookings. Each note keeps the email's text and tables, its pictures, and its PDFs (attached and searchable), and ends with who the email was originally from and when. Snaffle then moves the email to a folder in your mailbox named **Snaffled**.
+- **Your Snaffle address.** Either a secret + address made from yours (`you+snaffle-…@example.com`, if your provider delivers + addresses, as most do), with **New address** to replace it if it leaks, or any address of your own that arrives in the mailbox.
+- **Only mail for Snaffle is read.** Snaffle reads only mail sent to your Snaffle address after you switch it on. Other mail is never opened, marked read or moved.
+- **Allowed senders (optional).** List addresses or @domains. A sender only counts when your mail provider has checked the mail really comes from them (DMARC or DKIM), since anyone can fake a From line.
+- **Choose a folder** for new notes, and **Test connection** to check the sign-in before saving. The test runs with a spinner and can be cancelled.
+- **No repeated sign-ins.** Snaffle keeps one connection open and the mail server tells it when mail arrives. A wrong password stops it until you save the settings again, so your account doesn't get locked. Network trouble is retried, waiting longer each time.
+- **Private and backed up.** The settings are in your own encrypted data, with the app password encrypted again on top, and are included in server backups. If you restore a backup onto a new server, stop the old one first: both would read the same mailbox.
+
+### Database
+User schema 13 adds two tables, `mail_in` (the settings) and `mail_in_saved` (emails already saved). Additive: 0.7.x still runs on the updated data.
+
+### Extension
+No update needed.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.8.0` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.7.4...server-v0.8.0
+
 ## Extension 0.6.1 (20 December 2026)
 Tag `extension-v0.6.1`.
 
