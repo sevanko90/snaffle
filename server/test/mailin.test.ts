@@ -234,4 +234,23 @@ test('settings page: shows the section, refuses bad input and keeps what was typ
   const html = await res.text();
   assert.match(html, /Enter your email address/);
   assert.match(html, /value="imap.example.com"/);
+  assert.match(html, /name="password" value="x"/, 'the typed password survives the error');
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+});
+
+test('test connection: the script gets JSON, and cancelling stops a test that hangs', async () => {
+  const app = createApp();
+  const form = { host: '10.255.255.1', port: '993', username: 'me', password: 'x', addressMode: 'alias', baseAddress: 'me@example.com', senders: '', action: 'test' };
+  const headers = { Cookie: cookie, Origin: 'http://localhost', Host: 'localhost', 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'snaffle' };
+  const bad = await app.request('http://localhost/settings/email-in', { method: 'POST', headers, body: new URLSearchParams({ ...form, host: '' }).toString() });
+  assert.equal(bad.status, 400);
+  assert.match((await bad.json()).error, /IMAP server/);
+
+  // 10.255.255.1 never answers: the test waits until it's cancelled.
+  const { testConnection } = await import('../src/mailin/watcher.ts');
+  const cancel = new AbortController();
+  const started = Date.now();
+  setTimeout(() => cancel.abort(), 200);
+  assert.equal(await testConnection({ host: '10.255.255.1', port: 993, username: 'me' }, 'x', cancel.signal), 'Cancelled.');
+  assert.ok(Date.now() - started < 2000);
 });

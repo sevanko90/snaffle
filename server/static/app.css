@@ -711,3 +711,11 @@ html:not(.js) .md-add-picture { display: none; }
 .mail-in-option { display: flex; flex-direction: column; gap: 6px; padding-left: 26px; }
 .mail-in .key-box { flex-wrap: wrap; }
 .mail-in .key-box code { min-width: 0; }
+/* Test connection: while it runs the button turns into Cancel, with a spinner. */
+.mail-in [data-mail-test][aria-busy="true"] { display: inline-flex; align-items: center; gap: 8px; }
+.mail-in [data-mail-test][aria-busy="true"]::before {
+  content: ""; width: 0.9em; height: 0.9em; flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: mail-in-spin 0.8s linear infinite;
+}
+@keyframes mail-in-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mail-in [data-mail-test][aria-busy="true"]::before { animation-duration: 2.4s; } }

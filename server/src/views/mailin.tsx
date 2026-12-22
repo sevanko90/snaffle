@@ -17,7 +17,7 @@ export type MailInView = {
   /** What was typed, when the form came back with an error. */
   error?: string;
   message?: string;
-  draft?: Partial<{ host: string; port: string; username: string; addressMode: string; baseAddress: string; ownAddress: string; senders: string; enabled: boolean; folderId: number | null }>;
+  draft?: Partial<{ password: string; host: string; port: string; username: string; addressMode: string; baseAddress: string; ownAddress: string; senders: string; enabled: boolean; folderId: number | null }>;
 };
 
 function StatusLine({ view }: { view: MailInView }) {
@@ -91,6 +91,7 @@ export function MailInSection({ view }: { view: MailInView }) {
             <input
               type="password"
               name="password"
+              value={d.password || undefined}
               autocomplete="new-password"
               placeholder={s.hasPassword ? 'Saved (leave empty to keep it)' : ''}
             />
@@ -176,9 +177,12 @@ export function MailInSection({ view }: { view: MailInView }) {
             </button>
           )}
           <span class="spacer"></span>
-          <button type="submit" name="action" value="test">Test connection</button>
+          <button type="submit" name="action" value="test" data-mail-test>
+            Test connection
+          </button>
           <button type="submit" class="primary" name="action" value="save">Save</button>
         </div>
+        <p class="mail-in-test status" role="status" aria-live="polite" hidden></p>
       </form>
     </section>
   );

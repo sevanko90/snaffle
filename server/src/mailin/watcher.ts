@@ -60,18 +60,45 @@ function client(s: Pick<MailInSettings, 'host' | 'port' | 'username'>, password:
   });
 }
 
-/** Signs in and out, for "Test connection". Resolves to an error message, or null if it worked. */
-export async function testConnection(s: Pick<MailInSettings, 'host' | 'port' | 'username'>, password: string): Promise<string | null> {
+const TEST_TIMEOUT_MS = 20_000;
+
+/**
+ * Signs in and out, for "Test connection". Resolves to an error message, or null if it worked.
+ * Gives up after 20 seconds, or when `signal` aborts (the browser cancelled the test).
+ */
+export async function testConnection(
+  s: Pick<MailInSettings, 'host' | 'port' | 'username'>,
+  password: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  if (signal?.aborted) return 'Cancelled.';
   const c = client(s, password);
   c.on('error', () => {});
+  // A dead host can keep connect() waiting (DNS, TCP) however the client is closed, so the
+  // timeout and the cancel answer at once and close the client behind them.
+  let timer: NodeJS.Timeout | undefined;
+  let onAbort = () => {};
+  const giveUp = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve("The server didn't answer in time. Check the host name and port."), TEST_TIMEOUT_MS);
+    onAbort = () => resolve('Cancelled.');
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+  const attempt = (async () => {
+    try {
+      await c.connect();
+      await c.mailboxOpen('INBOX', { readOnly: true });
+      await c.logout();
+      return null;
+    } catch (err) {
+      return describeError(err);
+    }
+  })();
   try {
-    await c.connect();
-    await c.mailboxOpen('INBOX', { readOnly: true });
-    await c.logout();
-    return null;
-  } catch (err) {
+    return await Promise.race([attempt, giveUp]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
     c.close();
-    return describeError(err);
   }
 }
 
