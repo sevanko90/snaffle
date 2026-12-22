@@ -711,6 +711,7 @@ html:not(.js) .md-add-picture { display: none; }
 .mail-in-option { display: flex; flex-direction: column; gap: 6px; padding-left: 26px; }
 .mail-in .key-box { flex-wrap: wrap; }
 .mail-in .key-box code { min-width: 0; }
+.mail-in-status { display: flex; flex-direction: column; gap: 10px; }
 /* Test connection: while it runs the button turns into Cancel, with a spinner. */
 .mail-in [data-mail-test][aria-busy="true"] { display: inline-flex; align-items: center; gap: 8px; }
 .mail-in [data-mail-test][aria-busy="true"]::before {

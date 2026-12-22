@@ -49,7 +49,9 @@ message is never opened, flagged or moved.
   the status.
 
 The Settings page shows the state: off, connecting, watching (with the last note saved), waiting
-to try again (with when), or stopped (with why).
+to try again (with when), or stopped (with why). While it's connecting, the line asks
+`GET /settings/email-in/status` again every 2 seconds (htmx) until it knows, so Save shows the
+outcome without a reload.
 
 ## Allowed senders
 

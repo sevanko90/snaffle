@@ -51,7 +51,7 @@ import { getUser } from '../auth/users.ts';
 import { current, runAs } from '../userdata.ts';
 import { getMailIn, inboxAddress, isAddress, mailPassword, parseSenders, regenerateAlias, removeMailIn, saveMailIn } from '../mailin/settings.ts';
 import { mailInStatus, startMailIn, stopMailIn, testConnection } from '../mailin/watcher.ts';
-import type { MailInView } from '../views/mailin.tsx';
+import { MailInStatusLine, type MailInView } from '../views/mailin.tsx';
 import { cleanUrl } from '../urlkey.ts';
 
 export const webRoutes = new Hono<Env>();
@@ -617,6 +617,13 @@ webRoutes.post('/settings/password', async (c) => {
 });
 
 // Email in (mailin/): one form, its button says what to do.
+// The Email in status line alone, for its own refresh while it's connecting.
+webRoutes.get('/settings/email-in/status', (c) => {
+  const s = getMailIn();
+  const view = { settings: s, address: inboxAddress(s), status: mailInStatus(c.var.user.id), folders: [] };
+  return c.html(s.host ? <MailInStatusLine view={view} /> : '');
+});
+
 webRoutes.post('/settings/email-in', async (c) => {
   const f = await form(c);
   const userId = c.var.user.id;

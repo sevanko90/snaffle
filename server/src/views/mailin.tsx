@@ -20,6 +20,23 @@ export type MailInView = {
   draft?: Partial<{ password: string; host: string; port: string; username: string; addressMode: string; baseAddress: string; ownAddress: string; senders: string; enabled: boolean; folderId: number | null }>;
 };
 
+/**
+ * The status line. While it's connecting it asks again every 2 seconds (htmx swaps in the
+ * answer), so the page shows the outcome without a reload.
+ */
+export function MailInStatusLine({ view }: { view: MailInView }) {
+  const polling = view.settings.enabled && view.status.state === 'connecting';
+  return (
+    <div
+      id="mail-in-status"
+      class="mail-in-status"
+      {...(polling ? { 'hx-get': '/settings/email-in/status', 'hx-trigger': 'load delay:2s', 'hx-swap': 'outerHTML' } : {})}
+    >
+      <StatusLine view={view} />
+    </div>
+  );
+}
+
 function StatusLine({ view }: { view: MailInView }) {
   const s = view.settings;
   const { state, retryAt } = view.status;
@@ -58,7 +75,7 @@ export function MailInSection({ view }: { view: MailInView }) {
         folder there named Snaffled.
       </p>
       <Flash error={view.error} message={view.message} />
-      {s.host && !view.error && <StatusLine view={view} />}
+      {s.host && !view.error && <MailInStatusLine view={view} />}
 
       <form method="post" action="/settings/email-in" class="stack card">
         <DefaultSubmit />
