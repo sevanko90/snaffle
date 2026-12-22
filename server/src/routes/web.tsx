@@ -622,6 +622,8 @@ webRoutes.post('/settings/email-in', async (c) => {
   const userId = c.var.user.id;
   const action = f.action ?? 'save';
   const back = (mail: Partial<MailInView>, status = 200) => c.html(settings(c, {}, mail), status as 200);
+  // The Test button's script asks for JSON, so the page (and what's typed in it) stays put.
+  const asJson = action === 'test' && c.req.header('X-Requested-With') === 'snaffle';
 
   if (action === 'remove') {
     stopMailIn(userId);
@@ -644,8 +646,14 @@ webRoutes.post('/settings/email-in', async (c) => {
     ownAddress: (f.ownAddress ?? '').trim().toLowerCase(),
     senders: f.senders ?? '',
     folderId: parseFolderId(f.folder ?? '') ?? null,
+    // Typed back into the field when the form comes back, so an error doesn't lose it.
+    password: f.password ?? '',
   } as const;
-  const fail = (error: string) => back({ error, draft }, 400);
+  const fail = (error: string) => {
+    if (asJson) return c.json({ error }, 400);
+    c.header('Cache-Control', 'no-store');
+    return back({ error, draft }, 400);
+  };
   const port = Number(draft.port || '993');
   if (!draft.host || !/^[a-z0-9.-]+$/.test(draft.host)) return fail('Enter the IMAP server, e.g. imap.example.com.');
   if (!Number.isInteger(port) || port < 1 || port > 65535) return fail('The port is a number, usually 993.');
@@ -660,8 +668,12 @@ webRoutes.post('/settings/email-in', async (c) => {
   if (wrong.length) return fail(`Not an address or @domain: ${wrong.slice(0, 3).join(', ')}`);
 
   if (action === 'test') {
-    const problem = await testConnection({ host: draft.host, port, username: draft.username }, password || mailPassword());
-    return problem ? fail(`Test failed: ${problem}`) : back({ message: 'Signed in to the mailbox. Save to use it.', draft });
+    const problem = await testConnection({ host: draft.host, port, username: draft.username }, password || mailPassword(), c.req.raw.signal);
+    if (problem) return fail(`Test failed: ${problem}`);
+    const message = 'Signed in to the mailbox. Save to use it.';
+    if (asJson) return c.json({ message });
+    c.header('Cache-Control', 'no-store');
+    return back({ message, draft });
   }
 
   saveMailIn({

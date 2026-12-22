@@ -196,6 +196,47 @@ document.addEventListener('click', async (event) => {
   setTimeout(() => (button.textContent = 'Copy'), 2500);
 });
 
+// Settings → Email in: Test connection runs in the background, so the page (and the password
+// typed in it) stays put. While it runs, the button shows a spinner and cancels it.
+let mailTest = null;
+document.addEventListener('submit', async (event) => {
+  const button = event.submitter;
+  if (!button?.matches('[data-mail-test]')) return;
+  event.preventDefault();
+  if (mailTest) return mailTest.abort();
+  const form = button.form;
+  const result = form.querySelector('.mail-in-test');
+  const show = (text, kind) => {
+    result.textContent = text;
+    result.className = `mail-in-test status ${kind}`;
+    result.hidden = !text;
+  };
+  const body = new URLSearchParams(new FormData(form, button));
+  mailTest = new AbortController();
+  button.setAttribute('aria-busy', 'true');
+  button.textContent = 'Cancel test';
+  show('Signing in to the mailbox…', 'info');
+  try {
+    // (form.action would be the buttons named "action".)
+    const res = await fetch(form.getAttribute('action'), {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'snaffle' },
+      body,
+      signal: mailTest.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) show(data.message, 'ok');
+    else show(data.error || `Test failed (${res.status}).`, 'error');
+  } catch (err) {
+    if (err.name === 'AbortError') show('Test cancelled.', 'warn');
+    else show(`Test failed: ${err.message}`, 'error');
+  } finally {
+    mailTest = null;
+    button.removeAttribute('aria-busy');
+    button.textContent = 'Test connection';
+  }
+});
+
 // --- icons ----------------------------------------------------------------------------------
 
 /** An icon from the page's sprite (signed-in pages include one). */

@@ -8,7 +8,11 @@ watcher, email to note) and `server/src/views/mailin.tsx` (the Settings section)
 ## Settings (Settings → Email in)
 
 - **Mailbox**: IMAP server, port (993; TLS only, certificates checked), username, app password.
-  **Test connection** signs in and out without saving.
+  **Test connection** signs in and out without saving. With JavaScript it runs in the background
+  (a JSON answer to `X-Requested-With: snaffle`), so the page and the typed password stay put; the
+  button shows a spinner and becomes **Cancel test**, which aborts the request, and the server
+  then drops the attempt. A test gives up after 20 seconds. When the form comes back with an
+  error, the password typed is put back in its field (that response is `no-store`).
 - **Snaffle address**, one of:
   - *A secret + address made from mine*: from me@example.com Snaffle makes
     `me+snaffle-<8 random letters and digits>@example.com` (the provider must deliver +addresses
