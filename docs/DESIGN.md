@@ -62,6 +62,9 @@ design sent to Claude. Edits made directly in the design (by hand or in its own 
 `design/canvas/project/` to match and publish just that file (`publish_files`, mode `patch`), so
 the design never shows something the app no longer has.
 
+Use the width: lay an artboard's parts out in columns rather than making it ever taller, and place
+new artboards beside others in a row where there's room, not always at the bottom.
+
 | Artboard | Shows |
 |---|---|
 | `Main.dc.html` | The design system: tokens, type, buttons, fields, tiles, icons |
