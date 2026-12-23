@@ -1,7 +1,7 @@
 # Snaffle
 
-[![Server image pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsevanko90%2Fsnaffle%2Fstats%2Fimage.json)](https://github.com/sevanko90/snaffle/pkgs/container/snaffle)
-[![Extension downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsevanko90%2Fsnaffle%2Fstats%2Fextension.json)](https://github.com/sevanko90/snaffle/releases)
+[![Server image pulls](https://img.shields.io/endpoint?url=https%3A%2F%2Fsevanko90.github.io%2Fsnaffle%2Fdownloads%2Fimage.json)](https://github.com/sevanko90/snaffle/pkgs/container/snaffle)
+[![Extension downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fsevanko90.github.io%2Fsnaffle%2Fdownloads%2Fextension.json)](https://github.com/sevanko90/snaffle/releases)
 
 Self-hosted web clipper: clip full pages from the browser with a note, file them in folders,
 search everything from a website. One server can host a small group (friends, family): the

@@ -1,0 +1,24 @@
+{
+  "image": 220,
+  "files": {
+    "extension-v0.6.1/snaffle-0.6.1-chrome.zip": 1,
+    "extension-v0.6.1/snaffle-0.6.1-edge.zip": 2,
+    "extension-v0.6.1/snaffle-0.6.1-firefox.zip": 2,
+    "extension-v0.6.1/snaffle-0.6.1-safari.dmg": 3,
+    "extension-v0.6.0/snaffle-0.6.0-chrome.zip": 2,
+    "extension-v0.6.0/snaffle-0.6.0-edge.zip": 1,
+    "extension-v0.6.0/snaffle-0.6.0-firefox.zip": 2,
+    "extension-v0.6.0/snaffle-0.6.0-safari.dmg": 3,
+    "extension-v0.5.0/snaffle-0.5.0-chrome.zip": 3,
+    "extension-v0.5.0/snaffle-0.5.0-edge.zip": 2,
+    "extension-v0.5.0/snaffle-0.5.0-firefox.zip": 2,
+    "extension-v0.5.0/snaffle-0.5.0-safari.dmg": 3
+  },
+  "history": [
+    {
+      "date": "2026-12-23",
+      "image": 220,
+      "extension": 26
+    }
+  ]
+}

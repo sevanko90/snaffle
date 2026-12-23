@@ -14,3 +14,6 @@ e2e/results/
 server/static/editor.*
 server/static/htmx.min.js
 .scratch/
+
+# Download counts, made when the website is published (scripts/download-stats.mjs)
+/site/downloads/

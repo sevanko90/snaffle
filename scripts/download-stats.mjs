@@ -1,26 +1,36 @@
 // Counts downloads for the README's badges: pulls of the server image, and extension files from
-// GitHub releases. Run by .github/workflows/stats.yml weekly, and by build.yml just before it
-// deletes old releases (GitHub forgets a deleted release's counts; the saved ones are kept).
+// GitHub releases. Run by .github/workflows/pages.yml, which publishes the numbers with the website:
+//   downloads/stats.json      every file's last count, and the totals by date
+//   downloads/image.json, downloads/extension.json   what shields.io shows in the badges
 //
-// The numbers live on the "stats" branch, which only ever has one commit, replaced each time:
-//   stats.json      every file's last count, and the totals by date
-//   image.json, extension.json   what shields.io shows in the badges
-// Totals never go down. Nothing is pushed if neither has changed.
+// GitHub forgets a deleted release's counts (old extension releases are deleted), so each run
+// starts from the published stats.json and only ever raises its numbers. If that can't be read it
+// fails, and the website stays as it was; if it isn't there (404), it starts from
+// download-stats-start.json.
 //
-//   node scripts/download-stats.mjs [--dry-run]     GITHUB_TOKEN is optional (a higher API limit)
-import { execFileSync } from 'node:child_process';
+//   node scripts/download-stats.mjs     GITHUB_TOKEN is optional (a higher API limit)
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const REPO = 'sevanko90/snaffle';
 const IMAGE_PAGE = `https://github.com/${REPO}/pkgs/container/snaffle`;
-const BRANCH = 'refs/heads/stats';
-const dryRun = process.argv.includes('--dry-run');
-
-const git = (args, input) => execFileSync('git', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'] }).trim();
+const PUBLISHED = process.env.STATS_URL ?? 'https://sevanko90.github.io/snaffle/downloads/stats.json';
+const OUT = new URL('../site/downloads/', import.meta.url);
 
 async function get(url, headers = {}) {
   const res = await fetch(url, { headers: { 'User-Agent': 'snaffle-stats', ...headers }, signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`${url} answered ${res.status}`), { status: res.status });
   return res;
+}
+
+/** The numbers so far. The query avoids a cached copy. */
+async function published() {
+  try {
+    return await (await get(`${PUBLISHED}?t=${Date.now()}`)).json();
+  } catch (err) {
+    if (err.status !== 404) throw err;
+    console.log('::warning::No published download counts: starting from download-stats-start.json.');
+    return JSON.parse(readFileSync(new URL('download-stats-start.json', import.meta.url), 'utf8'));
+  }
 }
 
 /** Downloads of each extension file in the releases there are now (not the source zips). */
@@ -45,48 +55,34 @@ async function imagePulls() {
   return Number(n.replaceAll(',', ''));
 }
 
-// What's saved. If the branch is there but can't be read, stop: starting afresh would lose it.
-const was = git(['ls-remote', 'origin', BRANCH]).split(/\s/)[0];
-let saved = { image: 0, files: {}, history: [] };
-if (was) {
-  git(['fetch', '--quiet', '--depth=1', 'origin', was]);
-  saved = JSON.parse(git(['show', `${was}:stats.json`]));
-}
-const total = (files) => Object.values(files).reduce((a, b) => a + b, 0);
-
+const saved = await published();
 const files = { ...saved.files };
 for (const [name, n] of Object.entries(await extensionFiles())) files[name] = Math.max(n, files[name] ?? 0);
+const extension = Object.values(files).reduce((a, b) => a + b, 0);
 
 let image = saved.image;
 try {
   image = Math.max(image, await imagePulls());
 } catch (err) {
-  // Save the rest, then fail the run so someone looks.
+  // The website is still published, with the last number; the workflow fails at the end.
   console.log(`::error::${err.message}`);
-  process.exitCode = 1;
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'image_failed=true\n');
 }
 
-const extension = total(files);
-console.log(`Image pulls: ${saved.image} -> ${image}. Extension downloads: ${total(saved.files)} -> ${extension}.`);
-if (was && image === saved.image && extension === total(saved.files)) {
-  console.log('No change.');
-} else {
+// By date, only when a total changed.
+const last = saved.history.at(-1);
+const history = [...saved.history];
+if (last?.image !== image || last?.extension !== extension) {
   const date = new Date().toISOString().slice(0, 10);
-  const history = [...saved.history.filter((h) => h.date !== date), { date, image, extension }];
-  const badge = (label, n) => ({ schemaVersion: 1, label, message: n.toLocaleString('en-GB'), color: 'blue' });
-  const out = {
-    'extension.json': badge('extension downloads', extension),
-    'image.json': badge('server image pulls', image),
-    'stats.json': { image, files, history },
-  };
-  if (dryRun) {
-    console.log(JSON.stringify(out, null, 2));
-  } else {
-    const tree = Object.entries(out).map(([name, data]) => `100644 blob ${git(['hash-object', '-w', '--stdin'], JSON.stringify(data, null, 2) + '\n')}\t${name}\n`);
-    // A commit with no parent, so the branch never gathers history. The lease refuses to replace
-    // anything but what was read above (a release and the weekly run at the same moment).
-    const commit = git(['commit-tree', git(['mktree'], tree.join('')), '-m', 'Download stats']);
-    git(['push', '--quiet', `--force-with-lease=${BRANCH}:${was}`, 'origin', `${commit}:${BRANCH}`]);
-    console.log('Saved.');
-  }
+  if (last?.date === date) history.pop();
+  history.push({ date, image, extension });
 }
+
+const badge = (label, n) => ({ schemaVersion: 1, label, message: n.toLocaleString('en-GB'), color: 'blue' });
+mkdirSync(OUT, { recursive: true });
+for (const [name, data] of Object.entries({
+  'stats.json': { image, files, history },
+  'image.json': badge('server image pulls', image),
+  'extension.json': badge('extension downloads', extension),
+})) writeFileSync(new URL(name, OUT), JSON.stringify(data, null, 2) + '\n');
+console.log(`Server image pulls: ${image}. Extension downloads: ${extension}.`);

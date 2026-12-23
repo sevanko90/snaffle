@@ -183,6 +183,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write # to start pages.yml
     steps:
       - uses: actions/checkout@v7
       - name: Check the tag matches extension/package.json
@@ -206,30 +207,11 @@ jobs:
           make_latest: 'true'
           generate_release_notes: true
 
-      # A deleted release takes its download counts with it, so save them first (README badges). If
-      # that fails, the release still stands and the old ones wait for the next one.
-      - name: Save the download counts
-        id: stats
-        continue-on-error: true
-        run: node scripts/download-stats.mjs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GIT_AUTHOR_NAME: github-actions[bot]
-          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-          GIT_COMMITTER_NAME: github-actions[bot]
-          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-
-      # The Releases page sorts by tag name, not date, so it fills with old releases out of order.
-      # Keep the three newest extension releases there; every release's notes are in CHANGELOG.md, and
-      # the tags stay (so "Full Changelog" links keep working).
-      - name: Keep only the three newest extension releases
-        if: steps.stats.outcome == 'success'
+      # Counts the downloads, then deletes all but the three newest extension releases (pages.yml).
+      - name: Update the website's download counts and tidy old releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release list --limit 200 --json tagName,publishedAt \
-            -q '[.[] | select(.tagName | startswith("extension-v"))] | sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' |
-            while read -r tag; do gh release delete "$tag" --yes; done
+        run: gh workflow run pages.yml --ref main
 
   # A server release: the tagged commit was checked when it reached main (every change comes in by a
   # pull request, and the version bump goes straight to main), so the checks don't run again here.

@@ -1,16 +1,19 @@
-# Publishes the brochure site (site/) to GitHub Pages when it changes on main.
+# Publishes the brochure site (site/) to GitHub Pages when it changes on main, with the download
+# counts the README's badges show (scripts/download-stats.mjs). A daily run keeps those current, and
+# an extension release starts one. Then it deletes old extension releases: only here, once their
+# counts are published, as GitHub forgets them.
 name: Website
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/download-stats*', '.github/workflows/pages.yml']
+  schedule:
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -19,14 +22,48 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      image_failed: ${{ steps.count.outputs.image_failed }}
     steps:
       - uses: actions/checkout@v7
+      - name: Count downloads
+        id: count
+        run: node scripts/download-stats.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # The Releases page sorts by tag name, not date, so it fills with old releases out of order.
+  # Keep the three newest extension releases there; every release's notes are in CHANGELOG.md, and
+  # the tags stay (so "Full Changelog" links keep working).
+  tidy:
+    name: Keep only the three newest extension releases
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 200 --json tagName,publishedAt \
+            -q '[.[] | select(.tagName | startswith("extension-v"))] | sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' |
+            while read -r tag; do gh release delete "$tag" --yes; done
+      - name: Say if the image count couldn't be read
+        if: needs.deploy.outputs.image_failed == 'true'
+        run: |
+          echo "::error::The server image's pulls couldn't be read from its package page; the badge shows the last number."
+          exit 1
