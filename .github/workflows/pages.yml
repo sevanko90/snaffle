@@ -1,7 +1,5 @@
 # Publishes the brochure site (site/) to GitHub Pages when it changes on main, with the download
-# counts the README's badges show (scripts/download-stats.mjs). A daily run keeps those current, and
-# an extension release starts one. Then it deletes old extension releases: only here, once their
-# counts are published, as GitHub forgets them.
+# counts the README's badges show (scripts/download-stats.mjs). A daily run keeps those current.
 name: Website
 
 on:
@@ -14,6 +12,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: pages
@@ -22,15 +22,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    outputs:
-      image_failed: ${{ steps.count.outputs.image_failed }}
     steps:
       - uses: actions/checkout@v7
       - name: Count downloads
@@ -52,26 +46,9 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v5
-
-  # The Releases page sorts by tag name, not date, so it fills with old releases out of order.
-  # Keep the three newest extension releases there; every release's notes are in CHANGELOG.md, and
-  # the tags stay (so "Full Changelog" links keep working).
-  tidy:
-    name: Keep only the three newest extension releases
-    needs: deploy
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh release list --limit 200 --json tagName,publishedAt \
-            -q '[.[] | select(.tagName | startswith("extension-v"))] | sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' |
-            while read -r tag; do gh release delete "$tag" --yes; done
+      # After publishing, so the website isn't held up by it.
       - name: Say if the image count couldn't be read
-        if: needs.deploy.outputs.image_failed == 'true'
+        if: steps.count.outputs.image_failed == 'true'
         run: |
           echo "::error::The server image's pulls couldn't be read from its package page; the badge shows the last number."
           exit 1
