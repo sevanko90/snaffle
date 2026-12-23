@@ -2,6 +2,28 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.8.2 (23 December 2026)
+Tag `server-v0.8.2`.
+
+See which version your server is running.
+
+### New
+- **Version on the Admin page.** Under the heading: the version the server is running, so you can check an update has arrived, and a link to Snaffle on GitHub.
+
+### Database
+No changes.
+
+### Extension
+No update needed.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.8.2` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.8.1...server-v0.8.2
+
 ## Server 0.8.1 (23 December 2026)
 Tag `server-v0.8.1`.
 
