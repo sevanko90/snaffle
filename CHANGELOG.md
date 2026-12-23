@@ -10,7 +10,7 @@ Forwarded emails can bring their web pictures with them.
 ### New
 - **Pictures from the web, when you ask.** Many emails don't contain their pictures, only links to them, and Snaffle leaves those out because fetching them can tell the sender. To include them, add **+p** or **-p** before the @ of your Snaffle address: `snaffle+p@example.com`, or `you+snaffle-…-p@example.com`. There's nothing to set up in Snaffle, and Settings shows the address to use. Your mail provider must deliver it: +p needs + addresses.
 - **Fetched once, then yours.** Snaffle fetches the pictures as it saves the note and keeps them as the note's own files, so opening the note never contacts the sender. The sender may see that one fetch, and your server's address.
-- **Fetched carefully.** Only from public internet addresses, never your own network, with limits on number, size and time. Only PNG, JPEG, GIF and WebP pictures are kept, and hidden or tiny tracking pictures are skipped. If one can't be fetched, its description stays and the note says how many are missing.
+- **Fetched carefully.** Only from public internet addresses (private network addresses are refused), with limits on number, size and time. Only PNG, JPEG, GIF and WebP pictures are kept, and hidden or tiny tracking pictures are skipped. If one can't be fetched, its description stays and the note says how many are missing.
 
 ### Changes
 - **Allowed senders** in Settings is a fixed four lines that scrolls, instead of a box you can resize.
