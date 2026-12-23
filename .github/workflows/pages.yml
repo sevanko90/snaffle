@@ -1,10 +1,13 @@
-# Publishes the brochure site (site/) to GitHub Pages when it changes on main.
+# Publishes the brochure site (site/) to GitHub Pages when it changes on main, with the download
+# counts the README's badges show (scripts/download-stats.mjs). A daily run keeps those current.
 name: Website
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/download-stats*', '.github/workflows/pages.yml']
+  schedule:
+    - cron: '17 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,9 +27,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - name: Count downloads
+        id: count
+        run: node scripts/download-stats.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # A spare copy, on the run's own page: the published one is otherwise the only one.
+      - name: Keep a copy of the counts
+        uses: actions/upload-artifact@v7
+        with:
+          name: download-stats
+          path: site/downloads/stats.json
+          if-no-files-found: error
+          retention-days: 90
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v5
+      # After publishing, so the website isn't held up by it.
+      - name: Say if the image count couldn't be read
+        if: steps.count.outputs.image_failed == 'true'
+        run: |
+          echo "::error::The server image's pulls couldn't be read from its package page; the badge shows the last number."
+          exit 1
