@@ -66,6 +66,7 @@ redeploys; the admin reads the latest lines on the Admin page or downloads it. R
 
 ## Admin
 
+- The server's version (from `server/package.json`) and a link to the GitHub repository.
 - **Space used** per person, from file sizes on disk only: nothing opens or reads their data.
 - **Compact**: gives back the empty space deleted clips leave in each user's database.
 - Users (reset link, disable, enable, delete after typing the username), invites.

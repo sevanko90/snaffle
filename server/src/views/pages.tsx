@@ -10,6 +10,7 @@ import { formatBytes, formatDate, formatDateTime, hostname, timeAgo } from './ut
 import { raw } from 'hono/html';
 import { staticUrl } from '../static.ts';
 import { config } from '../config.ts';
+import { VERSION } from '../log.ts';
 import { MailInSection, type MailInView } from './mailin.tsx';
 
 type User = { id: number; username: string; role: string };
@@ -1155,6 +1156,13 @@ export function AdminPage(props: {
     <Layout title="Admin" user={props.user} nav="admin">
       <section class="admin">
         <h1>Admin</h1>
+        <p class="hint">
+          Snaffle server {VERSION}
+          {' · '}
+          <a href="https://github.com/sevanko90/snaffle" target="_blank" rel="noopener noreferrer">
+            Snaffle on GitHub <Icon name="external" size={12} />
+          </a>
+        </p>
         <Flash error={props.error} message={props.message} />
 
         {props.newLink && (
