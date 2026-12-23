@@ -13,13 +13,13 @@ body{margin:0}
 a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
 </style>
 </helmet>
-<div style="width:1280px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:28px">
+<div style="width:2440px;box-sizing:border-box;padding:40px 48px;background:#f7f5f0;color:#1f2328;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;gap:28px">
 <div style="display:flex;flex-direction:column;gap:6px">
 <p style="margin:0;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:{{accent}}">Website · Settings → Email in (built)</p>
 <p style="margin:0;font-size:15px;color:#5c6066;max-width:1000px">Forward an email to your Snaffle address and it becomes a note, with its PDFs and pictures. Snaffle signs in to a mailbox of yours over IMAP, stays connected (IDLE), reads only mail sent to that address, and moves each one it saves to a folder there named Snaffled.</p>
 </div>
 
-<div style="display:grid;grid-template-columns:640px minmax(0,1fr);gap:28px;align-items:start">
+<div style="display:grid;grid-template-columns:600px 600px minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start">
 
 <div style="display:flex;flex-direction:column;gap:8px">
 <p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">1. The section on Settings, switched on and watching</p>
@@ -34,6 +34,14 @@ a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
 <div style="display:flex;gap:10px"><label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:#1f2328;flex:1">IMAP server<span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328">imap.example.com</span></label><label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:#1f2328;width:96px">Port<span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328">993</span></label></div>
 <label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:#1f2328">Username<span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328">me@example.com</span></label>
 <label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:#1f2328">App password<span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328;color:#8a8d91">Saved (leave empty to keep it)</span></label>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">1, continued: the rest of the same form (one card on the page)</p>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="background:#ffffff;border:1px solid #e3dfd6;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px">
 <p style="margin:0;font-size:15px;font-weight:600">Snaffle address</p>
 <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px dashed {{accent}};border-radius:6px;background:{{accentSoft}}">
 <code style="flex:1;font-family:ui-monospace,Menlo,monospace;font-size:15px">me+snaffle-5fjavv6m@example.com</code>
@@ -83,6 +91,9 @@ a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
 <p style="margin:0;padding:10px 12px;border-radius:6px;font-size:14px;line-height:1.45;background:#fbf1d9;color:#6b4a07">Test cancelled.</p>
 </div>
 
+</div>
+
+<div style="display:flex;flex-direction:column;gap:22px">
 <div style="display:flex;flex-direction:column;gap:8px">
 <p style="margin:0;font-size:13px;font-weight:600;color:#5c6066">4. What an email becomes: a note</p>
 <div style="background:#ffffff;border:1px solid #e3dfd6;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.5">
@@ -99,7 +110,7 @@ a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1530}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":2440,"height":1004}}'>
 class Component extends DCLogic {
 renderVals() {
 const accent = this.props.accent ?? '#6b3a6e';
