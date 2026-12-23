@@ -33,7 +33,7 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | `/settings` | change password, passkeys, extension tokens, email in |
 | `GET /settings/email-in/status` | email in's status line alone; it refreshes itself while connecting |
 | `POST /settings/email-in` | email in's form; its `action` is save, test (sign in and out), regenerate (a new + address) or remove. See [mailin.md](mailin.md) |
-| `/admin` | admin only: space used, users, invites, compact databases, server log, backup |
+| `/admin` | admin only: server version, space used, users, invites, compact databases, server log, backup |
 | `/invite/:token` | create an account from an invite |
 | `/reset/:token` | choose a new password from a reset link |
 | `/healthz` | health check for hosting platforms |
