@@ -134,6 +134,13 @@ request that ran them; the workflow refuses a tag that isn't on main), and the I
 images are built side by side, ARM on GitHub's ARM runners. Keep the API
 backwards compatible, since people update the extension and their server at different times.
 
+**Download counts** (the README's badges): `.github/workflows/stats.yml` runs
+`scripts/download-stats.mjs` weekly, and an extension release runs it before deleting old releases,
+whose counts GitHub forgets. The numbers, with their history by date, are on the `stats` branch: one
+commit, replaced each time. Don't delete that branch. Image pulls include updates and automated
+pulls, so they aren't a count of people; they're read from the package's page, as GitHub has no API
+for them, and the run fails if that page changes.
+
 ## Useful commands (inside the container)
 
 | Command | What it does |
