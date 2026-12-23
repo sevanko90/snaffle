@@ -62,5 +62,20 @@ export default defineConfig({
   zip: {
     artifactTemplate: 'snaffle-{{version}}-{{browser}}.zip',
     sourcesTemplate: 'snaffle-{{version}}-sources.zip',
+    // Firefox's reviewers build from the sources zip (see SOURCE.md), so it holds all that takes:
+    // the extension, what it imports from the server's folder, and npm's lock file with the
+    // package.json of every workspace. Import another server file and it has to be added here
+    // (scripts/check-sources-zip.sh, run by the build, fails otherwise).
+    sourcesRoot: '..',
+    includeSources: [
+      'LICENSE',
+      'package.json',
+      'package-lock.json',
+      'extension/**',
+      'server/package.json',
+      'server/src/shared/**',
+      'server/static/snaffle.css',
+      'e2e/package.json',
+    ],
   },
 });

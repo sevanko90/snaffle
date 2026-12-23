@@ -156,7 +156,8 @@ changes.
 | `npm run ext:dev` | extension dev server with hot reload (load `extension/.output/chrome-mv3-dev`) |
 | `npm run ext:build` | build the extension for Chrome, Edge and Firefox (`extension/.output/chrome-mv3`, `edge-mv3`, `firefox-mv3`) |
 | `npm run build -w extension` | Chrome only (also `build:edge`, `build:firefox`, `build:safari`) |
-| `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/` |
+| `npm run zip:all -w extension` | store-ready zips for Chrome, Edge and Firefox in `extension/.output/`, and the sources zip Firefox's reviewers build from (`extension/SOURCE.md`) |
+| `scripts/check-sources-zip.sh` | after `zip:all`: check that the sources zip builds the same Firefox extension (the build workflow does this too) |
 | `npm run user:password` | reset a forgotten password (any user; others can also get a reset link from the admin) |
 | `npm run generate-key -w server` | print a new random `ENCRYPTION_KEY` |
 
