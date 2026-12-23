@@ -138,7 +138,9 @@ backwards compatible, since people update the extension and their server at diff
 `.github/workflows/pages.yml` runs `scripts/download-stats.mjs` daily, when the site changes and
 after an extension release. GitHub forgets a deleted release's counts, so each run carries on from
 the published `downloads/stats.json` (which also has the totals by date), and old extension releases
-are deleted only after their counts are published. Image pulls include updates and automated pulls,
+are deleted only after their counts are published. Each run also keeps a copy for 90 days (the
+`download-stats` artifact on its page in Actions): if the published file is ever lost, put the
+newest copy in `scripts/download-stats-start.json` and the counts carry on from it. Image pulls include updates and automated pulls,
 so they aren't a count of people; they're read from the package's page, as GitHub has no API for
 them, and the run fails (after publishing) if that page changes.
 
