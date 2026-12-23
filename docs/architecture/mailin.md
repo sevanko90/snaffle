@@ -18,6 +18,11 @@ watcher, email to note) and `server/src/views/mailin.tsx` (the Settings section)
     `me+snaffle-<8 random letters and digits>@example.com` (the provider must deliver +addresses
     to the mailbox). **New address** makes another; mail to the old one is no longer saved.
   - *An address I give*: any address that arrives in the mailbox (an alias, or a mailbox of its own).
+- **With pictures from the web**: the same address with `+p` or `-p` before the `@`
+  (`snaffle+p@example.com`, `me+snaffle-ab12cd34-p@example.com`). Nothing to set up: both are always
+  recognised, and the page shows the one likelier to work (`-p` when the address already has a
+  `+`). The provider must deliver it: `+p` needs +addresses, `-p` on an address without a `+`
+  needs an alias or catch-all. See [Pictures from the web](#pictures-from-the-web-mailinpicturests).
 - **Allowed senders** (optional): addresses or `@domain`s, one a line. See below.
 - **Put new notes in**: a folder, or No folder. A folder deleted later means No folder.
 - **Remove** clears it all, password included.
@@ -36,8 +41,9 @@ sign-ins.
 On connecting and on each new message it searches INBOX for UIDs above the last one seen
 (`uid_validity` + `last_uid`; a new UIDVALIDITY starts over) and fetches each one's header with
 BODY.PEEK, so nothing is marked read. A message is ours if the Snaffle address is in To, Cc, Bcc,
-Delivered-To, X-Original-To, Envelope-To, X-Delivered-To or Resent-To, and it arrived after
-`since_at`. Ours: the whole message is fetched (up to 60 MB; bigger ones are left, with a line in
+Delivered-To, X-Original-To, Envelope-To, X-Delivered-To or Resent-To, as set up or with `+p` or
+`-p` (sent to both counts as with pictures; an address that itself ends in `-p` is plain), and it
+arrived after `since_at`. Ours: the whole message is fetched (up to 60 MB; bigger ones are left, with a line in
 the status), saved as a note, recorded by Message-ID in `mail_in_saved` (so it's never saved
 twice), and moved to a folder named **Snaffled** in the mailbox (made if missing). Any other
 message is never opened, flagged or moved.
@@ -70,13 +76,39 @@ too. The secret address is the main protection; the list is a second lock.
   Layout tables (nested, or of single cells) become paragraphs; tables of data become markdown
   tables, their first row the heading. `style`, `script` and `head` go. Pictures that are part of
   the email (`cid:`) become the note's own, in place; pictures on other sites are left out (only
-  their alt text stays), since showing them would tell the sender the note was read.
+  their alt text stays), since showing them would tell the sender the note was read. Mail sent to
+  the `+p` or `-p` address has them fetched instead (below).
 - **Files**: pictures (up to 20 MB) and PDFs (up to 50 MB, their words read for search, as notes'
   PDFs) become the note's files, after the text unless placed in it. Other files are listed as
   not saved: notes hold pictures and PDFs.
 - **Last lines**, after a rule: `Email from:` and `Sent:`, taken from a forwarded message's block
   ("Forwarded message", "Begin forwarded message:", Outlook's From/Sent) when there is one, else
   from the email's own headers; then anything not saved.
+
+## Pictures from the web (`mailin/pictures.ts`)
+
+Nothing in a forwarded email says whether its pictures were already loaded in the mail app, so the
+person says it by the address they forward to. Then the pictures are fetched once, while saving,
+and become the note's own files, in place: opening the note never contacts the sender. The sender
+can see that one fetch, and the server's IP address.
+
+Whoever wrote the email chose the addresses, and a forwarded email from an allowed sender still
+holds someone else's, so every fetch is guarded (SSRF):
+
+- http and https on their standard ports; no sign-in in the address; no cookies or referrer sent.
+- The host is looked up once, only public IP addresses are kept, and the connection is made to
+  those, so a second DNS answer can't redirect it. Refused: private, loopback, link-local (cloud
+  metadata), carrier NAT, multicast and reserved ranges; any IPv6 outside 2000::/3 (IPv4 written
+  as IPv6 included), 6to4; and the networks of the server's own interfaces. In a container those
+  are Docker's, so a home network's *public IPv6* addresses are only guarded by not being known.
+- Up to 5 redirects, each checked the same way.
+- 50 pictures, 20 MB each, 50 MB in all; 15 seconds each, a minute in all; four at a time.
+- PNG, JPEG, GIF or WebP by their first bytes; no SVG.
+- Pictures marked as hidden or 2 pixels or less aren't fetched; ones that turn out that small are
+  dropped. This avoids the obvious trackers only: any picture's address can be unique to a person.
+
+One that can't be fetched leaves its alt text, and the note ends with how many failed. It never
+stops the note being saved. Addresses aren't logged.
 
 ## Data and security
 
@@ -90,5 +122,6 @@ email in off on the old one so the two don't read the same mailbox.
 ## Testing
 
 `server/test/mailin.test.ts` covers matching, sender checks, titles, forwarded blocks, HTML to
-markdown, saving and the settings. `server/test/mailin-imap.test.ts` runs the watcher against a
+markdown, saving and the settings; `server/test/mailin-pictures.test.ts` the fetching of pictures
+and its guards. `server/test/mailin-imap.test.ts` runs the watcher against a
 real IMAP server (Dovecot, docker-compose.yml's `test` profile): `scripts/dev.sh test-imap`.

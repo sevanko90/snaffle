@@ -102,6 +102,11 @@ someone controlling the running server, which must decrypt to search and display
   clip, a saved page (served sandboxed as any). Files are judged by their first bytes, with the
   note upload limits.
 
+- Pictures an email shows from the web are fetched by the server only for mail sent to the `+p` or
+  `-p` address, from public addresses only, with limits
+  ([mailin.md](mailin.md#pictures-from-the-web-mailinpicturests)). It's the only place the server
+  requests an address someone else wrote.
+
 ## Share links
 
 A folder or one clip or note can be shared by link (`/s/<token>`; 32 random bytes). Whoever has the

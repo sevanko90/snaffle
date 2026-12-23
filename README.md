@@ -111,6 +111,10 @@ security settings), and Snaffle reads only the mail sent to their Snaffle addres
   +addresses, as most do), or
 - **an address they give**, such as an alias that arrives in that mailbox.
 
+Pictures an email shows from the web are left out, since fetching them can tell the sender. To
+include them, forward to the same address with **+p** (or **-p**) before the @, such as
+snaffle+p@example.com.
+
 Saved emails move to a folder named **Snaffled** in the mailbox; other mail isn't touched. The
 connection stays open and the mail server says when mail arrives, so there's no polling. Details:
 [docs/architecture/mailin.md](docs/architecture/mailin.md).
