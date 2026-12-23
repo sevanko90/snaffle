@@ -195,6 +195,17 @@ export function inboxAddress(s: Pick<MailInSettings, 'addressMode' | 'baseAddres
   return s.baseAddress ? aliasAddress(s.baseAddress.trim(), s.aliasTag) : '';
 }
 
+/**
+ * The address to show for "with pictures from the web": +p before the @, or -p if there's already
+ * a + (mail apps and providers can be fussy about two). Both are accepted (message.ts, sentTo).
+ */
+export function picturesAddress(address: string): string {
+  const at = address.lastIndexOf('@');
+  if (at < 1) return '';
+  const local = address.slice(0, at);
+  return `${local}${local.includes('+') ? '-p' : '+p'}${address.slice(at)}`;
+}
+
 /** One address or @domain a line (commas and spaces work too), lower case, without repeats. */
 export function parseSenders(text: string): string[] {
   const out = new Set<string>();

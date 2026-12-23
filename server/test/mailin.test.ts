@@ -238,6 +238,13 @@ test('settings page: shows the section, refuses bad input and keeps what was typ
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
 });
 
+test('settings page: says +p or -p fetches pictures, with the address to use', async () => {
+  const { MailInSection } = await import('../src/views/mailin.tsx');
+  const html = String(MailInSection({ view: { settings: runAs(owner, settings.getMailIn), address: 'snaffle@example.com', status: { state: 'off' }, folders: [] } }));
+  assert.match(html, /Add \+p or -p before the @ to also fetch pictures/);
+  assert.match(html, /<code>snaffle\+p@example\.com<\/code>/);
+});
+
 test('status line: refreshes itself while connecting, and stops once it knows', async () => {
   const { MailInStatusLine } = await import('../src/views/mailin.tsx');
   const view = (state: 'connecting' | 'watching') => ({

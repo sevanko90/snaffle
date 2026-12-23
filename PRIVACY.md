@@ -77,7 +77,9 @@ is responsible for it and for the people they invite. What the software itself d
   app password you give, which is stored encrypted. It reads the headers of new mail to find
   messages sent to your Snaffle address, saves those as notes and moves them to a folder named
   Snaffled; other mail is never opened, marked read or moved. Remove it in Settings and the
-  password goes with it.
+  password goes with it. Pictures an email shows from the web are left out, unless you send it to
+  your address with +p or -p: then the server fetches them once, and the sender may see that and
+  the server's address.
 - **Shared links**: a folder or item you share by link can be read by anyone who has the link,
   until you stop it or it expires.
 - **Cookies**: the website sets one cookie, to keep you signed in (and, while the server is being
@@ -91,7 +93,8 @@ is responsible for it and for the people they invite. What the software itself d
   deletes all your data from the server. Backups the admin made keep their copy until deleted.
 
 The server doesn't contact the Snaffle project or any other service, apart from the mail server
-you give it for email in.
+you give it for email in and, for emails you send to the pictures address, the sites their
+pictures are on.
 
 ## Children
 

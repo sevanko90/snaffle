@@ -98,6 +98,17 @@ test('saves mail sent to the alias, moves it, leaves other mail alone', { skip }
   assert.equal(runAs(owner, () => udb().prepare('SELECT count(*) AS n FROM items').get() as { n: number }).n, 1);
 });
 
+test('mail to the -p address is ours too, and its pictures are tried', { skip }, async () => {
+  const address = runAs(owner, () => settings.inboxAddress(settings.getMailIn())).replace('@', '-p@');
+  const html = message(address, 'With pictures', 'pictures').replace('text/plain', 'text/html').replace('Body of', '<img src="http://127.0.0.1/a.png" alt="Logo"> Body of');
+  await other.append('INBOX', html);
+  const note = await waitFor('the note', () =>
+    runAs(owner, () => udb().prepare("SELECT note FROM items WHERE title = 'With pictures'").get() as { note: string } | undefined),
+  );
+  assert.match(note.note, /\[Logo\].*Body of/);
+  assert.match(note.note, /1 picture from the web couldn't be fetched/, 'a private address is refused');
+});
+
 test('a wrong password stops it, without retrying', { skip }, async () => {
   stopMailIn(owner);
   runAs(owner, () => {

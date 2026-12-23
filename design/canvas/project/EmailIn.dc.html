@@ -40,13 +40,14 @@ a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
 <span style="display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:6px;border:1px solid #cfcabe;background:#ffffff;font-size:15px;color:#1f2328;height:30px;font-size:14px;padding:0 10px">Copy</span>
 <span style="font-size:14px;padding:0 10px">New address</span>
 </div>
+<p style="margin:0;font-size:14px;color:#5c6066;font-weight:400;line-height:1.45">Add +p or -p before the @ to also fetch pictures the email shows from the web: <code style="font-family:ui-monospace,Menlo,monospace">me+snaffle-5fjavv6m-p@example.com</code>. They're fetched once, as the note is saved; the sender may see that, and your server's address.</p>
 <div style="display:flex;align-items:center;gap:8px;font-size:15px"><span style="width:16px;height:16px;border-radius:50%;border:1px solid #8a8d91;box-sizing:border-box;flex:none;border:5px solid {{accent}}"></span>A secret + address made from mine</div>
 <div style="padding-left:26px;display:flex;flex-direction:column;gap:6px"><span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328">me@example.com</span><p style="margin:0;font-size:14px;color:#5c6066;font-weight:400;line-height:1.45">Your provider must deliver mail sent to you+anything@ to you. Keep the address to yourself: anyone who has it can add notes.</p></div>
 <div style="display:flex;align-items:center;gap:8px;font-size:15px"><span style="width:16px;height:16px;border-radius:50%;border:1px solid #8a8d91;box-sizing:border-box;flex:none"></span>An address I give</div>
 <div style="padding-left:26px;display:flex;flex-direction:column;gap:6px"><span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328;color:#8a8d91">snaffle@example.com</span><p style="margin:0;font-size:14px;color:#5c6066;font-weight:400;line-height:1.45">An alias or a mailbox of its own that delivers to the mailbox above.</p></div>
 <p style="margin:0;font-size:15px;font-weight:600">Allowed senders</p>
 <p style="margin:0;font-size:14px;color:#5c6066;font-weight:400;line-height:1.45">Optional: one address or @domain a line. Mail from anyone else is left in your inbox. A sender is only believed when your mail provider has checked the mail really comes from them (DMARC or DKIM).</p>
-<div style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328;height:72px;align-items:flex-start;padding-top:8px;flex-direction:column;gap:2px"><span>me@example.com</span><span>@shop.example</span></div>
+<div style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328;height:111px;align-items:flex-start;padding-top:8px;flex-direction:column;gap:2px"><span>me@example.com</span><span>@shop.example</span></div>
 <label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:#1f2328">Put new notes in<span style="height:40px;box-sizing:border-box;border:1px solid #cfcabe;border-radius:6px;background:#ffffff;padding:0 10px;display:flex;align-items:center;font-size:16px;font-weight:400;color:#1f2328;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Bills<span style="flex:1"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
 <div style="display:flex;align-items:center;gap:12px">
 <span style="color:#b3261e;font-size:15px;padding:0 12px">Remove</span>
@@ -92,13 +93,13 @@ a{color:{{accent}};text-decoration:none}a:hover{text-decoration:underline}
 <div style="height:1px;background:#e3dfd6"></div>
 <p style="margin:0;color:#5c6066;font-size:14px">Email from: Energy Co &lt;bills@energy.example&gt;<br>Sent: 1 Dec 2026 at 09:00<br>Not saved: usage.xlsx was left out: notes hold pictures and PDFs.</p>
 </div>
-<p style="margin:0;font-size:14px;color:#5c6066;font-weight:400;line-height:1.45">Title: the subject without Fwd:/Re:. Layout tables become paragraphs, tables of data stay tables. Pictures sent with the email stay; pictures on other sites are left out (they'd tell the sender). The sender and date come from the forwarded block when there is one.</p>
+<p style="margin:0;font-size:14px;color:#5c6066;font-weight:400;line-height:1.45">Title: the subject without Fwd:/Re:. Layout tables become paragraphs, tables of data stay tables. Pictures sent with the email stay; pictures on other sites are left out (they'd tell the sender), unless it was sent to the +p or -p address. The sender and date come from the forwarded block when there is one.</p>
 </div>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6b3a6e","options":["#6b3a6e","#2b5f8a","#7a4b2a"]},"$preview":{"width":1280,"height":1530}}'>
 class Component extends DCLogic {
 renderVals() {
 const accent = this.props.accent ?? '#6b3a6e';

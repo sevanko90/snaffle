@@ -224,9 +224,10 @@ class Watcher {
       const head = await imap.fetchOne(String(uid), { uid: true, internalDate: true, size: true, headers: true }, { uid: true });
       const arrived = head && head.internalDate ? new Date(head.internalDate).getTime() : 0;
       const recipients = head && head.headers ? recipientHeaders(head.headers.toString('utf8')) : [];
-      if (head && address && arrived >= since.getTime() && sentTo(address, recipients)) {
+      const sent = sentTo(address, recipients);
+      if (head && sent && arrived >= since.getTime()) {
         try {
-          await this.take(imap, uid, head.size ?? 0, s);
+          await this.take(imap, uid, head.size ?? 0, s, sent === 'pictures');
         } catch (err) {
           if (!imap.usable) throw err; // the connection went: retried on reconnecting
           const tries = (this.failures.get(uid) ?? 0) + 1;
@@ -241,8 +242,9 @@ class Watcher {
     }
   }
 
-  /** Saves one message sent to the Snaffle address, then moves it out of the inbox. */
-  private async take(imap: ImapFlow, uid: number, size: number, s: MailInSettings) {
+  /** Saves one message sent to the Snaffle address, then moves it out of the inbox. `pictures`: it
+   * was sent to the +p or -p address, so pictures it shows from the web are fetched too. */
+  private async take(imap: ImapFlow, uid: number, size: number, s: MailInSettings, pictures: boolean) {
     if (size > MAX_MESSAGE_BYTES) {
       this.as(() => setMailError(`A message of ${Math.round(size / 1048576)} MB was too big to save (the limit is ${MAX_MESSAGE_BYTES / 1048576} MB). It's still in your inbox.`));
       return;
@@ -261,7 +263,7 @@ class Watcher {
     const messageId = mail.messageId || `uid:${imap.mailbox && imap.mailbox.uidValidity}:${uid}`;
     if (!this.as(() => wasSaved(messageId))) {
       const folderIds = s.folderId != null && this.as(() => getFolder(s.folderId!)) ? [s.folderId] : [];
-      const saved = await runAs(this.userId, () => saveMail(mail, folderIds));
+      const saved = await runAs(this.userId, () => saveMail(mail, folderIds, { pictures }));
       this.as(() => {
         markSaved(messageId, saved.itemId);
         setMailSaved(saved.title);

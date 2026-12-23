@@ -6,6 +6,7 @@ import { createNote } from '../store/items.ts';
 import { deleteUnusedAssets, pictureSize, saveAsset, setPdfText, setPictureSize } from '../store/assets.ts';
 import { isPdf, pdfText } from '../pdftext.ts';
 import { NOTE_PDF_MB, NOTE_PICTURE_MB, pdfName, pictureType } from '../notefiles.ts';
+import { fetchPictures, webAddress, type Fetched } from './pictures.ts';
 
 // One email, as a note: its subject the title, its body the text (HTML turned into markdown),
 // its pictures and PDFs the note's files, and who sent it and when as a last line. The parts
@@ -34,10 +35,17 @@ export function recipientHeaders(header: string): string[] {
   return out;
 }
 
-/** True if the address is among the message's recipients (To, Cc, Delivered-To, X-Original-To, …). */
-export function sentTo(address: string, recipientHeaders: readonly string[]): boolean {
+/**
+ * Whether the address is among the message's recipients (To, Cc, Delivered-To, X-Original-To, …):
+ * 'plain', or 'pictures' if it has +p or -p before the @ (fetch the pictures it shows from the
+ * web); null if it isn't. The address exactly as set up is always plain, even if it ends in -p.
+ */
+export function sentTo(address: string, recipientHeaders: readonly string[]): 'plain' | 'pictures' | null {
   const want = address.trim().toLowerCase();
-  return !!want && addressesIn(recipientHeaders).includes(want);
+  if (!want) return null;
+  const to = addressesIn(recipientHeaders);
+  if (to.some((a) => a !== want && a.replace(/[+-]p@/, '@') === want)) return 'pictures';
+  return to.includes(want) ? 'plain' : null;
 }
 
 // --- may they send? ------------------------------------------------------------------------------
@@ -144,12 +152,28 @@ function isLayoutTable(table: Element): boolean {
   return rows.length === 0 || rows.every((r) => cellsOf(r).length < 2);
 }
 
-function turndown(inline: Map<string, Inline>): TurndownService {
+/** Marked as too small to see, or hidden: a tracking pixel or a spacer. */
+function isHiddenPicture(img: Element): boolean {
+  const tiny = (v: string | null | undefined) => /^\s*[0-2](\.\d+)?\s*(px)?\s*$/i.test(v ?? '');
+  const styleOf = (el: Element) => el.getAttribute('style') ?? '';
+  if (tiny(img.getAttribute('width')) || tiny(img.getAttribute('height'))) return true;
+  if ([...styleOf(img).matchAll(/(?:^|;)\s*(?:width|height)\s*:([^;!]*)/gi)].some((m) => tiny(m[1]))) return true;
+  for (let n: Node | null = img; n && n.nodeType === 1; n = n.parentNode) {
+    if (/(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(styleOf(n as Element))) return true;
+  }
+  return false;
+}
+
+/** The markdown for a picture on another site, or null to keep only its description. */
+type RemotePicture = (address: string) => string | null;
+
+function turndown(inline: Map<string, Inline>, remote?: RemotePicture): TurndownService {
   const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced', emDelimiter: '*', hr: '---' });
   td.use(gfm);
   td.remove(['style', 'script', 'head', 'title', 'meta', 'link']);
-  // Pictures: the email's own (cid:) become the note's; others would be fetched from the sender's
-  // server when the note is shown (and tell them it was), so only their description is kept.
+  // Pictures: the email's own (cid:) become the note's. Those on other sites never stay as links
+  // (showing the note would tell the sender): `remote` has fetched them, or only their
+  // description is kept.
   td.addRule('img', {
     filter: 'img',
     replacement: (_c, node) => {
@@ -163,6 +187,9 @@ function turndown(inline: Map<string, Inline>): TurndownService {
         }
         return '';
       }
+      const address = remote && !isHiddenPicture(el) ? webAddress(src) : null;
+      const md = address ? remote!(address) : null;
+      if (md !== null) return md;
       const alt = (el.getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim();
       return alt ? `[${alt.replace(/[\[\]]/g, '')}]` : '';
     },
@@ -195,14 +222,24 @@ function turndown(inline: Map<string, Inline>): TurndownService {
 }
 
 /** The body as markdown: the HTML part if there is one, else the text part. */
-export function bodyMarkdown(mail: Pick<ParsedMail, 'html' | 'textAsHtml' | 'text'>, inline: Map<string, Inline> = new Map()): string {
+export function bodyMarkdown(mail: Pick<ParsedMail, 'html' | 'textAsHtml' | 'text'>, inline: Map<string, Inline> = new Map(), remote?: RemotePicture): string {
   const html = typeof mail.html === 'string' && mail.html.trim() ? mail.html : mail.textAsHtml || '';
   if (!html.trim()) return (mail.text ?? '').trim();
-  return turndown(inline)
+  return turndown(inline, remote)
     .turndown(html)
     .replace(/\n{3,}/g, '\n\n')
     .replace(/^[ \t]+$/gm, '')
     .trim();
+}
+
+/** The web addresses of the pictures the email shows from other sites, hidden ones left out. */
+export function remotePictures(mail: Pick<ParsedMail, 'html' | 'textAsHtml' | 'text'>): string[] {
+  const found = new Set<string>();
+  bodyMarkdown(mail, new Map(), (address) => {
+    found.add(address);
+    return null;
+  });
+  return [...found];
 }
 
 // --- saving --------------------------------------------------------------------------------------
@@ -219,8 +256,15 @@ export function senderText(mail: Pick<ParsedMail, 'from'>): string {
   return v.name && v.address ? `${v.name} <${v.address}>` : v.address || v.name || '';
 }
 
-/** Saves the email as a note (as the current user) in the given folders. */
-export async function saveMail(mail: ParsedMail, folderIds: number[]): Promise<SavedMail> {
+/**
+ * Saves the email as a note (as the current user) in the given folders. With `pictures`, those it
+ * shows from the web are fetched and become the note's own (`fetcher` is replaced in tests).
+ */
+export async function saveMail(
+  mail: ParsedMail,
+  folderIds: number[],
+  { pictures = false, fetcher = fetchPictures }: { pictures?: boolean; fetcher?: (addresses: string[]) => Promise<Fetched> } = {},
+): Promise<SavedMail> {
   const title = noteTitle(mail.subject);
   const problems: string[] = [];
   const saved: string[] = [];
@@ -257,7 +301,23 @@ export async function saveMail(mail: ParsedMail, folderIds: number[]): Promise<S
       files.push({ md, cid });
     }
 
-    let md = bodyMarkdown(mail, inline);
+    const placed = new Map<string, string>();
+    if (pictures) {
+      let failed = 0;
+      for (const [address, got] of await fetcher(remotePictures(mail))) {
+        if (got === 'pixel') placed.set(address, '');
+        else if (got === 'failed') failed++;
+        else {
+          const id = saveAsset(got, pictureType(got)!);
+          setPictureSize(id, pictureSize(got));
+          saved.push(id);
+          placed.set(address, `![](asset/${id})`);
+        }
+      }
+      if (failed) problems.push(`${failed} ${failed === 1 ? 'picture' : 'pictures'} from the web couldn't be fetched.`);
+    }
+
+    let md = bodyMarkdown(mail, inline, (address) => placed.get(address) ?? null);
     // Attachments, and pictures the text didn't place, go after the text.
     const rest = files.filter((f) => !f.cid || !inline.get(f.cid)?.used).map((f) => f.md);
     if (rest.length) md += `${md ? '\n\n' : ''}${rest.join('\n\n')}`;

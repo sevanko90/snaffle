@@ -1,5 +1,5 @@
 import type { Folder } from '../store/folders.ts';
-import type { MailInSettings } from '../mailin/settings.ts';
+import { picturesAddress, type MailInSettings } from '../mailin/settings.ts';
 import type { MailInStatus } from '../mailin/watcher.ts';
 import { DefaultSubmit, FolderSelect } from './components.tsx';
 import { formatDateTime, timeAgo } from './util.ts';
@@ -134,6 +134,13 @@ export function MailInSection({ view }: { view: MailInView }) {
               )}
             </div>
           )}
+          {view.address && (
+            <p class="hint">
+              Add +p or -p before the @ to also fetch pictures the email shows from the web:{' '}
+              <code>{picturesAddress(view.address)}</code>. They're fetched once, as the note is saved; the sender may see
+              that, and your server's address.
+            </p>
+          )}
           <label class="check">
             <input type="radio" name="addressMode" value="alias" checked={mode === 'alias'} /> A secret + address made from mine
           </label>
@@ -172,7 +179,7 @@ export function MailInSection({ view }: { view: MailInView }) {
           </p>
           <textarea
             name="senders"
-            rows={3}
+            rows={4}
             placeholder="me@example.com"
             spellcheck={false}
             aria-label="Allowed senders"
