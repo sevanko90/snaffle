@@ -2,6 +2,31 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Server 0.8.3 (25 December 2026)
+Tag `server-v0.8.3`.
+
+Setting up a new server takes one form instead of two steps.
+
+### Changes
+- **Setup on one page.** Enter the setup code from the server's log and choose your username and password together. The next page shows your encryption key to save, with what to do with it. It's no longer on the setup page itself. If you set `ENCRYPTION_KEY` yourself before the first start, setup doesn't show it back to you, so keep your own copy.
+- **Restoring a backup** onto a new server is on the same page, under "Moving from another server?", with the same setup code.
+
+Servers already set up aren't affected.
+
+### Database
+No changes.
+
+### Extension
+No update needed.
+
+### Update
+Server image: `ghcr.io/sevanko90/snaffle:0.8.3` (also tagged `latest`).
+- Docker Compose: `docker compose pull && docker compose up -d`
+- Synology Container Manager: with `pull_policy: always` in the project's YAML (see the README's NAS section), stop the project and build it. Without it, stop the project, delete the old `ghcr.io/sevanko90/snaffle` image (Image), then start the project so it downloads the new one.
+- Sliplane: redeploy the service.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/server-v0.8.2...server-v0.8.3
+
 ## Server 0.8.2 (23 December 2026)
 Tag `server-v0.8.2`.
 
