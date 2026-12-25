@@ -20,7 +20,7 @@ services:
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8787}
       # Encrypts all data. Set in .env (see .env.example): REPLACE_ME on first start, then the key
-      # the setup page shows, so the server can unlock its data after a restart.
+      # the site shows after setup, so the server can unlock its data after a restart.
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       # MAX_CLIP_MB: 256
     volumes:

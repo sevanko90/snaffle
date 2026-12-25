@@ -42,7 +42,7 @@ services:
       - DATA_DIR=/data
       - PUBLIC_URL=http://localhost:${DEV_PORT:-8787}
       # Development-only key, so code reloads don't lock the server. The server refuses it on an
-      # HTTPS deployment. To try the real first-run flow (key created during setup), start with
+      # HTTPS deployment. To try the real first-run flow (key created by the server), start with
       # an empty key: ENCRYPTION_KEY= docker compose up
       - ENCRYPTION_KEY=${ENCRYPTION_KEY-dev-only-insecure-key-do-not-use-in-production}
       # Set to true in .env if the extension dev server's (WXT) hot reload doesn't fire (common

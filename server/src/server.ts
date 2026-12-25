@@ -29,14 +29,14 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' 
     log.info('Waiting for first-run setup (the setup code is shown on the console only).');
     console.log('');
     console.log('  First run: no account exists yet.');
-    console.log(`  Open ${config.origin}/setup and enter this one-time setup code:`);
+    console.log(`  Open ${config.origin}/setup and create your account with this one-time setup code:`);
     console.log('');
     console.log(`      ${setupCode}`);
     console.log('');
     console.log('  (A new code is printed each time the server restarts until setup is done.)');
     if (keySource === 'generated') {
-      console.log('  No ENCRYPTION_KEY is set, so a new key was created for you. It is shown on the setup');
-      console.log('  page after you enter the code above (deliberately not in this log).');
+      console.log('  No ENCRYPTION_KEY is set, so a new key was created for you. It is shown once');
+      console.log('  you have created your account (deliberately not in this log).');
     }
     console.log('');
   }

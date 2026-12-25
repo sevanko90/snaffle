@@ -27,8 +27,9 @@ resetting a password and signing in as them. The owner chose this (2026-12): a s
 be examined when necessary is better here than one locked even to its operator. The admin pages
 themselves show accounts and space used, never content. PRIVACY.md says the same to users.
 
-- **First start without a key**: the server creates one in memory and shows it on the setup page
-  (after the setup code). The owner adds it to the host's settings. Until then a restart
+- **First start without a key**: the server creates one in memory and shows it to the admin right
+  after setup (`/setup/key`), and in Settings. It's never on the setup page itself, which anyone
+  who reaches the server can open. The owner adds it to the host's settings. Until then a restart
   can't read the data, so the server starts locked (see [operations.md](operations.md)).
 - `REPLACE_ME` (the value in `deploy/.env.example`) counts as no key. Keys under 32 characters
   are refused, and the development key is refused when `PUBLIC_URL` is HTTPS.
@@ -40,8 +41,10 @@ someone controlling the running server, which must decrypt to search and display
 ## Signing in
 
 - **First-run setup**: while no account exists, every page redirects to `/setup`, which creates
-  the admin account. It first asks for a one-time code printed in the server log, so whoever
-  reaches a fresh server first can't claim it. Setup can instead restore a backup.
+  the admin account. The same form asks for a one-time code printed in the server log, so whoever
+  reaches a fresh server first can't claim it. Setup can instead restore a backup, with the same
+  code (sent in the `X-Setup-Code` header, checked before the upload is read). Wrong codes are
+  throttled like passwords; a bad username or password is reported first and isn't a guess.
 - **Passwords**: scrypt. Sign-in is throttled: after 8 failures for an address or a username
   within 15 minutes, further attempts are refused until the window passes.
 - **Invite-only sign-up**: the admin creates a link (`/invite/<token>`, single use, 7 days); the

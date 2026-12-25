@@ -109,7 +109,11 @@ main:has(> .home) { max-width: none; }
 
 /* --- setup --- */
 .setup { max-width: 560px; margin: 6vh auto 0; }
-.setup h2 { margin-top: 1.5rem; }
+.setup-steps { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 6px; }
+.setup-form .hint, .setup .hint, .setup .flash { margin: 0; }
+.setup-restore { border-top: 1px solid var(--line); padding-top: 14px; }
+.setup-restore summary { cursor: pointer; font-size: 0.92rem; color: var(--muted); }
+.setup-restore > :not(summary) { margin-top: 14px; }
 .key-box { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px dashed var(--accent);
   border-radius: var(--radius); background: var(--accent-soft); }
 .key-box code { flex: 1; font-family: var(--mono); font-size: 0.95rem; overflow-wrap: anywhere; user-select: all; }

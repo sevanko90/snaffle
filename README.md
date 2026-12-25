@@ -23,8 +23,9 @@ server with your own domain.
   ```
 - **Start it:** `docker compose up -d`
 - **Get the setup code:** `docker compose logs app`
-- **Set up:** open http://localhost:8787, enter the code, and create your account (you're the
-  admin). The setup page shows your **encryption key**: save it in your password manager.
+- **Set up:** open http://localhost:8787, enter the code and choose a username and password, all
+  on one page (you're the admin). The next page shows your **encryption key**: save it in your
+  password manager.
 - **Keep the key:** in `.env`, replace `REPLACE_ME` with the key, then run `docker compose up -d`
   again. Until you do, the server locks itself at its next restart (nothing is lost).
 - **Install the extension:** download the zip for your browser from the
@@ -67,11 +68,12 @@ Or build from source, from the repository root:
 docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
 ```
 
-Open the site and enter the setup code. Until setup is done the site only shows the setup page,
-and only someone who can read the server log can complete it.
+Open the site, enter the setup code and choose the admin's username and password, all on one page.
+Until setup is done the site only shows that page, and only someone who can read the server log
+can complete it.
 
 **Encryption key.** If `ENCRYPTION_KEY` isn't set, the server creates a key on first start and
-shows it on the setup page, after the setup code (never in the log). Then:
+shows it to you right after you create your account (never in the log). Then:
 
 1. Save it in your password manager. Without it your data and backups can't be read by anyone.
 2. Add it to the server's settings as `ENCRYPTION_KEY` (on a hosting platform, a secret
@@ -82,7 +84,7 @@ shows it on the setup page, after the setup code (never in the log). Then:
    account, setup simply starts again with a new key.
 
 You can also set `ENCRYPTION_KEY` yourself before the first start (`npm run generate-key -w server`
-prints one); the setup page then shows that key for you to check.
+prints one). Save it in your password manager then: setup doesn't show a key you chose.
 
 Forgot your password: as admin, `docker compose exec app node dist/cli.js set-password`.
 Other users ask the admin for a reset link (Admin → Manage → Password reset link).
@@ -137,7 +139,8 @@ Hosting platforms don't use the compose file; you enter the same settings in the
 Then:
 
 1. Deploy, and read the setup code from the platform's log view.
-2. Open the site, enter the code, and create your account. Save the encryption key it shows.
+2. Open the site, enter the code with a username and password for your account, and save the
+   encryption key the next page shows.
 3. Replace `REPLACE_ME` with that key in the platform's environment settings and redeploy.
 4. Custom domain (e.g. an existing subdomain): add it on the platform (on Sliplane, the
    service's Domains tab), then point its DNS at the platform with a CNAME record to the target
@@ -181,8 +184,8 @@ downloads the newest image before starting it. Your data in `/data` is kept.
   Hyper Backup, restic, rsync) and only new files are sent each time. Databases (`*.db`) are
   only safe to copy with the container stopped; otherwise rely on the download above for them.
 - **Restore** onto a new, empty server: set its `ENCRYPTION_KEY` to your **old** key before
-  starting it, open its setup page, enter the setup code, and choose "Restore backup". Then
-  everyone signs in as before.
+  starting it, open its setup page, enter the setup code, open "Moving from another server?"
+  and choose the backup (no need to fill in an account). Then everyone signs in as before.
 - **Move hosts** = download a backup, deploy elsewhere with the same key, restore, point your
   DNS at the new host. With the same hostname, passkeys and signed-in extensions keep working.
 

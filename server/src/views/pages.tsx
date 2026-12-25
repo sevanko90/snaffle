@@ -57,94 +57,105 @@ export function LoginPage({ error, next, message }: { error?: string; next?: str
 
 // --- first-run setup ---------------------------------------------------------------------------
 
-export function SetupCodePage({ error }: { error?: string }) {
+export function SetupPage(props: { keyGenerated: boolean; error?: string; code?: string; username?: string }) {
   return (
     <Layout title="Set up">
-      <section class="login card">
-        <h1>Welcome to Snaffle</h1>
-        <p class="hint">
-          Enter the setup code printed in the server's log (for Docker: <code>docker logs</code>, or your host's log
-          view). It proves you run this server.
-        </p>
-        <Flash error={error} />
-        <form method="post" action="/setup/code" class="stack">
-          <label>
+      <section class="login setup-form card stack">
+        <h1>Set up Snaffle</h1>
+        <Flash error={props.error} />
+        <form method="post" action="/setup" class="stack">
+          <label class="field">
             Setup code
-            <input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="0000-0000-0000" required autofocus />
+            <input
+              id="setup-code"
+              name="code"
+              value={props.code ?? ''}
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="0000-0000-0000"
+              aria-describedby="setup-code-hint"
+              required
+              autofocus
+            />
           </label>
-          <button type="submit" class="primary">Continue</button>
+          <p class="hint" id="setup-code-hint">
+            It's in the server's log (for Docker: <code>docker compose logs app</code>, or your host's log view), and
+            proves you run this server.
+          </p>
+          <label class="field">
+            Username
+            <input name="username" value={props.username ?? ''} autocomplete="username" required />
+          </label>
+          <label class="field">
+            Password (10+ characters)
+            <input name="password" type="password" autocomplete="new-password" minlength={10} required />
+          </label>
+          <label class="field">
+            Repeat password
+            <input name="password2" type="password" autocomplete="new-password" minlength={10} required />
+          </label>
+          <button type="submit" class="primary">Create admin account</button>
         </form>
+
+        <details class="setup-restore">
+          <summary>Moving from another server? Restore a backup</summary>
+          {props.keyGenerated ? (
+            <p class="hint">
+              To restore a backup, this server must use your old server's key: set <code>ENCRYPTION_KEY</code> to that key
+              in your host's settings, restart the server, and come back to this page.
+            </p>
+          ) : (
+            <form id="restore-form" class="stack">
+              <p class="hint">
+                Enter the setup code above, then choose a backup from your old server (Admin → Download backup). Every
+                account and everyone's clips come with it. This server's <code>ENCRYPTION_KEY</code> must be the{' '}
+                <strong>same</strong> as the old one's.
+              </p>
+              <input type="file" id="restore-file" accept=".tar.gz,.tgz,application/gzip" aria-label="Backup file" required />
+              <button type="submit">Restore backup</button>
+              <p class="restore-status flash" hidden></p>
+            </form>
+          )}
+        </details>
       </section>
     </Layout>
   );
 }
 
-export function SetupPage(props: { encryptionKey: string; keyGenerated: boolean; error?: string; username?: string }) {
-  const { encryptionKey, keyGenerated, error, username } = props;
+/** Right after setup, when the server created its own key: the one thing the owner must keep. */
+export function SetupKeyPage({ encryptionKey }: { encryptionKey: string }) {
   return (
-    <Layout title="Set up">
-      <section class="setup card">
-        <h1>Set up Snaffle</h1>
-        <Flash error={error} />
-
-        <h2>1. Save your encryption key</h2>
+    <Layout title="Save your encryption key">
+      <section class="setup card stack">
+        <h1>Save your encryption key</h1>
         <p class="hint">
-          This key encrypts all your clips, notes and backups. Store it in your password manager now. You need it to
-          restore a backup or move to another server, and if it's lost the data can't be recovered by anyone.
+          Your account is ready. This key encrypts all your clips, notes and backups. If it's lost, nobody can recover the
+          data.
         </p>
         <div class="key-box">
           <code id="encryption-key">{encryptionKey}</code>
           <button type="button" class="small" data-copy="#encryption-key">Copy</button>
         </div>
-        {keyGenerated ? (
-          <p class="flash notice">
-            This server created this key just now and holds it only in memory. Add it to your host's settings as a secret
-            environment variable named <code>ENCRYPTION_KEY</code> (replacing <code>REPLACE_ME</code> if it's there). Until you do, every page shows a reminder; if the
-            server restarts first, it stays locked until you add the key. Nothing is lost either way.
-          </p>
-        ) : (
-          <p class="hint">This is the <code>ENCRYPTION_KEY</code> already set in this server's settings.</p>
-        )}
-
-        <h2>2. Create your account</h2>
-        <form method="post" action="/setup" class="stack">
-          <label>
-            Username
-            <input name="username" value={username ?? ''} autocomplete="username" required />
-          </label>
-          <label>
-            Password (10+ characters)
-            <input name="password" type="password" autocomplete="new-password" minlength={10} required />
-          </label>
-          <label>
-            Repeat password
-            <input name="password2" type="password" autocomplete="new-password" minlength={10} required />
-          </label>
+        <ol class="setup-steps">
+          <li>Store it in your password manager.</li>
+          <li>
+            Add it to your host's settings as a secret environment variable named <code>ENCRYPTION_KEY</code> (replacing{' '}
+            <code>REPLACE_ME</code> if it's there) and redeploy. With Docker Compose: put it in <code>.env</code>, then run{' '}
+            <code>docker compose up -d</code>.
+          </li>
+        </ol>
+        <p class="flash notice">
+          The server holds this key only in memory. If it restarts before step 2, it stays locked until you add the key.
+          Settings shows the key again until then.
+        </p>
+        <form method="get" action="/settings" class="stack">
+          <input type="hidden" name="welcome" value="1" />
           <label class="check">
-            <input type="checkbox" name="saved_key" value="yes" required />
+            <input type="checkbox" required />
             I've saved the encryption key somewhere safe
           </label>
-          <button type="submit" class="primary">Create account</button>
+          <button type="submit" class="primary">Continue</button>
         </form>
-
-        <div class="divider"><span>or, moving from another server</span></div>
-        {keyGenerated ? (
-          <p class="hint">
-            To restore a backup, this server must use your old server's key: set <code>ENCRYPTION_KEY</code> to that key in
-            your host's settings, restart the server, and come back to this page.
-          </p>
-        ) : (
-        <form id="restore-form" class="stack">
-          <p class="hint">
-            Restore a backup from your old server (Admin → Download backup); every account and everyone's clips come with it. This server
-            must use the <strong>same</strong> encryption key as the old one, so the key above should match the one in
-            your password manager.
-          </p>
-          <input type="file" id="restore-file" accept=".tar.gz,.tgz,application/gzip" aria-label="Backup file" required />
-          <button type="submit">Restore backup</button>
-          <p class="restore-status flash" hidden></p>
-        </form>
-        )}
       </section>
     </Layout>
   );

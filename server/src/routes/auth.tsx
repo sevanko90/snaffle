@@ -1,22 +1,21 @@
 import { Hono, type Context } from 'hono';
 import { log } from '../log.ts';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { config } from '../config.ts';
 import { checkCredentials, createUser, validateNewUser } from '../auth/users.ts';
 import { claimInvite, inviteIsValid, recordInviteUser, resetLinkUser, useResetLink } from '../auth/invites.ts';
-import { checkSetupCode, checkSetupSession, finishSetup, needsSetup, startSetupSession } from '../auth/setup.ts';
+import { checkSetupCode, finishSetup, needsSetup } from '../auth/setup.ts';
 import { restoreBackup, RestoreError } from '../backup.ts';
 import { startAllMailIn } from '../mailin/watcher.ts';
 import { persistDatabase } from '../db.ts';
 import { keySource } from '../crypto.ts';
 import { clearFailures, isLockedOut, recordFailure } from '../auth/throttle.ts';
-import { endSession, startSession } from '../auth/middleware.ts';
+import { endSession, requireAdmin, requireSession, startSession, type Env } from '../auth/middleware.ts';
 import { finishLogin, startLogin } from '../auth/passkeys.ts';
-import { InvitePage, LoginPage, ResetPage, SetupCodePage, SetupPage } from '../views/pages.tsx';
+import { InvitePage, LoginPage, ResetPage, SetupKeyPage, SetupPage } from '../views/pages.tsx';
 import { form, safeNext } from './helpers.ts';
 
-export const authRoutes = new Hono();
+export const authRoutes = new Hono<Env>();
 
 const clientIp = (c: Parameters<typeof getConnInfo>[0]) => {
   try {
@@ -33,62 +32,53 @@ authRoutes.get('/login', (c) => {
 });
 
 // --- first-run setup ------------------------------------------------------------------------
-// Step 1: enter the one-time code from the server log. Step 2 (setup-session cookie): see the
-// encryption key, then create the account or restore a backup.
+// One form: the one-time code from the server log, and the admin's username and password (or a
+// backup to restore). The encryption key is never on that page, which anyone can open: a key the
+// server created is shown on the next one, to the signed-in admin.
 
-const SETUP_COOKIE = 'snaffle_setup';
-const hasSetupSession = (c: Context) => checkSetupSession(getCookie(c, SETUP_COOKIE));
-
-function setupStep2(c: Context, extra: { error?: string; username?: string } = {}, status: 200 | 400 = 200) {
-  return c.html(<SetupPage encryptionKey={config.encryptionKey} keyGenerated={keySource === 'generated'} {...extra} />, status);
+/** Checks the setup code, counting wrong ones. Returns what's wrong, or null if it's right. */
+function setupCodeProblem(c: Context, code: string): { error: string; status: 401 | 429 } | null {
+  const ipKey = `setup:${clientIp(c)}`;
+  if (isLockedOut(ipKey, 'setup')) return { error: 'Too many wrong setup codes. Wait 15 minutes.', status: 429 };
+  if (!checkSetupCode(code)) {
+    recordFailure(ipKey, 'setup');
+    return { error: "That setup code isn't right. Check the server log; the code changes each time the server restarts.", status: 401 };
+  }
+  clearFailures(ipKey, 'setup');
+  return null;
 }
 
 authRoutes.get('/setup', (c) => {
   if (!needsSetup()) return c.redirect('/login');
-  return hasSetupSession(c) ? setupStep2(c) : c.html(<SetupCodePage />);
-});
-
-authRoutes.post('/setup/code', async (c) => {
-  if (!needsSetup()) return c.redirect('/login');
-  const f = await form(c);
-  const ipKey = `setup:${clientIp(c)}`;
-  if (isLockedOut(ipKey, 'setup')) return c.html(<SetupCodePage error="Too many wrong setup codes. Wait 15 minutes." />, 429);
-  if (!checkSetupCode(f.code ?? '')) {
-    recordFailure(ipKey, 'setup');
-    return c.html(
-      <SetupCodePage error="That setup code isn't right. Check the server log; the code changes each time the server restarts." />,
-      401,
-    );
-  }
-  clearFailures(ipKey, 'setup');
-  setCookie(c, SETUP_COOKIE, startSetupSession(), {
-    httpOnly: true,
-    secure: config.secureCookies,
-    sameSite: 'Strict',
-    path: '/setup',
-    maxAge: 30 * 60,
-  });
-  return c.redirect('/setup');
+  return c.html(<SetupPage keyGenerated={keySource === 'generated'} />);
 });
 
 authRoutes.post('/setup', async (c) => {
   if (!needsSetup()) return c.redirect('/login');
-  if (!hasSetupSession(c)) return c.redirect('/setup');
   const f = await form(c);
-  if (f.saved_key !== 'yes') return setupStep2(c, { error: 'Confirm you have saved the encryption key.', username: f.username }, 400);
-  if ((f.password ?? '') !== (f.password2 ?? '')) return setupStep2(c, { error: "The passwords don't match.", username: f.username }, 400);
+  const again = (error: string, status: 400 | 401 | 429 = 400) =>
+    c.html(<SetupPage keyGenerated={keySource === 'generated'} error={error} code={f.code} username={f.username} />, status);
+  if ((f.password ?? '') !== (f.password2 ?? '')) return again("The passwords don't match.");
   try {
-    validateNewUser(f.username ?? '', f.password ?? ''); // before anything is written to disk
-    persistDatabase(); // first write to disk happens now, encrypted with the key just shown
+    validateNewUser(f.username ?? '', f.password ?? ''); // before the code, so a slip here isn't a guess
+    const problem = setupCodeProblem(c, f.code ?? '');
+    if (problem) return again(problem.error, problem.status);
+    persistDatabase(); // first write to disk happens now
     const user = await createUser(f.username ?? '', f.password ?? '', { onlyIfFirst: true });
     finishSetup();
-    deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
     log.info(`Setup complete: created the admin account "${user.username}".`);
     startSession(c, user.id);
-    return c.redirect('/settings?welcome=1');
+    return c.redirect(keySource === 'generated' ? '/setup/key' : '/settings?welcome=1');
   } catch (err) {
-    return setupStep2(c, { error: (err as Error).message, username: f.username }, 400);
+    return again((err as Error).message);
   }
+});
+
+// Straight after setup, if the server created its key: save it. Settings shows it again until the
+// key is in the host's settings.
+authRoutes.get('/setup/key', requireSession, requireAdmin, (c) => {
+  if (keySource !== 'generated') return c.redirect('/settings');
+  return c.html(<SetupKeyPage encryptionKey={config.encryptionKey} />);
 });
 
 authRoutes.post('/login', async (c) => {
@@ -110,15 +100,14 @@ authRoutes.post('/login', async (c) => {
 });
 
 // Restore a backup instead of creating an account. The file is the raw request body (sent by
-// app.js), so large backups stream to disk rather than into memory. Needs the setup session
-// from step 1, checked before any of the upload is read, plus a custom header, which can't be
-// sent cross-site without a CORS preflight that this server never approves.
+// app.js), so large backups stream to disk rather than into memory. Needs the setup code in a
+// header, checked before any of the upload is read. Custom headers can't be sent cross-site
+// without a CORS preflight that this server never approves.
 let restoring = false;
 authRoutes.put('/setup/restore', async (c) => {
   if (!needsSetup()) return c.json({ error: 'This server already has an account. Restore only works on a new, empty server.' }, 409);
-  if (!hasSetupSession(c) || c.req.header('X-Requested-With') !== 'snaffle') {
-    return c.json({ error: 'Setup session expired. Reload the page and enter the setup code again.' }, 401);
-  }
+  const problem = setupCodeProblem(c, c.req.header('X-Setup-Code') ?? '');
+  if (problem) return c.json({ error: problem.error }, problem.status);
   if (keySource === 'generated') {
     return c.json({ error: "Set ENCRYPTION_KEY to your old server's key and restart before restoring." }, 400);
   }
@@ -130,7 +119,6 @@ authRoutes.put('/setup/restore', async (c) => {
     const { users } = await restoreBackup(body);
     finishSetup();
     startAllMailIn(); // mailboxes set up on the old server: turn email in off there
-    deleteCookie(c, SETUP_COOKIE, { path: '/setup' });
     log.info(`Restored backup with ${users} accounts.`);
     return c.json({ ok: true, users });
   } catch (err) {

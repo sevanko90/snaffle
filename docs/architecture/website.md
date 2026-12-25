@@ -9,7 +9,8 @@ htmx and one script, `server/static/app.js`. Routes in `server/src/routes/` (`we
 | Route | Page |
 |---|---|
 | `/login` | password form and "Sign in with a passkey" |
-| `/setup` | first run: setup code, admin account, encryption key; or restore a backup (`PUT /setup/restore`) |
+| `/setup` | first run, one form: setup code and admin account; or the code and a backup to restore (`PUT /setup/restore`) |
+| `/setup/key` | straight after setup, admin only: the encryption key the server created, to save. Goes to Settings if the key came from the server's settings |
 | `/` | the library: search, folders, list, reading pane |
 | `/?q=…&folder=ID\|none&kind=clip\|note&page=N` | search, filter by folder ("No folder" is `none`) and kind (no control for it in the library any more; the address still works), page through |
 | `/items/:id` | a clip or note: read, edit title and note, choose folders, export, delete |
