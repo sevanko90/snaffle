@@ -1,8 +1,8 @@
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 import { userCount } from './users.ts';
 
 // First-run setup. While no user exists, the website shows a setup page that creates the
-// first account. To stop whoever reaches a fresh server first from claiming it, the page also
+// first account. To stop whoever reaches a fresh server first from claiming it, the same form
 // asks for a one-time code that is only printed in the server log.
 
 let setupCode: string | null = null;
@@ -27,24 +27,6 @@ export function checkSetupCode(input: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// After the code is entered, the browser gets a setup-session cookie, so the next screen
-// (which shows the encryption key) and its forms don't need the code again.
-let setupSession: { token: string; expires: number } | null = null;
-const SETUP_SESSION_MS = 30 * 60 * 1000;
-
-export function startSetupSession(): string {
-  setupSession = { token: randomBytes(32).toString('base64url'), expires: Date.now() + SETUP_SESSION_MS };
-  return setupSession.token;
-}
-
-export function checkSetupSession(token: string | undefined): boolean {
-  if (!token || !setupSession || setupSession.expires < Date.now()) return false;
-  const a = Buffer.from(token);
-  const b = Buffer.from(setupSession.token);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export function finishSetup() {
   setupCode = null;
-  setupSession = null;
 }

@@ -29,7 +29,7 @@ docker compose up                 # installs dependencies, starts the server on 
 ```
 
 The log prints a one-time **setup code**. Open http://localhost:8787, which goes to the setup
-page, enter the code and choose your username and password; this first account is the admin.
+page, and enter the code with a username and password; this first account is the admin.
 Passkeys work on `localhost` too (Settings → Add a passkey). To try a second user, create an
 invite on the Admin page and open the link in a private window.
 

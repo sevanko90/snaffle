@@ -157,6 +157,11 @@ document.getElementById('restore-form')?.addEventListener('submit', async (event
     status.className = `restore-status flash ${ok ? 'ok' : 'error'}`;
     status.hidden = false;
   };
+  const code = document.getElementById('setup-code');
+  if (!code.value.trim()) {
+    code.focus();
+    return show('Enter the setup code above first.', false);
+  }
   const file = document.getElementById('restore-file').files[0];
   if (!file) return show('Choose a backup file.', false);
   const button = event.target.querySelector('button');
@@ -165,7 +170,7 @@ document.getElementById('restore-form')?.addEventListener('submit', async (event
   try {
     const res = await fetch('/setup/restore', {
       method: 'PUT',
-      headers: { 'X-Requested-With': 'snaffle', 'Content-Type': 'application/gzip' },
+      headers: { 'X-Setup-Code': code.value.replace(/\D/g, ''), 'Content-Type': 'application/gzip' },
       body: file,
     });
     const data = await res.json().catch(() => ({}));
