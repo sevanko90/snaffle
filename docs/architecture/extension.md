@@ -64,9 +64,11 @@ says to drag them into a note on the website.
 Runs in the page on demand (`activeTab` + `scripting`):
 - **Text**: Readability on a copy of the page, for title, byline, excerpt and searchable text.
 - **Snapshot**: clones the DOM; removes scripts, event handlers, frames, `<base>` and files
-  other extensions added; makes addresses absolute; fixes lazy-loaded images; keeps carousels and
-  scrolled elements where they were. Stylesheets are inlined; one over 2 KB is stored as a file
-  instead (when the server supports it), so the same stylesheet in many clips is stored once.
+  other extensions added; makes addresses absolute; fixes lazy-loaded images; keeps
+  scrolled elements where they were. A carousel shows its first slide, past any copies a loop
+  carousel put before it (some copy the whole set, and leave a video's copy empty). Stylesheets
+  are inlined; one over 2 KB is stored as a file instead (when the server supports it), so the
+  same stylesheet in many clips is stored once.
 - **Web components** are saved as declarative shadow DOM (`<template shadowrootmode>`), except
   those more than 3 screens away. Stylesheets shared by many components are archived once.
   Snaffle never scrolls: an endless feed is saved as far as it had loaded.
