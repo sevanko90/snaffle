@@ -500,17 +500,35 @@ function slideKey(el: Element): string {
   return images.join(' ') + (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** How many copies a loop carousel put before its first slide (copies of its last ones; the
- * same number of copies of its first ones come at the end). 0: none. */
+/** How many copies a loop carousel put before its first slide. Either copies of its last few (the
+ * same number of copies of its first ones come at the end), or the whole set over and over, the
+ * middle one being the real one. 0: none. A slide that can't be told apart (a video, or its copy
+ * left empty) neither proves nor disproves a loop, but each run of copies needs at least one
+ * slide that matches the one it copies. */
 function loopCopies(slides: Element[]): number {
   const keys = slides.map(slideKey);
   const n = keys.length;
-  for (let k = 1; k <= n / 3; k++) {
-    let match = true;
-    for (let i = 0; i < k && match; i++) {
-      match = !!keys[i] && keys[i] === keys[n - 2 * k + i] && !!keys[n - k + i] && keys[n - k + i] === keys[k + i];
+  /** Whether the k slides from `a` are the same as the k from `b`, as far as can be told. */
+  const same = (a: number, b: number, k: number) => {
+    let matches = 0;
+    for (let i = 0; i < k; i++) {
+      const [x, y] = [keys[a + i], keys[b + i]];
+      if (!x || !y) continue;
+      if (x !== y) return false;
+      matches++;
     }
-    if (match) return k;
+    return matches > 0;
+  };
+  // Whole sets first: half a set from each end matches too, which would start mid-set.
+  for (let size = 2; size <= n / 3; size++) {
+    if (n % size) continue;
+    const sets = n / size;
+    let match = true;
+    for (let set = 1; set < sets && match; set++) match = same(0, set * size, size);
+    if (match) return Math.floor(sets / 2) * size;
+  }
+  for (let k = 1; k <= n / 3; k++) {
+    if (same(0, n - 2 * k, k) && same(n - k, k, k)) return k;
   }
   return 0;
 }

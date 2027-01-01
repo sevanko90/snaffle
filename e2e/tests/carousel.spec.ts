@@ -29,6 +29,17 @@ test('a carousel swiped along is saved showing its first photo', async ({ clip }
   expect(await shownSlide(saved)).toEqual(['Slide A (a)']);
 });
 
+for (const [what, slide] of [['as it opens', 4], ['swiped along', 6]] as const) {
+  test(`a loop carousel with every slide copied, one a video, is saved showing its first photo (${what})`, async ({ clip }) => {
+    const saved = await clip('/carousel-full-loop.html', {
+      before: (page) => page.locator('#gallery').evaluate((el, n) => (el.scrollLeft = n * 400), slide),
+    });
+    // The real first slide, not its copy: the copy's photo is still invisible (nike.com).
+    expect(await shownSlide(saved)).toEqual(['Slide A (a)']);
+    await expect(saved.page.locator('[data-slide=a] img')).toHaveCSS('opacity', '1');
+  });
+}
+
 test('a box scrolled by script that is not a carousel stays where it was', async ({ clip }) => {
   const saved = await clip('/carousel.html');
   const ticker = await saved.page.locator('#ticker').boundingBox();
