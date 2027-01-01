@@ -2,6 +2,19 @@
 
 Snaffle's server and browser extension are released separately, with their own version numbers. Newest first; each entry is the release's notes as published. The [Releases page](https://github.com/sevanko90/snaffle/releases) keeps the three newest of each, with their downloads.
 
+## Extension 0.6.2 (1 January 2027)
+Tag `extension-v0.6.2`.
+
+Product photos on shops like nike.com no longer come out blank.
+
+### Fixes
+- **Looping photo carousels.** Some shops put a copy of every photo before and after the real ones, so the carousel can go round. If one of the slides was a video, the clip could open on a copy whose photo hadn't loaded, and show a blank. It now opens on the real first photo. Pages already clipped don't change: clip them again.
+
+### Needs
+As 0.6.0: Firefox 140 or later (142 on Android), and any server from 0.2.3.
+
+**Full Changelog**: https://github.com/sevanko90/snaffle/compare/extension-v0.6.1...extension-v0.6.2
+
 ## Server 0.8.3 (25 December 2026)
 Tag `server-v0.8.3`.
 
